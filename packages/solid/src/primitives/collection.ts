@@ -1,10 +1,10 @@
 import type {
   CandidateId,
-  CmdFlowKeybinding,
-  CmdFlowResolvedItem,
-  CmdFlowSnapshot,
-  CmdFlowSourceSnapshot,
-} from "@cmdflow/core";
+  CmdKeyKeybinding,
+  CmdKeyResolvedItem,
+  CmdKeySnapshot,
+  CmdKeySourceSnapshot,
+} from "@cmdkey/core";
 import {
   type Accessor,
   createComponent,
@@ -21,15 +21,15 @@ import { SurfaceContext, useCommandContext } from "../context.js";
 import type { ElementProps } from "../merge-props.js";
 import {
   createAddress,
-  createCmdFlowSelector,
+  createCmdKeySelector,
   frameFor,
   indexItems,
-  useCmdFlow,
+  useCmdKey,
 } from "../selectors.js";
 import type { SurfaceProps } from "./shared.js";
 
-const EMPTY_ITEMS: readonly CmdFlowResolvedItem[] = [];
-const EMPTY_SOURCES: readonly CmdFlowSourceSnapshot[] = [];
+const EMPTY_ITEMS: readonly CmdKeyResolvedItem[] = [];
+const EMPTY_SOURCES: readonly CmdKeySourceSnapshot[] = [];
 
 function surfaceAccessor(
   requested: Accessor<SurfaceProps["surface"]>,
@@ -70,7 +70,7 @@ export type ListProps<TData = unknown> = Omit<JSX.HTMLAttributes<HTMLDivElement>
   SurfaceProps & {
     readonly children?:
       | JSX.Element
-      | ((item: CmdFlowResolvedItem<TData>, index: Accessor<number>) => JSX.Element);
+      | ((item: CmdKeyResolvedItem<TData>, index: Accessor<number>) => JSX.Element);
   };
 
 export function List<TData = unknown>(props: ListProps<TData>): JSX.Element {
@@ -80,9 +80,9 @@ export function List<TData = unknown>(props: ListProps<TData>): JSX.Element {
   const address = createAddress(surface);
   const items = createMemo(
     () =>
-      frameFor(snapshot() as CmdFlowSnapshot<TData>, surface())?.items ??
-      (EMPTY_ITEMS as readonly CmdFlowResolvedItem<TData>[]),
-  ) as Accessor<readonly CmdFlowResolvedItem<TData>[]>;
+      frameFor(snapshot() as CmdKeySnapshot<TData>, surface())?.items ??
+      (EMPTY_ITEMS as readonly CmdKeyResolvedItem<TData>[]),
+  ) as Accessor<readonly CmdKeyResolvedItem<TData>[]>;
   const ids = createMemo(() => items().map((item) => item.candidateId), undefined, {
     equals: (left, right) =>
       left.length === right.length && left.every((id, index) => id === right[index]),
@@ -93,15 +93,15 @@ export function List<TData = unknown>(props: ListProps<TData>): JSX.Element {
       return ids();
     },
     children: (id: CandidateId, position: Accessor<number>) => {
-      const resolve = (): CmdFlowResolvedItem<TData> | undefined => itemIndex().byId.get(id)?.item;
-      const item = new Proxy({} as CmdFlowResolvedItem<TData>, {
-        get: (_, key) => resolve()?.[key as keyof CmdFlowResolvedItem<TData>],
+      const resolve = (): CmdKeyResolvedItem<TData> | undefined => itemIndex().byId.get(id)?.item;
+      const item = new Proxy({} as CmdKeyResolvedItem<TData>, {
+        get: (_, key) => resolve()?.[key as keyof CmdKeyResolvedItem<TData>],
         has: (_, key) => key in (resolve() ?? {}),
         ownKeys: () => Reflect.ownKeys(resolve() ?? {}),
         getOwnPropertyDescriptor: (_, key) => ({
           enumerable: true,
           configurable: true,
-          get: () => resolve()?.[key as keyof CmdFlowResolvedItem<TData>],
+          get: () => resolve()?.[key as keyof CmdKeyResolvedItem<TData>],
         }),
       });
       return typeof local.children === "function" ? local.children(item, position) : undefined;
@@ -122,14 +122,14 @@ export function List<TData = unknown>(props: ListProps<TData>): JSX.Element {
 }
 
 interface ItemContextValue<TData = unknown> {
-  readonly item?: CmdFlowResolvedItem<TData>;
+  readonly item?: CmdKeyResolvedItem<TData>;
   readonly selected: boolean;
 }
 
 const ItemContext = createContext<ItemContextValue>();
 
 export type ItemProps<TData = unknown> = JSX.HTMLAttributes<HTMLDivElement> &
-  SurfaceProps & { readonly item: CmdFlowResolvedItem<TData> | CandidateId };
+  SurfaceProps & { readonly item: CmdKeyResolvedItem<TData> | CandidateId };
 
 interface ItemBinding<TData> {
   readonly props: JSX.HTMLAttributes<HTMLDivElement>;
@@ -143,15 +143,15 @@ function createItemBinding<TData>(props: ItemProps<TData>): ItemBinding<TData> {
   const address = createAddress(surface);
   const id = (): CandidateId =>
     typeof local.item === "string" ? local.item : local.item.candidateId;
-  const resolved = (): CmdFlowResolvedItem<TData> | undefined => {
+  const resolved = (): CmdKeyResolvedItem<TData> | undefined => {
     if (typeof local.item !== "string") return local.item;
-    const frame = frameFor(snapshot() as CmdFlowSnapshot<TData>, surface());
+    const frame = frameFor(snapshot() as CmdKeySnapshot<TData>, surface());
     return frame
-      ? (indexItems(frame.items).byId.get(id())?.item as CmdFlowResolvedItem<TData>)
+      ? (indexItems(frame.items).byId.get(id())?.item as CmdKeyResolvedItem<TData>)
       : undefined;
   };
   const selected = (): boolean =>
-    frameFor(snapshot() as CmdFlowSnapshot<TData>, surface())?.selectedIds.includes(id()) ?? false;
+    frameFor(snapshot() as CmdKeySnapshot<TData>, surface())?.selectedIds.includes(id()) ?? false;
 
   return {
     props: createBoundProps<HTMLDivElement>(
@@ -214,7 +214,7 @@ export function Group(props: GroupProps): JSX.Element {
           snapshot(),
         ) as unknown as ElementProps),
         "data-state": visible ? "populated" : "empty",
-        "data-cmdflow-count": count(),
+        "data-cmdkey-count": count(),
         hidden: !local.forceMount && !visible,
         children:
           typeof local.children === "function"
@@ -226,15 +226,15 @@ export function Group(props: GroupProps): JSX.Element {
 }
 
 interface FrameStatus {
-  readonly items: readonly CmdFlowResolvedItem[];
-  readonly sources: readonly CmdFlowSourceSnapshot[];
+  readonly items: readonly CmdKeyResolvedItem[];
+  readonly sources: readonly CmdKeySourceSnapshot[];
 }
 
 function createFrameStatus(
   requestedSurface: Accessor<SurfaceProps["surface"]>,
 ): Accessor<FrameStatus> {
   const resolvedSurface = surfaceAccessor(requestedSurface);
-  return createCmdFlowSelector(
+  return createCmdKeySelector(
     (snapshot): FrameStatus => {
       const frame = frameFor(snapshot, resolvedSurface());
       return {
@@ -263,7 +263,7 @@ export function Empty(props: StateProps): JSX.Element {
       const failed = status().sources.some((source) => source.status === "error");
       const visible = status().items.length === 0 && !loading && !failed;
       return {
-        "data-cmdflow-part": "empty",
+        "data-cmdkey-part": "empty",
         "data-state": visible ? "visible" : "hidden",
         hidden: !local.forceMount && !visible,
         children: local.children,
@@ -273,7 +273,7 @@ export function Empty(props: StateProps): JSX.Element {
 }
 
 export type LoadingProps = Omit<StateProps, "children"> & {
-  readonly children?: JSX.Element | ((sources: readonly CmdFlowSourceSnapshot[]) => JSX.Element);
+  readonly children?: JSX.Element | ((sources: readonly CmdKeySourceSnapshot[]) => JSX.Element);
 };
 
 export function Loading(props: LoadingProps): JSX.Element {
@@ -287,7 +287,7 @@ export function Loading(props: LoadingProps): JSX.Element {
     createBoundProps<HTMLDivElement>(
       () => ({
         role: consumer.role ?? "status",
-        "data-cmdflow-part": "loading",
+        "data-cmdkey-part": "loading",
         "data-state": sources().length > 0 ? "visible" : "hidden",
         hidden: !local.forceMount && sources().length === 0,
         children: typeof local.children === "function" ? local.children(sources()) : local.children,
@@ -298,7 +298,7 @@ export function Loading(props: LoadingProps): JSX.Element {
 }
 
 export type ErrorProps = Omit<StateProps, "children"> & {
-  readonly children?: JSX.Element | ((sources: readonly CmdFlowSourceSnapshot[]) => JSX.Element);
+  readonly children?: JSX.Element | ((sources: readonly CmdKeySourceSnapshot[]) => JSX.Element);
 };
 
 function ErrorPrimitive(props: ErrorProps): JSX.Element {
@@ -310,7 +310,7 @@ function ErrorPrimitive(props: ErrorProps): JSX.Element {
     createBoundProps<HTMLDivElement>(
       () => ({
         role: consumer.role ?? "alert",
-        "data-cmdflow-part": "error",
+        "data-cmdkey-part": "error",
         "data-state": sources().length > 0 ? "visible" : "hidden",
         hidden: !local.forceMount && sources().length === 0,
         children:
@@ -338,8 +338,8 @@ export type LoadMoreProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> &
 export function LoadMore(props: LoadMoreProps): JSX.Element {
   const [local, consumer] = splitProps(props, ["surface", "sourceId", "forceMount"]);
   const surface = surfaceAccessor(() => local.surface);
-  const flow = useCmdFlow();
-  const selected = createCmdFlowSelector(
+  const flow = useCmdKey();
+  const selected = createCmdKeySelector(
     (snapshot) => {
       const frame = frameFor(snapshot, surface());
       const source = local.sourceId
@@ -358,7 +358,7 @@ export function LoadMore(props: LoadMoreProps): JSX.Element {
       const loading = selected().source?.status === "loading";
       return {
         type: "button",
-        "data-cmdflow-part": "load-more",
+        "data-cmdkey-part": "load-more",
         "data-state": loading ? "loading" : available ? "available" : "unavailable",
         hidden: !local.forceMount && !available,
         disabled: Boolean(consumer.disabled) || loading || !available,
@@ -385,15 +385,15 @@ export function Separator(props: SeparatorProps): JSX.Element {
     createBoundProps<HTMLDivElement>(
       () => ({
         role: consumer.role ?? "separator",
-        "data-cmdflow-part": "separator",
-        "data-cmdflow-surface": surface(),
+        "data-cmdkey-part": "separator",
+        "data-cmdkey-surface": surface(),
       }),
       consumer,
     ),
   );
 }
 
-function shortcutLabel(shortcut: CmdFlowKeybinding): string {
+function shortcutLabel(shortcut: CmdKeyKeybinding): string {
   return [
     shortcut.mod ? "Mod" : null,
     shortcut.ctrl ? "Control" : null,
@@ -407,7 +407,7 @@ function shortcutLabel(shortcut: CmdFlowKeybinding): string {
 }
 
 export type ShortcutProps = JSX.HTMLAttributes<HTMLElement> & {
-  readonly shortcut?: CmdFlowKeybinding | string;
+  readonly shortcut?: CmdKeyKeybinding | string;
 };
 
 export function Shortcut(props: ShortcutProps): JSX.Element {
@@ -431,7 +431,7 @@ export function Shortcut(props: ShortcutProps): JSX.Element {
     createBoundProps<HTMLElement>(
       () => ({
         "aria-label": label() || undefined,
-        "data-cmdflow-part": "shortcut",
+        "data-cmdkey-part": "shortcut",
         hidden: local.children === undefined && !label(),
         children: local.children ?? label(),
       }),
@@ -452,7 +452,7 @@ export function SelectionIndicator(props: SelectionIndicatorProps): JSX.Element 
     createBoundProps<HTMLSpanElement>(
       () => ({
         "aria-hidden": true,
-        "data-cmdflow-part": "selection-indicator",
+        "data-cmdkey-part": "selection-indicator",
         "data-state": item?.selected ? "checked" : "unchecked",
         hidden: !local.forceMount && !item?.selected,
       }),

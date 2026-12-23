@@ -6,22 +6,22 @@ import type {
   RankingStore,
 } from "../ranking-types.js";
 import type {
-  CmdFlowCommandDefinition,
-  CmdFlowExtensionDefinition,
-  CmdFlowFieldValue,
-  CmdFlowResultSource,
-  CmdFlowViewDefinition,
+  CmdKeyCommandDefinition,
+  CmdKeyExtensionDefinition,
+  CmdKeyFieldValue,
+  CmdKeyResultSource,
+  CmdKeyViewDefinition,
 } from "./definitions.js";
 import type {
   CandidateId,
-  CmdFlowClock,
-  CmdFlowContextStore,
-  CmdFlowSurface,
-  CmdFlowSurfaceAddress,
+  CmdKeyClock,
+  CmdKeyContextStore,
+  CmdKeySurface,
+  CmdKeySurfaceAddress,
 } from "./primitives.js";
-import type { CmdFlowFrameSnapshot, CmdFlowSnapshot } from "./snapshots.js";
+import type { CmdKeyFrameSnapshot, CmdKeySnapshot } from "./snapshots.js";
 
-export interface CmdFlowDomEffect {
+export interface CmdKeyDomEffect {
   readonly id: number;
   readonly revision: number;
   readonly type: "focus" | "scroll" | "announce" | "restore";
@@ -31,65 +31,65 @@ export interface CmdFlowDomEffect {
   readonly message?: string;
 }
 
-export interface CmdFlowDiagnosticEvent {
+export interface CmdKeyDiagnosticEvent {
   readonly type: string;
   readonly id?: string;
   readonly message?: string;
   readonly time: number;
 }
 
-export interface CmdFlowInvokeOptions {
+export interface CmdKeyInvokeOptions {
   /** Required for UI navigation outcomes. Omission invokes application work only. */
-  readonly address?: CmdFlowSurfaceAddress;
+  readonly address?: CmdKeySurfaceAddress;
   readonly candidateId?: CandidateId;
   readonly actionId?: string;
 }
 
-export interface CmdFlowExecutionResult {
+export interface CmdKeyExecutionResult {
   readonly id: string;
   readonly status: "success" | "error" | "aborted" | "disabled" | "confirmation";
   readonly error?: string;
 }
 
-export type CmdFlowEvent =
+export type CmdKeyEvent =
   | { readonly type: "OPEN" }
   | { readonly type: "CLOSE" }
   | {
       readonly type: "INPUT_CHANGED";
       readonly value: string;
       readonly phase?: "composing" | "committed";
-      readonly address?: CmdFlowSurfaceAddress;
+      readonly address?: CmdKeySurfaceAddress;
     }
   | {
       readonly type: "MOVE_ACTIVE";
       readonly direction: "next" | "previous" | "first" | "last";
-      readonly address?: CmdFlowSurfaceAddress;
+      readonly address?: CmdKeySurfaceAddress;
     }
   | {
       readonly type: "SET_ACTIVE";
       readonly candidateId: CandidateId;
-      readonly address?: CmdFlowSurfaceAddress;
+      readonly address?: CmdKeySurfaceAddress;
     }
   | {
       readonly type: "OPEN_ACTIONS";
       readonly candidateId?: CandidateId;
-      readonly address?: CmdFlowSurfaceAddress;
+      readonly address?: CmdKeySurfaceAddress;
     }
   | { readonly type: "CLOSE_ACTIONS" }
-  | { readonly type: "POP_VIEW"; readonly surface?: CmdFlowSurface }
-  | { readonly type: "INVOKE"; readonly options?: CmdFlowInvokeOptions };
+  | { readonly type: "POP_VIEW"; readonly surface?: CmdKeySurface }
+  | { readonly type: "INVOKE"; readonly options?: CmdKeyInvokeOptions };
 
-export interface CmdFlowOptions<TContext = Record<string, never>, TData = unknown> {
+export interface CmdKeyOptions<TContext = Record<string, never>, TData = unknown> {
   readonly id?: string;
-  readonly context?: TContext | CmdFlowContextStore<TContext>;
+  readonly context?: TContext | CmdKeyContextStore<TContext>;
   /** Initial state used during construction without firing change callbacks. */
   readonly initialOpen?: boolean;
   /** Initial query for the root frame, including the server snapshot. */
   readonly initialQuery?: string;
-  readonly root?: CmdFlowViewDefinition<TContext, TData>;
-  readonly commands?: readonly CmdFlowCommandDefinition<TContext, TData>[];
-  readonly sources?: readonly CmdFlowResultSource<TContext, TData>[];
-  readonly clock?: CmdFlowClock;
+  readonly root?: CmdKeyViewDefinition<TContext, TData>;
+  readonly commands?: readonly CmdKeyCommandDefinition<TContext, TData>[];
+  readonly sources?: readonly CmdKeyResultSource<TContext, TData>[];
+  readonly clock?: CmdKeyClock;
   readonly ranking?: {
     readonly store?: RankingStore;
     readonly scope: RankingScope;
@@ -97,72 +97,72 @@ export interface CmdFlowOptions<TContext = Record<string, never>, TData = unknow
       | RankingQueryPolicy
       | ((scope: RankingScope) => Promise<RankingQueryPolicy>);
   };
-  readonly onDiagnostic?: (event: CmdFlowDiagnosticEvent) => void;
+  readonly onDiagnostic?: (event: CmdKeyDiagnosticEvent) => void;
   readonly onOpenChange?: (open: boolean) => void;
   readonly controlledOpen?: boolean;
-  readonly onQueryChange?: (query: string, address: CmdFlowSurfaceAddress) => void;
+  readonly onQueryChange?: (query: string, address: CmdKeySurfaceAddress) => void;
   readonly controlledQuery?: boolean;
 }
 
-export interface CmdFlow<TContext = unknown, TData = unknown> {
+export interface CmdKey<TContext = unknown, TData = unknown> {
   readonly id: string;
-  getSnapshot(): CmdFlowSnapshot<TData>;
-  getServerSnapshot(): CmdFlowSnapshot<TData>;
+  getSnapshot(): CmdKeySnapshot<TData>;
+  getServerSnapshot(): CmdKeySnapshot<TData>;
   subscribe(listener: () => void): () => void;
-  onEvent(listener: (event: CmdFlowDiagnosticEvent) => void): () => void;
+  onEvent(listener: (event: CmdKeyDiagnosticEvent) => void): () => void;
   getContext(): TContext;
   setContext(context: TContext): void;
-  registerExtension(extension: CmdFlowExtensionDefinition<TContext, TData>): () => void;
-  registerCommand(command: CmdFlowCommandDefinition<TContext, TData>): () => void;
-  registerSource(source: CmdFlowResultSource<TContext, TData>): () => void;
+  registerExtension(extension: CmdKeyExtensionDefinition<TContext, TData>): () => void;
+  registerCommand(command: CmdKeyCommandDefinition<TContext, TData>): () => void;
+  registerSource(source: CmdKeyResultSource<TContext, TData>): () => void;
   open(): void;
   close(): void;
   setOpen(open: boolean): void;
-  setQuery(query: string, address?: CmdFlowSurfaceAddress, composing?: boolean): void;
-  syncQuery(query: string, address?: CmdFlowSurfaceAddress): void;
+  setQuery(query: string, address?: CmdKeySurfaceAddress, composing?: boolean): void;
+  syncQuery(query: string, address?: CmdKeySurfaceAddress): void;
   moveActive(
     direction: "next" | "previous" | "first" | "last",
-    address?: CmdFlowSurfaceAddress,
+    address?: CmdKeySurfaceAddress,
   ): void;
-  setActive(id: CandidateId, address?: CmdFlowSurfaceAddress): void;
-  toggleSelected(id: CandidateId, address?: CmdFlowSurfaceAddress): void;
-  openActions(id?: CandidateId, address?: CmdFlowSurfaceAddress): void;
+  setActive(id: CandidateId, address?: CmdKeySurfaceAddress): void;
+  toggleSelected(id: CandidateId, address?: CmdKeySurfaceAddress): void;
+  openActions(id?: CandidateId, address?: CmdKeySurfaceAddress): void;
   closeActions(): void;
-  push(view: CmdFlowViewDefinition<TContext, TData>, surface?: CmdFlowSurface): void;
-  replace(view: CmdFlowViewDefinition<TContext, TData>, surface?: CmdFlowSurface): void;
-  pop(surface?: CmdFlowSurface): void;
+  push(view: CmdKeyViewDefinition<TContext, TData>, surface?: CmdKeySurface): void;
+  replace(view: CmdKeyViewDefinition<TContext, TData>, surface?: CmdKeySurface): void;
+  pop(surface?: CmdKeySurface): void;
   resetToRoot(): void;
   escape(): void;
-  invoke(options?: CmdFlowInvokeOptions): Promise<CmdFlowExecutionResult>;
+  invoke(options?: CmdKeyInvokeOptions): Promise<CmdKeyExecutionResult>;
   /** Resolves with the confirmed execution, or undefined when no confirmation is pending. */
-  confirm(): Promise<CmdFlowExecutionResult | undefined>;
+  confirm(): Promise<CmdKeyExecutionResult | undefined>;
   cancelConfirmation(): void;
-  loadMore(sourceId: string, address?: CmdFlowSurfaceAddress): Promise<void>;
-  refresh(address?: CmdFlowSurfaceAddress): void;
+  loadMore(sourceId: string, address?: CmdKeySurfaceAddress): Promise<void>;
+  refresh(address?: CmdKeySurfaceAddress): void;
   setScrollAnchor(
-    anchor: CmdFlowFrameSnapshot<TData>["scrollAnchor"],
-    address?: CmdFlowSurfaceAddress,
+    anchor: CmdKeyFrameSnapshot<TData>["scrollAnchor"],
+    address?: CmdKeySurfaceAddress,
   ): void;
-  setField(fieldId: string, value: CmdFlowFieldValue, address?: CmdFlowSurfaceAddress): void;
-  submitForm(address?: CmdFlowSurfaceAddress): Promise<CmdFlowExecutionResult>;
-  getSafeDraft(address?: CmdFlowSurfaceAddress): Readonly<Record<string, CmdFlowFieldValue>>;
+  setField(fieldId: string, value: CmdKeyFieldValue, address?: CmdKeySurfaceAddress): void;
+  submitForm(address?: CmdKeySurfaceAddress): Promise<CmdKeyExecutionResult>;
+  getSafeDraft(address?: CmdKeySurfaceAddress): Readonly<Record<string, CmdKeyFieldValue>>;
   restoreDraft(
-    values: Readonly<Record<string, CmdFlowFieldValue>>,
-    address?: CmdFlowSurfaceAddress,
+    values: Readonly<Record<string, CmdKeyFieldValue>>,
+    address?: CmdKeySurfaceAddress,
   ): void;
-  explainRanking(address?: CmdFlowSurfaceAddress): readonly RankExplanation[];
+  explainRanking(address?: CmdKeySurfaceAddress): readonly RankExplanation[];
   resetRanking(selector?: RankingResetSelector): Promise<void>;
-  getDomEffects(): readonly CmdFlowDomEffect[];
+  getDomEffects(): readonly CmdKeyDomEffect[];
   acknowledgeDomEffects(ids: readonly number[]): void;
-  send(event: CmdFlowEvent): void;
+  send(event: CmdKeyEvent): void;
   destroy(): void;
 }
 
-/** @deprecated Use {@link CmdFlowDomEffect}. */
-export type DomEffect = CmdFlowDomEffect;
-/** @deprecated Use {@link CmdFlowDiagnosticEvent}. */
-export type DiagnosticEvent = CmdFlowDiagnosticEvent;
-/** @deprecated Use {@link CmdFlowInvokeOptions}. */
-export type InvokeOptions = CmdFlowInvokeOptions;
-/** @deprecated Use {@link CmdFlowExecutionResult}. */
-export type ExecutionResult = CmdFlowExecutionResult;
+/** @deprecated Use {@link CmdKeyDomEffect}. */
+export type DomEffect = CmdKeyDomEffect;
+/** @deprecated Use {@link CmdKeyDiagnosticEvent}. */
+export type DiagnosticEvent = CmdKeyDiagnosticEvent;
+/** @deprecated Use {@link CmdKeyInvokeOptions}. */
+export type InvokeOptions = CmdKeyInvokeOptions;
+/** @deprecated Use {@link CmdKeyExecutionResult}. */
+export type ExecutionResult = CmdKeyExecutionResult;

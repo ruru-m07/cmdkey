@@ -1,9 +1,9 @@
 import type {
-  CmdFlowCommandDefinition,
-  CmdFlowResultBatch,
-  CmdFlowResultSource,
+  CmdKeyCommandDefinition,
+  CmdKeyResultBatch,
+  CmdKeyResultSource,
 } from "../contracts/definitions.js";
-import type { CmdFlowDomEffect } from "../contracts/flow.js";
+import type { CmdKeyDomEffect } from "../contracts/flow.js";
 import { normalizeQueryV1, QUERY_NORMALIZATION_VERSION } from "../ranking.js";
 import type { RankingScope } from "../ranking-types.js";
 import { normalizeCommandDefinition } from "./definitions.js";
@@ -14,15 +14,15 @@ export interface SourceRuntimeDependencies<TContext, TData> {
   readonly getContext: () => TContext;
   readonly getOpened: () => boolean;
   readonly getSession: () => number;
-  readonly getSources: () => ReadonlyMap<string, CmdFlowResultSource<TContext, TData>>;
+  readonly getSources: () => ReadonlyMap<string, CmdKeyResultSource<TContext, TData>>;
   readonly isFrameAlive: (frame: Frame<TContext, TData>) => boolean;
   readonly isRootFrame: (frame: Frame<TContext, TData>) => boolean;
   readonly getScope: (frame: Frame<TContext, TData>) => RankingScope;
   readonly publish: () => void;
   readonly diagnostic: (type: string, id?: string, detail?: string) => void;
   readonly effect: (
-    type: CmdFlowDomEffect["type"],
-    extras?: Omit<CmdFlowDomEffect, "id" | "revision" | "type">,
+    type: CmdKeyDomEffect["type"],
+    extras?: Omit<CmdKeyDomEffect, "id" | "revision" | "type">,
   ) => void;
 }
 
@@ -41,7 +41,7 @@ export function createSourceRuntime<TContext, TData>(
   dependencies: SourceRuntimeDependencies<TContext, TData>,
 ): SourceRuntime<TContext, TData> {
   function closeIterator(
-    iterator: AsyncIterator<CmdFlowResultBatch<TContext, TData>> | undefined,
+    iterator: AsyncIterator<CmdKeyResultBatch<TContext, TData>> | undefined,
     sourceId: string,
   ): void {
     if (!iterator?.return) return;
@@ -68,7 +68,7 @@ export function createSourceRuntime<TContext, TData>(
 
   function definitions(
     frame: Frame<TContext, TData>,
-  ): readonly CmdFlowResultSource<TContext, TData>[] {
+  ): readonly CmdKeyResultSource<TContext, TData>[] {
     if (frame.definition.type !== "list") return [];
     const sourceIds = frame.definition.sourceIds;
     if (sourceIds) {
@@ -125,18 +125,18 @@ export function createSourceRuntime<TContext, TData>(
     dependencies.diagnostic("source-start", state.definition.id);
     let done = false;
 
-    const applyBatch = (batch: CmdFlowResultBatch<TContext, TData>) => {
+    const applyBatch = (batch: CmdKeyResultBatch<TContext, TData>) => {
       if (!valid()) return;
       if (done) {
         dependencies.diagnostic("source-after-complete", state.definition.id);
         return;
       }
       if (cursor && batch.operation === "replace") {
-        throw new Error("Paginated CmdFlow sources must emit patch batches");
+        throw new Error("Paginated CmdKey sources must emit patch batches");
       }
       let nextItems =
         batch.operation === "replace"
-          ? new Map<string, CmdFlowCommandDefinition<TContext, TData>>()
+          ? new Map<string, CmdKeyCommandDefinition<TContext, TData>>()
           : new Map(state.items);
       if (batch.operation === "patch") {
         for (const itemId of batch.remove ?? []) nextItems.delete(itemId);

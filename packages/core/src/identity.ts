@@ -1,7 +1,7 @@
 import type {
   CandidateId,
-  CmdFlowSurface,
-  MutableCmdFlowContextStore,
+  CmdKeySurface,
+  MutableCmdKeyContextStore,
 } from "./contracts/primitives.js";
 
 export function createCandidateId(sourceId: string, itemId: string): CandidateId {
@@ -11,7 +11,7 @@ export function createCandidateId(sourceId: string, itemId: string): CandidateId
 /** Opaque collision-safe key used by ranking reset/load APIs for one logical view. */
 export function createRankingSurfaceId(
   surfaceId: string,
-  surface: CmdFlowSurface,
+  surface: CmdKeySurface,
   viewId: string,
 ): string {
   return JSON.stringify([surfaceId, surface, viewId]);
@@ -24,12 +24,12 @@ export function parseCandidateId(id: CandidateId): readonly [string, string] {
     value.length !== 2 ||
     value.some((part) => typeof part !== "string")
   ) {
-    throw new TypeError("Invalid CmdFlow candidate identity");
+    throw new TypeError("Invalid CmdKey candidate identity");
   }
   return Object.freeze([value[0] as string, value[1] as string]);
 }
 
-export function createContextStore<T>(initial: T): MutableCmdFlowContextStore<T> {
+export function createContextStore<T>(initial: T): MutableCmdKeyContextStore<T> {
   let value = initial;
   const listeners = new Set<() => void>();
   return {
@@ -66,7 +66,7 @@ export function immutable<T>(value: T, seen = new WeakMap<object, unknown>()): T
   }
   if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
     throw new TypeError(
-      "CmdFlow snapshot data must use plain objects, arrays, or primitives. Keep opaque instances in a host registry.",
+      "CmdKey snapshot data must use plain objects, arrays, or primitives. Keep opaque instances in a host registry.",
     );
   }
   const result: Record<string, unknown> = {};

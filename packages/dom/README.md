@@ -1,22 +1,22 @@
-# @cmdflow/dom
+# @cmdkey/dom
 
-Headless browser behavior for CmdFlow: keyboard and pointer routing, modal state, focus restoration,
+Headless browser behavior for CmdKey: keyboard and pointer routing, modal state, focus restoration,
 IME, ARIA relationships, and scroll coordination.
 
 > **v0.2 repository API:** This API is implemented in this repository but has not been published
 > yet. The currently published v0.1 package uses the earlier API.
 
 ```sh
-bun add @cmdflow/dom
+bun add @cmdkey/dom
 ```
 
 The package re-exports the common core factory and contracts, so a vanilla integration needs one
 consumer import:
 
 ```ts
-import { createCmdFlow, createDomController } from "@cmdflow/dom";
+import { createCmdKey, createDomController } from "@cmdkey/dom";
 
-const flow = createCmdFlow({
+const flow = createCmdKey({
   commands: [
     {
       id: "settings.open",

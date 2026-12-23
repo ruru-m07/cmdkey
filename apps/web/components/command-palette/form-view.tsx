@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  type CmdFlowFieldBinding,
-  type CmdFlowViewSnapshot,
+  type CmdKeyFieldBinding,
+  type CmdKeyViewSnapshot,
   Command,
-  useCmdFlowField,
-  useCmdFlowSelector,
-} from "@cmdflow/react";
+  useCmdKeyField,
+  useCmdKeySelector,
+} from "@cmdkey/react";
 import { type ReactElement, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -20,16 +20,16 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-type FormField = CmdFlowViewSnapshot["fields"][number];
+type FormField = CmdKeyViewSnapshot["fields"][number];
 
 function nativeControlProps(
-  props: CmdFlowFieldBinding["inputProps"],
-): Omit<CmdFlowFieldBinding["inputProps"], "aria-label"> {
+  props: CmdKeyFieldBinding["inputProps"],
+): Omit<CmdKeyFieldBinding["inputProps"], "aria-label"> {
   const { "aria-label": _label, ...control } = props;
   return control;
 }
 
-function SelectOptions({ control }: { readonly control: CmdFlowFieldBinding }) {
+function SelectOptions({ control }: { readonly control: CmdKeyFieldBinding }) {
   return control.options.map((option) => (
     <SelectItem key={option.value} value={option.value}>
       {option.label}
@@ -41,7 +41,7 @@ function SelectField({
   control,
   portal,
 }: {
-  readonly control: CmdFlowFieldBinding;
+  readonly control: CmdKeyFieldBinding;
   readonly portal: HTMLDivElement | null;
 }) {
   return (
@@ -58,7 +58,7 @@ function SelectField({
       <SelectTrigger
         aria-describedby={control.inputProps["aria-describedby"]}
         aria-invalid={control.inputProps["aria-invalid"]}
-        data-cmdflow-part={control.inputProps["data-cmdflow-part"]}
+        data-cmdkey-part={control.inputProps["data-cmdkey-part"]}
       >
         <SelectValue />
       </SelectTrigger>
@@ -75,7 +75,7 @@ function MultiSelectField({
   control,
   portal,
 }: {
-  readonly control: CmdFlowFieldBinding;
+  readonly control: CmdKeyFieldBinding;
   readonly portal: HTMLDivElement | null;
 }) {
   return (
@@ -93,7 +93,7 @@ function MultiSelectField({
       <SelectTrigger
         aria-describedby={control.inputProps["aria-describedby"]}
         aria-invalid={control.inputProps["aria-invalid"]}
-        data-cmdflow-part={control.inputProps["data-cmdflow-part"]}
+        data-cmdkey-part={control.inputProps["data-cmdkey-part"]}
       >
         <SelectValue />
       </SelectTrigger>
@@ -113,7 +113,7 @@ function FieldControl({
   readonly field: FormField;
   readonly portal: HTMLDivElement | null;
 }) {
-  const control = useCmdFlowField(field.id);
+  const control = useCmdKeyField(field.id);
 
   if (field.type === "checkbox") {
     return (
@@ -123,7 +123,7 @@ function FieldControl({
             aria-describedby={control.inputProps["aria-describedby"]}
             aria-invalid={control.inputProps["aria-invalid"]}
             checked={control.value === true}
-            data-cmdflow-part={control.inputProps["data-cmdflow-part"]}
+            data-cmdkey-part={control.inputProps["data-cmdkey-part"]}
             id={control.inputProps.id}
             name={control.inputProps.name}
             onCheckedChange={(checked) => control.setValue(checked)}
@@ -162,7 +162,7 @@ function FieldControl({
 }
 
 export function FormView() {
-  const frame = useCmdFlowSelector((snapshot) => snapshot.mainFrame);
+  const frame = useCmdKeySelector((snapshot) => snapshot.mainFrame);
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
 
   return (

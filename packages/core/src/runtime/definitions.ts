@@ -1,10 +1,10 @@
 import type {
-  CmdFlowActionDefinition as ActionDefinition,
-  CmdFlowCommandDefinition as CommandDefinition,
-  CmdFlowExtensionDefinition as ExtensionDefinition,
-  CmdFlowFormField as FormField,
-  CmdFlowResultSource as ResultSource,
-  CmdFlowViewDefinition as ViewDefinition,
+  CmdKeyActionDefinition as ActionDefinition,
+  CmdKeyCommandDefinition as CommandDefinition,
+  CmdKeyExtensionDefinition as ExtensionDefinition,
+  CmdKeyFormField as FormField,
+  CmdKeyResultSource as ResultSource,
+  CmdKeyViewDefinition as ViewDefinition,
 } from "../contracts/definitions.js";
 import { immutable } from "../identity.js";
 
@@ -34,7 +34,7 @@ function assertArray(value: unknown, path: string): asserts value is readonly un
 function assertUniqueIds(values: readonly { readonly id: string }[], path: string): void {
   const seen = new Set<string>();
   for (const value of values) {
-    if (seen.has(value.id)) throw new TypeError(`Duplicate CmdFlow id at ${path}: ${value.id}`);
+    if (seen.has(value.id)) throw new TypeError(`Duplicate CmdKey id at ${path}: ${value.id}`);
     seen.add(value.id);
   }
 }
@@ -104,7 +104,7 @@ function validateAction<TContext, TData>(
         action.target !== "actions" &&
         action.target !== "origin"
       ) {
-        throw new TypeError(`${path}.target is not a CmdFlow surface`);
+        throw new TypeError(`${path}.target is not a CmdKey surface`);
       }
       validateView(action.view, `${path}.view`);
       break;
@@ -180,7 +180,7 @@ function validateField<TContext, TData>(field: FormField<TContext, TData>, path:
       }
       break;
     default:
-      throw new TypeError(`${path}.type is not a supported CmdFlow form field`);
+      throw new TypeError(`${path}.type is not a supported CmdKey form field`);
   }
 }
 
@@ -249,7 +249,7 @@ function validateView<TContext, TData>(view: ViewDefinition<TContext, TData>, pa
       if (!view.renderer) throw new TypeError(`${path}.renderer is required for a custom view`);
       break;
     default:
-      throw new TypeError(`${path}.type is not a supported CmdFlow view`);
+      throw new TypeError(`${path}.type is not a supported CmdKey view`);
   }
 }
 

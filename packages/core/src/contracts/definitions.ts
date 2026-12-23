@@ -1,91 +1,91 @@
 import type { RankingScope } from "../ranking-types.js";
 import type {
   CandidateId,
-  CmdFlowAvailability,
-  CmdFlowKeybinding,
-  CmdFlowSurface,
+  CmdKeyAvailability,
+  CmdKeyKeybinding,
+  CmdKeySurface,
 } from "./primitives.js";
-import type { CmdFlowFrameSnapshot, CmdFlowResolvedItem } from "./snapshots.js";
+import type { CmdKeyFrameSnapshot, CmdKeyResolvedItem } from "./snapshots.js";
 
-export type CmdFlowFieldValue = string | number | boolean | readonly string[];
-export type CmdFlowFormValues = Readonly<Record<string, CmdFlowFieldValue>>;
+export type CmdKeyFieldValue = string | number | boolean | readonly string[];
+export type CmdKeyFormValues = Readonly<Record<string, CmdKeyFieldValue>>;
 
-export interface CmdFlowActionEvaluation<TContext = unknown, TData = unknown> {
+export interface CmdKeyActionEvaluation<TContext = unknown, TData = unknown> {
   readonly appContext: TContext;
-  readonly frame: CmdFlowFrameSnapshot<TData>;
-  readonly item: CmdFlowResolvedItem<TData> | null;
+  readonly frame: CmdKeyFrameSnapshot<TData>;
+  readonly item: CmdKeyResolvedItem<TData> | null;
   readonly selection: readonly CandidateId[];
-  readonly surface: CmdFlowSurface;
+  readonly surface: CmdKeySurface;
 }
 
-export interface CmdFlowActionRunInput<TContext = unknown, TData = unknown>
-  extends CmdFlowActionEvaluation<TContext, TData> {
+export interface CmdKeyActionRunInput<TContext = unknown, TData = unknown>
+  extends CmdKeyActionEvaluation<TContext, TData> {
   readonly signal: AbortSignal;
   readonly executionId: string;
-  readonly values: CmdFlowFormValues;
+  readonly values: CmdKeyFormValues;
 }
 
-export type CmdFlowActionOutcome<TContext = unknown, TData = unknown> =
+export type CmdKeyActionOutcome<TContext = unknown, TData = unknown> =
   | { readonly type: "stay" }
   | { readonly type: "close"; readonly target?: "shell" | "actions" }
-  | { readonly type: "pop-view"; readonly target?: CmdFlowSurface | "origin" }
+  | { readonly type: "pop-view"; readonly target?: CmdKeySurface | "origin" }
   | {
       readonly type: "push-view" | "replace-view";
-      readonly target?: CmdFlowSurface | "origin";
-      readonly view: CmdFlowViewDefinition<TContext, TData>;
+      readonly target?: CmdKeySurface | "origin";
+      readonly view: CmdKeyViewDefinition<TContext, TData>;
     };
 
-export interface CmdFlowActionMetadata<TContext = unknown, TData = unknown> {
+export interface CmdKeyActionMetadata<TContext = unknown, TData = unknown> {
   readonly id: string;
   readonly title: string;
   /** Application-owned icon id. Core does not render it. */
   readonly icon?: string;
   readonly subtitle?: string;
   readonly keywords?: readonly string[];
-  readonly shortcut?: CmdFlowKeybinding;
+  readonly shortcut?: CmdKeyKeybinding;
   readonly section?: string;
   readonly destructive?: boolean;
   readonly priority?: "primary" | "secondary" | "auxiliary";
   readonly lifecycle?: "origin-bound" | "detached";
   readonly learn?: boolean;
-  readonly visible?: (input: CmdFlowActionEvaluation<TContext, TData>) => boolean;
-  readonly enabled?: (input: CmdFlowActionEvaluation<TContext, TData>) => CmdFlowAvailability;
+  readonly visible?: (input: CmdKeyActionEvaluation<TContext, TData>) => boolean;
+  readonly enabled?: (input: CmdKeyActionEvaluation<TContext, TData>) => CmdKeyAvailability;
 }
 
-export interface CmdFlowRunActionDefinition<TContext = unknown, TData = unknown>
-  extends CmdFlowActionMetadata<TContext, TData> {
+export interface CmdKeyRunActionDefinition<TContext = unknown, TData = unknown>
+  extends CmdKeyActionMetadata<TContext, TData> {
   readonly type: "run";
-  readonly run: (input: CmdFlowActionRunInput<TContext, TData>) =>
+  readonly run: (input: CmdKeyActionRunInput<TContext, TData>) =>
     | void
-    | CmdFlowActionOutcome<TContext, TData>
+    | CmdKeyActionOutcome<TContext, TData>
     // biome-ignore lint/suspicious/noConfusingVoidType: Async action handlers intentionally support Promise<void>.
-    | Promise<void | CmdFlowActionOutcome<TContext, TData>>;
+    | Promise<void | CmdKeyActionOutcome<TContext, TData>>;
 }
 
-export interface CmdFlowSubmenuActionDefinition<TContext = unknown, TData = unknown>
-  extends CmdFlowActionMetadata<TContext, TData> {
+export interface CmdKeySubmenuActionDefinition<TContext = unknown, TData = unknown>
+  extends CmdKeyActionMetadata<TContext, TData> {
   readonly type: "submenu";
-  readonly actions: readonly CmdFlowActionDefinition<TContext, TData>[];
+  readonly actions: readonly CmdKeyActionDefinition<TContext, TData>[];
 }
 
-export interface CmdFlowViewActionDefinition<TContext = unknown, TData = unknown>
-  extends CmdFlowActionMetadata<TContext, TData> {
+export interface CmdKeyViewActionDefinition<TContext = unknown, TData = unknown>
+  extends CmdKeyActionMetadata<TContext, TData> {
   readonly type: "view";
-  readonly view: CmdFlowViewDefinition<TContext, TData>;
-  readonly target?: CmdFlowSurface | "origin";
+  readonly view: CmdKeyViewDefinition<TContext, TData>;
+  readonly target?: CmdKeySurface | "origin";
 }
 
-export type CmdFlowActionDefinition<TContext = unknown, TData = unknown> =
-  | CmdFlowRunActionDefinition<TContext, TData>
-  | CmdFlowSubmenuActionDefinition<TContext, TData>
-  | CmdFlowViewActionDefinition<TContext, TData>;
+export type CmdKeyActionDefinition<TContext = unknown, TData = unknown> =
+  | CmdKeyRunActionDefinition<TContext, TData>
+  | CmdKeySubmenuActionDefinition<TContext, TData>
+  | CmdKeyViewActionDefinition<TContext, TData>;
 
-export interface CmdFlowCommandDefinition<TContext = unknown, TData = unknown> {
+export interface CmdKeyCommandDefinition<TContext = unknown, TData = unknown> {
   readonly id: string;
   readonly title: string;
   readonly subtitle?: string;
   readonly keywords?: readonly string[];
-  readonly shortcut?: CmdFlowKeybinding;
+  readonly shortcut?: CmdKeyKeybinding;
   readonly section?: string;
   readonly aliases?: readonly string[];
   readonly data?: TData;
@@ -94,16 +94,16 @@ export interface CmdFlowCommandDefinition<TContext = unknown, TData = unknown> {
   readonly contextTier?: number;
   readonly allowFallback?: boolean;
   readonly personalize?: boolean;
-  readonly disabled?: CmdFlowAvailability;
-  readonly visible?: (input: CmdFlowActionEvaluation<TContext, TData>) => boolean;
-  readonly enabled?: (input: CmdFlowActionEvaluation<TContext, TData>) => CmdFlowAvailability;
+  readonly disabled?: CmdKeyAvailability;
+  readonly visible?: (input: CmdKeyActionEvaluation<TContext, TData>) => boolean;
+  readonly enabled?: (input: CmdKeyActionEvaluation<TContext, TData>) => CmdKeyAvailability;
   /** Default behavior used when the command is invoked directly. */
-  readonly action?: CmdFlowActionDefinition<TContext, TData>;
+  readonly action?: CmdKeyActionDefinition<TContext, TData>;
   /** Contextual actions shown in the action surface. */
-  readonly actions?: readonly CmdFlowActionDefinition<TContext, TData>[];
+  readonly actions?: readonly CmdKeyActionDefinition<TContext, TData>[];
 }
 
-interface CmdFlowFormFieldBase<TContext, TData, TValue extends CmdFlowFieldValue> {
+interface CmdKeyFormFieldBase<TContext, TData, TValue extends CmdKeyFieldValue> {
   readonly id: string;
   readonly label: string;
   readonly defaultValue?: TValue;
@@ -111,69 +111,69 @@ interface CmdFlowFormFieldBase<TContext, TData, TValue extends CmdFlowFieldValue
   readonly sensitive?: boolean;
   readonly validate?: (
     value: TValue,
-    input: CmdFlowActionRunInput<TContext, TData>,
+    input: CmdKeyActionRunInput<TContext, TData>,
   ) => string | undefined | Promise<string | undefined>;
 }
 
-export interface CmdFlowTextField<TContext = unknown, TData = unknown>
-  extends CmdFlowFormFieldBase<TContext, TData, string> {
+export interface CmdKeyTextField<TContext = unknown, TData = unknown>
+  extends CmdKeyFormFieldBase<TContext, TData, string> {
   readonly type: "text" | "password" | "email" | "textarea";
   readonly options?: never;
 }
 
-export interface CmdFlowNumberField<TContext = unknown, TData = unknown>
-  extends CmdFlowFormFieldBase<TContext, TData, number> {
+export interface CmdKeyNumberField<TContext = unknown, TData = unknown>
+  extends CmdKeyFormFieldBase<TContext, TData, number> {
   readonly type: "number";
   readonly options?: never;
 }
 
-export interface CmdFlowCheckboxField<TContext = unknown, TData = unknown>
-  extends CmdFlowFormFieldBase<TContext, TData, boolean> {
+export interface CmdKeyCheckboxField<TContext = unknown, TData = unknown>
+  extends CmdKeyFormFieldBase<TContext, TData, boolean> {
   readonly type: "checkbox";
   readonly options?: never;
 }
 
-export interface CmdFlowSelectOption {
+export interface CmdKeySelectOption {
   readonly value: string;
   readonly label: string;
 }
 
-export interface CmdFlowSelectField<TContext = unknown, TData = unknown>
-  extends CmdFlowFormFieldBase<TContext, TData, string> {
+export interface CmdKeySelectField<TContext = unknown, TData = unknown>
+  extends CmdKeyFormFieldBase<TContext, TData, string> {
   readonly type: "select";
-  readonly options: readonly CmdFlowSelectOption[];
+  readonly options: readonly CmdKeySelectOption[];
 }
 
-export interface CmdFlowMultiSelectField<TContext = unknown, TData = unknown>
-  extends CmdFlowFormFieldBase<TContext, TData, readonly string[]> {
+export interface CmdKeyMultiSelectField<TContext = unknown, TData = unknown>
+  extends CmdKeyFormFieldBase<TContext, TData, readonly string[]> {
   readonly type: "multi-select";
-  readonly options: readonly CmdFlowSelectOption[];
+  readonly options: readonly CmdKeySelectOption[];
 }
 
-export type CmdFlowFormField<TContext = unknown, TData = unknown> =
-  | CmdFlowTextField<TContext, TData>
-  | CmdFlowNumberField<TContext, TData>
-  | CmdFlowCheckboxField<TContext, TData>
-  | CmdFlowSelectField<TContext, TData>
-  | CmdFlowMultiSelectField<TContext, TData>;
+export type CmdKeyFormField<TContext = unknown, TData = unknown> =
+  | CmdKeyTextField<TContext, TData>
+  | CmdKeyNumberField<TContext, TData>
+  | CmdKeyCheckboxField<TContext, TData>
+  | CmdKeySelectField<TContext, TData>
+  | CmdKeyMultiSelectField<TContext, TData>;
 
-interface CmdFlowViewBase<TContext, TData> {
+interface CmdKeyViewBase<TContext, TData> {
   readonly id: string;
   readonly title?: string;
   readonly description?: string;
-  readonly actions?: readonly CmdFlowActionDefinition<TContext, TData>[];
-  readonly renderer?: CmdFlowRendererDescriptor;
+  readonly actions?: readonly CmdKeyActionDefinition<TContext, TData>[];
+  readonly renderer?: CmdKeyRendererDescriptor;
 }
 
-export interface CmdFlowRendererDescriptor<TPayload = unknown> {
+export interface CmdKeyRendererDescriptor<TPayload = unknown> {
   readonly key: string;
   readonly payload?: TPayload;
 }
 
-export interface CmdFlowListViewDefinition<TContext = unknown, TData = unknown>
-  extends CmdFlowViewBase<TContext, TData> {
+export interface CmdKeyListViewDefinition<TContext = unknown, TData = unknown>
+  extends CmdKeyViewBase<TContext, TData> {
   readonly type: "list";
-  readonly items?: readonly CmdFlowCommandDefinition<TContext, TData>[];
+  readonly items?: readonly CmdKeyCommandDefinition<TContext, TData>[];
   readonly sourceIds?: readonly string[];
   readonly selectionMode?: "none" | "single" | "multiple";
   readonly learnableQuery?: boolean;
@@ -182,8 +182,8 @@ export interface CmdFlowListViewDefinition<TContext = unknown, TData = unknown>
   readonly submit?: never;
 }
 
-export interface CmdFlowDetailViewDefinition<TContext = unknown, TData = unknown>
-  extends CmdFlowViewBase<TContext, TData> {
+export interface CmdKeyDetailViewDefinition<TContext = unknown, TData = unknown>
+  extends CmdKeyViewBase<TContext, TData> {
   readonly type: "detail";
   readonly items?: never;
   readonly sourceIds?: never;
@@ -194,11 +194,11 @@ export interface CmdFlowDetailViewDefinition<TContext = unknown, TData = unknown
   readonly submit?: never;
 }
 
-export interface CmdFlowFormViewDefinition<TContext = unknown, TData = unknown>
-  extends CmdFlowViewBase<TContext, TData> {
+export interface CmdKeyFormViewDefinition<TContext = unknown, TData = unknown>
+  extends CmdKeyViewBase<TContext, TData> {
   readonly type: "form";
-  readonly fields: readonly CmdFlowFormField<TContext, TData>[];
-  readonly submit: CmdFlowRunActionDefinition<TContext, TData>;
+  readonly fields: readonly CmdKeyFormField<TContext, TData>[];
+  readonly submit: CmdKeyRunActionDefinition<TContext, TData>;
   readonly items?: never;
   readonly sourceIds?: never;
   readonly selectionMode?: never;
@@ -206,10 +206,10 @@ export interface CmdFlowFormViewDefinition<TContext = unknown, TData = unknown>
   readonly rankingContextKey?: string;
 }
 
-export interface CmdFlowCustomViewDefinition<TContext = unknown, TData = unknown>
-  extends CmdFlowViewBase<TContext, TData> {
+export interface CmdKeyCustomViewDefinition<TContext = unknown, TData = unknown>
+  extends CmdKeyViewBase<TContext, TData> {
   readonly type: "custom";
-  readonly renderer: CmdFlowRendererDescriptor;
+  readonly renderer: CmdKeyRendererDescriptor;
   readonly items?: never;
   readonly sourceIds?: never;
   readonly selectionMode?: never;
@@ -219,13 +219,13 @@ export interface CmdFlowCustomViewDefinition<TContext = unknown, TData = unknown
   readonly submit?: never;
 }
 
-export type CmdFlowViewDefinition<TContext = unknown, TData = unknown> =
-  | CmdFlowListViewDefinition<TContext, TData>
-  | CmdFlowDetailViewDefinition<TContext, TData>
-  | CmdFlowFormViewDefinition<TContext, TData>
-  | CmdFlowCustomViewDefinition<TContext, TData>;
+export type CmdKeyViewDefinition<TContext = unknown, TData = unknown> =
+  | CmdKeyListViewDefinition<TContext, TData>
+  | CmdKeyDetailViewDefinition<TContext, TData>
+  | CmdKeyFormViewDefinition<TContext, TData>
+  | CmdKeyCustomViewDefinition<TContext, TData>;
 
-export interface CmdFlowSearchRequest<TContext = unknown> {
+export interface CmdKeySearchRequest<TContext = unknown> {
   readonly rawQuery: string;
   readonly normalizedQuery: string;
   readonly normalizationVersion: string;
@@ -235,18 +235,18 @@ export interface CmdFlowSearchRequest<TContext = unknown> {
   readonly signal: AbortSignal;
 }
 
-export type CmdFlowBatchMutation<TContext = unknown, TData = unknown> =
+export type CmdKeyBatchMutation<TContext = unknown, TData = unknown> =
   | {
       readonly operation: "replace";
-      readonly items: readonly CmdFlowCommandDefinition<TContext, TData>[];
+      readonly items: readonly CmdKeyCommandDefinition<TContext, TData>[];
     }
   | {
       readonly operation: "patch";
-      readonly items: readonly CmdFlowCommandDefinition<TContext, TData>[];
+      readonly items: readonly CmdKeyCommandDefinition<TContext, TData>[];
       readonly remove?: readonly string[];
     };
 
-export type CmdFlowFinalResultBatch<TContext = unknown, TData = unknown> = CmdFlowBatchMutation<
+export type CmdKeyFinalResultBatch<TContext = unknown, TData = unknown> = CmdKeyBatchMutation<
   TContext,
   TData
 > & {
@@ -254,14 +254,14 @@ export type CmdFlowFinalResultBatch<TContext = unknown, TData = unknown> = CmdFl
   readonly nextCursor?: string;
 };
 
-export type CmdFlowResultBatch<TContext = unknown, TData = unknown> =
-  | CmdFlowFinalResultBatch<TContext, TData>
-  | (CmdFlowBatchMutation<TContext, TData> & {
+export type CmdKeyResultBatch<TContext = unknown, TData = unknown> =
+  | CmdKeyFinalResultBatch<TContext, TData>
+  | (CmdKeyBatchMutation<TContext, TData> & {
       readonly done: false;
       readonly nextCursor?: never;
     });
 
-export interface CmdFlowResultSource<TContext = unknown, TData = unknown> {
+export interface CmdKeyResultSource<TContext = unknown, TData = unknown> {
   readonly id: string;
   readonly sourcePriority?: number;
   readonly debounceMs?: number;
@@ -269,62 +269,59 @@ export interface CmdFlowResultSource<TContext = unknown, TData = unknown> {
   readonly limit?: number;
   readonly remoteQuery?: "raw" | "normalized" | "none";
   readonly search: (
-    request: CmdFlowSearchRequest<TContext>,
+    request: CmdKeySearchRequest<TContext>,
   ) =>
-    | CmdFlowFinalResultBatch<TContext, TData>
-    | Promise<CmdFlowFinalResultBatch<TContext, TData>>
-    | AsyncIterable<CmdFlowResultBatch<TContext, TData>>;
+    | CmdKeyFinalResultBatch<TContext, TData>
+    | Promise<CmdKeyFinalResultBatch<TContext, TData>>
+    | AsyncIterable<CmdKeyResultBatch<TContext, TData>>;
 }
 
-export interface CmdFlowExtensionDefinition<TContext = unknown, TData = unknown> {
+export interface CmdKeyExtensionDefinition<TContext = unknown, TData = unknown> {
   readonly id: string;
-  readonly commands?: readonly CmdFlowCommandDefinition<TContext, TData>[];
-  readonly sources?: readonly CmdFlowResultSource<TContext, TData>[];
+  readonly commands?: readonly CmdKeyCommandDefinition<TContext, TData>[];
+  readonly sources?: readonly CmdKeyResultSource<TContext, TData>[];
 }
 
-/** @deprecated Use {@link CmdFlowActionEvaluation}. */
-export type ActionEvaluation<TContext, TData = unknown> = CmdFlowActionEvaluation<TContext, TData>;
-/** @deprecated Use {@link CmdFlowActionRunInput}. */
-export type ActionRunInput<TContext, TData = unknown> = CmdFlowActionRunInput<TContext, TData>;
-/** @deprecated Use {@link CmdFlowActionOutcome}. */
-export type ActionOutcome<TContext = unknown, TData = unknown> = CmdFlowActionOutcome<
+/** @deprecated Use {@link CmdKeyActionEvaluation}. */
+export type ActionEvaluation<TContext, TData = unknown> = CmdKeyActionEvaluation<TContext, TData>;
+/** @deprecated Use {@link CmdKeyActionRunInput}. */
+export type ActionRunInput<TContext, TData = unknown> = CmdKeyActionRunInput<TContext, TData>;
+/** @deprecated Use {@link CmdKeyActionOutcome}. */
+export type ActionOutcome<TContext = unknown, TData = unknown> = CmdKeyActionOutcome<
   TContext,
   TData
 >;
-/** @deprecated Use {@link CmdFlowActionDefinition}. */
-export type ActionDefinition<TContext = unknown, TData = unknown> = CmdFlowActionDefinition<
+/** @deprecated Use {@link CmdKeyActionDefinition}. */
+export type ActionDefinition<TContext = unknown, TData = unknown> = CmdKeyActionDefinition<
   TContext,
   TData
 >;
-/** @deprecated Use {@link CmdFlowCommandDefinition}. */
-export type CommandDefinition<TContext = unknown, TData = unknown> = CmdFlowCommandDefinition<
+/** @deprecated Use {@link CmdKeyCommandDefinition}. */
+export type CommandDefinition<TContext = unknown, TData = unknown> = CmdKeyCommandDefinition<
   TContext,
   TData
 >;
-/** @deprecated Use {@link CmdFlowFieldValue}. */
-export type FieldValue = CmdFlowFieldValue;
-/** @deprecated Use {@link CmdFlowFormField}. */
-export type FormField<TContext = unknown, TData = unknown> = CmdFlowFormField<TContext, TData>;
-/** @deprecated Use {@link CmdFlowViewDefinition}. */
-export type ViewDefinition<TContext = unknown, TData = unknown> = CmdFlowViewDefinition<
+/** @deprecated Use {@link CmdKeyFieldValue}. */
+export type FieldValue = CmdKeyFieldValue;
+/** @deprecated Use {@link CmdKeyFormField}. */
+export type FormField<TContext = unknown, TData = unknown> = CmdKeyFormField<TContext, TData>;
+/** @deprecated Use {@link CmdKeyViewDefinition}. */
+export type ViewDefinition<TContext = unknown, TData = unknown> = CmdKeyViewDefinition<
   TContext,
   TData
 >;
-/** @deprecated Use {@link CmdFlowSearchRequest}. */
-export type SearchRequest<TContext> = CmdFlowSearchRequest<TContext>;
-/** @deprecated Use {@link CmdFlowBatchMutation}. */
-export type BatchMutation<TContext, TData = unknown> = CmdFlowBatchMutation<TContext, TData>;
-/** @deprecated Use {@link CmdFlowFinalResultBatch}. */
-export type FinalResultBatch<TContext, TData = unknown> = CmdFlowFinalResultBatch<TContext, TData>;
-/** @deprecated Use {@link CmdFlowResultBatch}. */
-export type ResultBatch<TContext, TData = unknown> = CmdFlowResultBatch<TContext, TData>;
-/** @deprecated Use {@link CmdFlowResultSource}. */
-export type ResultSource<TContext = unknown, TData = unknown> = CmdFlowResultSource<
-  TContext,
-  TData
->;
-/** @deprecated Use {@link CmdFlowExtensionDefinition}. */
-export type ExtensionDefinition<TContext = unknown, TData = unknown> = CmdFlowExtensionDefinition<
+/** @deprecated Use {@link CmdKeySearchRequest}. */
+export type SearchRequest<TContext> = CmdKeySearchRequest<TContext>;
+/** @deprecated Use {@link CmdKeyBatchMutation}. */
+export type BatchMutation<TContext, TData = unknown> = CmdKeyBatchMutation<TContext, TData>;
+/** @deprecated Use {@link CmdKeyFinalResultBatch}. */
+export type FinalResultBatch<TContext, TData = unknown> = CmdKeyFinalResultBatch<TContext, TData>;
+/** @deprecated Use {@link CmdKeyResultBatch}. */
+export type ResultBatch<TContext, TData = unknown> = CmdKeyResultBatch<TContext, TData>;
+/** @deprecated Use {@link CmdKeyResultSource}. */
+export type ResultSource<TContext = unknown, TData = unknown> = CmdKeyResultSource<TContext, TData>;
+/** @deprecated Use {@link CmdKeyExtensionDefinition}. */
+export type ExtensionDefinition<TContext = unknown, TData = unknown> = CmdKeyExtensionDefinition<
   TContext,
   TData
 >;

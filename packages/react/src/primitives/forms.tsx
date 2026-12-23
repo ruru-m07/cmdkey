@@ -1,10 +1,6 @@
 "use client";
 
-import type {
-  CmdFlowFieldValue,
-  CmdFlowFormFieldSnapshot,
-  CmdFlowSelectOption,
-} from "@cmdflow/core";
+import type { CmdKeyFieldValue, CmdKeyFormFieldSnapshot, CmdKeySelectOption } from "@cmdkey/core";
 import {
   type ComponentPropsWithoutRef,
   createElement,
@@ -19,21 +15,21 @@ import { mergeProps } from "../merge-props.js";
 import { type PrimitiveRender, renderPrimitive } from "../render.js";
 import {
   frameFor,
-  useCmdFlow,
-  useCmdFlowSelector,
+  useCmdKey,
+  useCmdKeySelector,
   useCommandContext,
   useSurface,
 } from "../selectors.js";
 import type { BoundProps, SurfaceProps } from "./shared.js";
 
-const NO_OPTIONS: readonly CmdFlowSelectOption[] = [];
+const NO_OPTIONS: readonly CmdKeySelectOption[] = [];
 
 export const Form = forwardRef<HTMLFormElement, ComponentPropsWithoutRef<"form"> & SurfaceProps>(
   (props, forwardedRef) => {
     const { surface: requestedSurface, ...consumer } = props;
     const surface = useSurface(requestedSurface);
     const { controller } = useCommandContext();
-    const selected = useCmdFlowSelector(
+    const selected = useCmdKeySelector(
       (snapshot) => ({ snapshot, frame: frameFor(snapshot, surface) }),
       undefined,
       (left, right) => left.frame === right.frame,
@@ -59,7 +55,7 @@ Form.displayName = "Command.Form";
 export interface FieldControlProps {
   readonly id: string;
   readonly name: string;
-  readonly "data-cmdflow-part": "field";
+  readonly "data-cmdkey-part": "field";
   readonly type?: "text" | "password" | "email" | "number" | "checkbox";
   readonly "aria-label": string;
   readonly "aria-invalid"?: true;
@@ -71,24 +67,24 @@ export interface FieldControlProps {
   readonly ref: (element: HTMLElement | null) => void;
 }
 
-export interface CmdFlowFieldBinding {
+export interface CmdKeyFieldBinding {
   /** Field snapshot for this id, when the active frame still contains it. */
-  readonly field: CmdFlowFormFieldSnapshot | undefined;
-  readonly type: CmdFlowFormFieldSnapshot["type"] | undefined;
-  readonly value: CmdFlowFieldValue;
+  readonly field: CmdKeyFormFieldSnapshot | undefined;
+  readonly type: CmdKeyFormFieldSnapshot["type"] | undefined;
+  readonly value: CmdKeyFieldValue;
   readonly error: string | undefined;
-  readonly options: readonly CmdFlowSelectOption[];
+  readonly options: readonly CmdKeySelectOption[];
   readonly multiple: boolean;
   /** Props for a native input, textarea, or select. Popup widgets should use `value` and `setValue`. */
   readonly inputProps: FieldControlProps;
   readonly labelProps: { readonly htmlFor: string; readonly children: string };
   readonly errorProps: {
     readonly id: string;
-    readonly "data-cmdflow-part": "field-error";
+    readonly "data-cmdkey-part": "field-error";
     readonly hidden: boolean;
     readonly children?: string;
   };
-  readonly setValue: (value: CmdFlowFieldValue) => void;
+  readonly setValue: (value: CmdKeyFieldValue) => void;
 }
 
 type FieldElementProps = BoundProps<HTMLElement, ComponentPropsWithoutRef<"input">>;
@@ -101,11 +97,11 @@ export type FieldProps = Omit<ComponentPropsWithoutRef<"input">, "value" | "defa
 
 type NamedField = SurfaceProps & { readonly fieldId: string };
 
-const fieldIndexes = new WeakMap<object, ReadonlyMap<string, CmdFlowFormFieldSnapshot>>();
+const fieldIndexes = new WeakMap<object, ReadonlyMap<string, CmdKeyFormFieldSnapshot>>();
 
 function indexFields(
-  fields: readonly CmdFlowFormFieldSnapshot[],
-): ReadonlyMap<string, CmdFlowFormFieldSnapshot> {
+  fields: readonly CmdKeyFormFieldSnapshot[],
+): ReadonlyMap<string, CmdKeyFormFieldSnapshot> {
   const cached = fieldIndexes.get(fields);
   if (cached) return cached;
   const index = new Map(fields.map((field) => [field.id, field]));
@@ -114,9 +110,9 @@ function indexFields(
 }
 
 function storedValue(
-  value: CmdFlowFieldValue | undefined,
-  field: CmdFlowFormFieldSnapshot | undefined,
-): CmdFlowFieldValue {
+  value: CmdKeyFieldValue | undefined,
+  field: CmdKeyFormFieldSnapshot | undefined,
+): CmdKeyFieldValue {
   if (value !== undefined) return value;
   if (field?.type === "checkbox") return false;
   if (field?.type === "number") return 0;
@@ -128,15 +124,15 @@ function useFieldSource(
   fieldId: string,
   requestedSurface: SurfaceProps["surface"],
   forwardedRef?: Ref<HTMLElement>,
-): CmdFlowFieldBinding & {
+): CmdKeyFieldBinding & {
   readonly domProps: ReturnType<
     ReturnType<typeof useCommandContext>["controller"]["getFieldProps"]
   >;
 } {
   const surface = useSurface(requestedSurface);
-  const flow = useCmdFlow();
+  const flow = useCmdKey();
   const { controller } = useCommandContext();
-  const selected = useCmdFlowSelector(
+  const selected = useCmdKeySelector(
     (snapshot) => ({ snapshot, frame: frameFor(snapshot, surface) }),
     undefined,
     (left, right) => left.frame === right.frame,
@@ -152,7 +148,7 @@ function useFieldSource(
   const domProps = controller.getFieldProps(fieldId, surface, selected.snapshot);
   const error = selected.frame?.form.errors[fieldId];
   const setValue = useCallback(
-    (value: CmdFlowFieldValue) => {
+    (value: CmdKeyFieldValue) => {
       if (frameId) flow.setField(fieldId, value, { surface, frameId });
     },
     [fieldId, flow, frameId, surface],
@@ -161,7 +157,7 @@ function useFieldSource(
   const inputProps: FieldControlProps = {
     id: domProps.id,
     name: domProps.name,
-    "data-cmdflow-part": "field",
+    "data-cmdkey-part": "field",
     ...(domProps.type ? { type: domProps.type } : {}),
     "aria-label": domProps["aria-label"],
     ...(domProps["aria-invalid"] ? { "aria-invalid": true as const } : {}),
@@ -204,10 +200,10 @@ function useFieldSource(
 }
 
 /** Bind one form field. Render any control with `inputProps`, or a popup widget with `setValue`. */
-export function useCmdFlowField(
+export function useCmdKeyField(
   fieldId: string,
   options?: { readonly surface?: SurfaceProps["surface"] },
-): CmdFlowFieldBinding {
+): CmdKeyFieldBinding {
   const { domProps: _domProps, ...field } = useFieldSource(fieldId, options?.surface);
   return field;
 }
@@ -235,7 +231,7 @@ export const FieldLabel = forwardRef<
   ComponentPropsWithoutRef<"label"> & NamedField
 >((props, ref) => {
   const { fieldId, surface, children, ...consumer } = props;
-  const field = useCmdFlowField(fieldId, { surface });
+  const field = useCmdKeyField(fieldId, { surface });
   return createElement(
     "label",
     { ...consumer, htmlFor: field.labelProps.htmlFor, ref },
@@ -249,7 +245,7 @@ export const FieldError = forwardRef<
   ComponentPropsWithoutRef<"p"> & NamedField
 >((props, ref) => {
   const { fieldId, surface, children, ...consumer } = props;
-  const field = useCmdFlowField(fieldId, { surface });
+  const field = useCmdKeyField(fieldId, { surface });
   return createElement(
     "p",
     {

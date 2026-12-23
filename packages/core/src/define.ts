@@ -1,14 +1,14 @@
 import type {
-  CmdFlowActionDefinition,
-  CmdFlowActionOutcome,
-  CmdFlowActionRunInput,
-  CmdFlowCommandDefinition,
-  CmdFlowExtensionDefinition,
-  CmdFlowFormField,
-  CmdFlowFormViewDefinition,
-  CmdFlowResultSource,
-  CmdFlowRunActionDefinition,
-  CmdFlowViewDefinition,
+  CmdKeyActionDefinition,
+  CmdKeyActionOutcome,
+  CmdKeyActionRunInput,
+  CmdKeyCommandDefinition,
+  CmdKeyExtensionDefinition,
+  CmdKeyFormField,
+  CmdKeyFormViewDefinition,
+  CmdKeyResultSource,
+  CmdKeyRunActionDefinition,
+  CmdKeyViewDefinition,
 } from "./contracts/definitions.js";
 
 type DefaultContext = Record<string, never>;
@@ -23,7 +23,7 @@ type FormFieldValue<TField> = TField extends { readonly type: "checkbox" }
         ? string
         : never;
 
-export type InferCmdFlowFormValues<
+export type InferCmdKeyFormValues<
   TFields extends readonly { readonly id: string; readonly type: string }[],
 > = Readonly<{
   [TField in TFields[number] as TField["id"]]: FormFieldValue<TField>;
@@ -32,56 +32,56 @@ export type InferCmdFlowFormValues<
 type TypedFormSubmit<
   TContext,
   TData,
-  TFields extends readonly CmdFlowFormField<TContext, TData>[],
-> = Omit<CmdFlowRunActionDefinition<TContext, TData>, "run"> & {
+  TFields extends readonly CmdKeyFormField<TContext, TData>[],
+> = Omit<CmdKeyRunActionDefinition<TContext, TData>, "run"> & {
   readonly run: (
-    input: Omit<CmdFlowActionRunInput<TContext, TData>, "values"> & {
-      readonly values: InferCmdFlowFormValues<TFields>;
+    input: Omit<CmdKeyActionRunInput<TContext, TData>, "values"> & {
+      readonly values: InferCmdKeyFormValues<TFields>;
     },
   ) =>
     | void
-    | CmdFlowActionOutcome<TContext, TData>
+    | CmdKeyActionOutcome<TContext, TData>
     // biome-ignore lint/suspicious/noConfusingVoidType: Async action handlers intentionally support Promise<void>.
-    | Promise<void | CmdFlowActionOutcome<TContext, TData>>;
+    | Promise<void | CmdKeyActionOutcome<TContext, TData>>;
 };
 
 export type TypedFormViewDefinition<
   TContext,
   TData,
-  TFields extends readonly CmdFlowFormField<TContext, TData>[],
-> = Omit<CmdFlowFormViewDefinition<TContext, TData>, "fields" | "submit"> & {
+  TFields extends readonly CmdKeyFormField<TContext, TData>[],
+> = Omit<CmdKeyFormViewDefinition<TContext, TData>, "fields" | "submit"> & {
   readonly fields: TFields;
   readonly submit: TypedFormSubmit<TContext, TData, TFields>;
 };
 
 export function createDefinitions<TContext = DefaultContext, TData = unknown>() {
   return {
-    command<const TCommand extends CmdFlowCommandDefinition<TContext, TData>>(command: TCommand) {
+    command<const TCommand extends CmdKeyCommandDefinition<TContext, TData>>(command: TCommand) {
       return command;
     },
-    commands<const TCommands extends readonly CmdFlowCommandDefinition<TContext, TData>[]>(
+    commands<const TCommands extends readonly CmdKeyCommandDefinition<TContext, TData>[]>(
       commands: TCommands,
     ) {
       return commands;
     },
-    action<const TAction extends CmdFlowActionDefinition<TContext, TData>>(action: TAction) {
+    action<const TAction extends CmdKeyActionDefinition<TContext, TData>>(action: TAction) {
       return action;
     },
-    source<const TSource extends CmdFlowResultSource<TContext, TData>>(source: TSource) {
+    source<const TSource extends CmdKeyResultSource<TContext, TData>>(source: TSource) {
       return source;
     },
-    extension<const TExtension extends CmdFlowExtensionDefinition<TContext, TData>>(
+    extension<const TExtension extends CmdKeyExtensionDefinition<TContext, TData>>(
       extension: TExtension,
     ) {
       return extension;
     },
-    view<const TView extends CmdFlowViewDefinition<TContext, TData>>(view: TView) {
+    view<const TView extends CmdKeyViewDefinition<TContext, TData>>(view: TView) {
       return view;
     },
-    form<const TFields extends readonly CmdFlowFormField<TContext, TData>[]>(
+    form<const TFields extends readonly CmdKeyFormField<TContext, TData>[]>(
       view: TypedFormViewDefinition<TContext, TData, TFields>,
-    ): CmdFlowFormViewDefinition<TContext, TData> & { readonly fields: TFields } {
-      return view as CmdFlowFormViewDefinition<TContext, TData> & { readonly fields: TFields };
+    ): CmdKeyFormViewDefinition<TContext, TData> & { readonly fields: TFields } {
+      return view as CmdKeyFormViewDefinition<TContext, TData> & { readonly fields: TFields };
     },
   };
 }
@@ -89,7 +89,7 @@ export function createDefinitions<TContext = DefaultContext, TData = unknown>() 
 export function defineCommand<
   TContext = DefaultContext,
   TData = unknown,
-  const TCommand extends CmdFlowCommandDefinition<TContext, TData> = CmdFlowCommandDefinition<
+  const TCommand extends CmdKeyCommandDefinition<TContext, TData> = CmdKeyCommandDefinition<
     TContext,
     TData
   >,
@@ -100,10 +100,10 @@ export function defineCommand<
 export function defineCommands<
   TContext = DefaultContext,
   TData = unknown,
-  const TCommands extends readonly CmdFlowCommandDefinition<
+  const TCommands extends readonly CmdKeyCommandDefinition<
     TContext,
     TData
-  >[] = readonly CmdFlowCommandDefinition<TContext, TData>[],
+  >[] = readonly CmdKeyCommandDefinition<TContext, TData>[],
 >(commands: TCommands): TCommands {
   return commands;
 }
@@ -111,7 +111,7 @@ export function defineCommands<
 export function defineAction<
   TContext = DefaultContext,
   TData = unknown,
-  const TAction extends CmdFlowActionDefinition<TContext, TData> = CmdFlowActionDefinition<
+  const TAction extends CmdKeyActionDefinition<TContext, TData> = CmdKeyActionDefinition<
     TContext,
     TData
   >,
@@ -122,7 +122,7 @@ export function defineAction<
 export function defineSource<
   TContext = DefaultContext,
   TData = unknown,
-  const TSource extends CmdFlowResultSource<TContext, TData> = CmdFlowResultSource<TContext, TData>,
+  const TSource extends CmdKeyResultSource<TContext, TData> = CmdKeyResultSource<TContext, TData>,
 >(source: TSource): TSource {
   return source;
 }
@@ -130,7 +130,7 @@ export function defineSource<
 export function defineExtension<
   TContext = DefaultContext,
   TData = unknown,
-  const TExtension extends CmdFlowExtensionDefinition<TContext, TData> = CmdFlowExtensionDefinition<
+  const TExtension extends CmdKeyExtensionDefinition<TContext, TData> = CmdKeyExtensionDefinition<
     TContext,
     TData
   >,
@@ -141,10 +141,7 @@ export function defineExtension<
 export function defineView<
   TContext = DefaultContext,
   TData = unknown,
-  const TView extends CmdFlowViewDefinition<TContext, TData> = CmdFlowViewDefinition<
-    TContext,
-    TData
-  >,
+  const TView extends CmdKeyViewDefinition<TContext, TData> = CmdKeyViewDefinition<TContext, TData>,
 >(view: TView): TView {
   return view;
 }
@@ -152,12 +149,12 @@ export function defineView<
 export function defineForm<
   TContext = DefaultContext,
   TData = unknown,
-  const TFields extends readonly CmdFlowFormField<TContext, TData>[] = readonly CmdFlowFormField<
+  const TFields extends readonly CmdKeyFormField<TContext, TData>[] = readonly CmdKeyFormField<
     TContext,
     TData
   >[],
 >(
   view: TypedFormViewDefinition<TContext, TData, TFields>,
-): CmdFlowFormViewDefinition<TContext, TData> & { readonly fields: TFields } {
-  return view as CmdFlowFormViewDefinition<TContext, TData> & { readonly fields: TFields };
+): CmdKeyFormViewDefinition<TContext, TData> & { readonly fields: TFields } {
+  return view as CmdKeyFormViewDefinition<TContext, TData> & { readonly fields: TFields };
 }

@@ -1,10 +1,10 @@
-import type { CmdFlowFrameSnapshot, CmdFlowViewSnapshot } from "@cmdflow/core";
+import type { CmdKeyFrameSnapshot, CmdKeyViewSnapshot } from "@cmdkey/core";
 import { type Accessor, createMemo, type JSX, splitProps, useContext } from "solid-js";
 
 import { createBoundProps, renderElement } from "../bindings.js";
 import { SurfaceContext, useCommandContext } from "../context.js";
 import type { ElementProps } from "../merge-props.js";
-import { createCmdFlowSelector, frameFor, useCmdFlow } from "../selectors.js";
+import { createCmdKeySelector, frameFor, useCmdKey } from "../selectors.js";
 import type { SurfaceProps } from "./shared.js";
 
 function surfaceAccessor(
@@ -17,9 +17,9 @@ function surfaceAccessor(
 export type ViewProps<TData = unknown> = Omit<JSX.HTMLAttributes<HTMLDivElement>, "children"> &
   SurfaceProps & {
     readonly viewId?: string;
-    readonly type?: CmdFlowViewSnapshot["type"];
+    readonly type?: CmdKeyViewSnapshot["type"];
     readonly forceMount?: boolean;
-    readonly children?: JSX.Element | ((frame: CmdFlowFrameSnapshot<TData>) => JSX.Element);
+    readonly children?: JSX.Element | ((frame: CmdKeyFrameSnapshot<TData>) => JSX.Element);
   };
 
 export function View<TData = unknown>(props: ViewProps<TData>): JSX.Element {
@@ -31,7 +31,7 @@ export function View<TData = unknown>(props: ViewProps<TData>): JSX.Element {
     "children",
   ]);
   const surface = surfaceAccessor(() => local.surface);
-  const frame = createCmdFlowSelector<CmdFlowFrameSnapshot<TData> | null, unknown, TData>(
+  const frame = createCmdKeySelector<CmdKeyFrameSnapshot<TData> | null, unknown, TData>(
     (snapshot) => frameFor(snapshot, surface()),
   );
   const active = createMemo(
@@ -45,15 +45,15 @@ export function View<TData = unknown>(props: ViewProps<TData>): JSX.Element {
     "div",
     createBoundProps<HTMLDivElement>(
       () => ({
-        "data-cmdflow-part": "view",
-        "data-cmdflow-view": frame()?.view.id,
-        "data-cmdflow-view-type": frame()?.view.type,
+        "data-cmdkey-part": "view",
+        "data-cmdkey-view": frame()?.view.id,
+        "data-cmdkey-view-type": frame()?.view.type,
         "data-state": active() ? "active" : "inactive",
         hidden: !local.forceMount && !active(),
         children:
           typeof local.children === "function"
             ? frame()
-              ? local.children(frame() as CmdFlowFrameSnapshot<TData>)
+              ? local.children(frame() as CmdKeyFrameSnapshot<TData>)
               : undefined
             : local.children,
       }),
@@ -63,7 +63,7 @@ export function View<TData = unknown>(props: ViewProps<TData>): JSX.Element {
 }
 
 export function Confirm(props: JSX.ButtonHTMLAttributes<HTMLButtonElement>): JSX.Element {
-  const flow = useCmdFlow();
+  const flow = useCmdKey();
   return renderElement(
     "button",
     createBoundProps<HTMLButtonElement>(
@@ -81,7 +81,7 @@ export function Confirm(props: JSX.ButtonHTMLAttributes<HTMLButtonElement>): JSX
 export function CancelConfirmation(
   props: JSX.ButtonHTMLAttributes<HTMLButtonElement>,
 ): JSX.Element {
-  const flow = useCmdFlow();
+  const flow = useCmdKey();
   return renderElement(
     "button",
     createBoundProps<HTMLButtonElement>(

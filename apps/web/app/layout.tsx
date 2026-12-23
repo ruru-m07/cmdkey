@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { ThemeProvider } from "./theme-provider";
 
 export const metadata: Metadata = {
-  title: "CmdFlow",
+  title: "CmdKey",
   description:
     "Build command interfaces that search, navigate, branch into actions, load async data, and complete forms with a framework-neutral core.",
 };

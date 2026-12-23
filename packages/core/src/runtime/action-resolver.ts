@@ -1,10 +1,10 @@
 import type {
-  CmdFlowActionDefinition as ActionDefinition,
-  CmdFlowActionEvaluation as ActionEvaluation,
-  CmdFlowCommandDefinition as CommandDefinition,
+  CmdKeyActionDefinition as ActionDefinition,
+  CmdKeyActionEvaluation as ActionEvaluation,
+  CmdKeyCommandDefinition as CommandDefinition,
 } from "../contracts/definitions.js";
 import type { CandidateId } from "../contracts/primitives.js";
-import type { CmdFlowActionSnapshot as ActionSnapshot } from "../contracts/snapshots.js";
+import type { CmdKeyActionSnapshot as ActionSnapshot } from "../contracts/snapshots.js";
 import { immutable } from "../identity.js";
 import type { Frame } from "./state.js";
 import { errorMessage, evaluateAvailability } from "./utils.js";

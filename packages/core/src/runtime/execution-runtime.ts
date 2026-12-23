@@ -1,16 +1,16 @@
 import type {
-  CmdFlowActionDefinition,
-  CmdFlowActionEvaluation,
-  CmdFlowActionOutcome,
-  CmdFlowCommandDefinition,
-  CmdFlowResultSource,
+  CmdKeyActionDefinition,
+  CmdKeyActionEvaluation,
+  CmdKeyActionOutcome,
+  CmdKeyCommandDefinition,
+  CmdKeyResultSource,
 } from "../contracts/definitions.js";
-import type { CmdFlowDomEffect, CmdFlowExecutionResult } from "../contracts/flow.js";
+import type { CmdKeyDomEffect, CmdKeyExecutionResult } from "../contracts/flow.js";
 import type { CandidateId } from "../contracts/primitives.js";
 import type {
-  CmdFlowActionSnapshot,
-  CmdFlowConfirmationSnapshot,
-  CmdFlowExecutionSnapshot,
+  CmdKeyActionSnapshot,
+  CmdKeyConfirmationSnapshot,
+  CmdKeyExecutionSnapshot,
 } from "../contracts/snapshots.js";
 import { immutable } from "../identity.js";
 import type { RankingQueryKey } from "../ranking-types.js";
@@ -21,8 +21,8 @@ import { abortable, errorMessage, evaluateAvailability, terminalResult } from ".
 export interface ExecutionFeedback<TContext, TData> {
   readonly executionId: string;
   readonly candidateId: CandidateId;
-  readonly action: CmdFlowActionDefinition<TContext, TData>;
-  readonly command: CmdFlowCommandDefinition<TContext, TData>;
+  readonly action: CmdKeyActionDefinition<TContext, TData>;
+  readonly command: CmdKeyCommandDefinition<TContext, TData>;
   readonly frame: Frame<TContext, TData>;
   readonly query: string;
   readonly queryKey?: RankingQueryKey;
@@ -46,21 +46,21 @@ export interface ExecutionRuntimeDependencies<TContext, TData> {
   readonly evaluate: (
     frame: Frame<TContext, TData>,
     candidateId?: CandidateId,
-  ) => CmdFlowActionEvaluation<TContext, TData>;
+  ) => CmdKeyActionEvaluation<TContext, TData>;
   readonly snapshotAction: (
-    action: CmdFlowActionDefinition<TContext, TData>,
-    input: CmdFlowActionEvaluation<TContext, TData>,
-  ) => CmdFlowActionSnapshot | null;
+    action: CmdKeyActionDefinition<TContext, TData>,
+    input: CmdKeyActionEvaluation<TContext, TData>,
+  ) => CmdKeyActionSnapshot | null;
   readonly applyOutcome: (
     // biome-ignore lint/suspicious/noConfusingVoidType: Action handlers intentionally return void when no outcome is requested.
-    outcome: CmdFlowActionOutcome<TContext, TData> | void,
+    outcome: CmdKeyActionOutcome<TContext, TData> | void,
     task: RunningExecution<TContext, TData>,
   ) => void;
   readonly publish: () => void;
   readonly diagnostic: (type: string, id?: string, detail?: string) => void;
   readonly effect: (
-    type: CmdFlowDomEffect["type"],
-    extras?: Omit<CmdFlowDomEffect, "id" | "revision" | "type">,
+    type: CmdKeyDomEffect["type"],
+    extras?: Omit<CmdKeyDomEffect, "id" | "revision" | "type">,
   ) => void;
   readonly onExecutionStart: (origin: Frame<TContext, TData>) => void;
   readonly recordSuccessfulUse: (feedback: ExecutionFeedback<TContext, TData>) => void;
@@ -70,20 +70,20 @@ export interface ExecutionRuntime<TContext, TData> {
   execute(
     frame: Frame<TContext, TData>,
     candidateId: CandidateId | undefined,
-    action: CmdFlowActionDefinition<TContext, TData>,
+    action: CmdKeyActionDefinition<TContext, TData>,
     options?: ExecuteOptions,
-  ): Promise<CmdFlowExecutionResult>;
+  ): Promise<CmdKeyExecutionResult>;
   requestDiscard(work: () => void): void;
-  confirm(): Promise<CmdFlowExecutionResult | undefined>;
+  confirm(): Promise<CmdKeyExecutionResult | undefined>;
   cancelConfirmation(): void;
   clearConfirmation(): void;
-  getConfirmation(): CmdFlowConfirmationSnapshot | null;
-  getExecutions(): ReadonlyMap<string, CmdFlowExecutionSnapshot>;
+  getConfirmation(): CmdKeyConfirmationSnapshot | null;
+  getExecutions(): ReadonlyMap<string, CmdKeyExecutionSnapshot>;
   abortFrame(frame: Frame<TContext, TData>): void;
   abortOriginBound(): void;
   abortOwned(
-    commands: readonly CmdFlowCommandDefinition<TContext, TData>[],
-    sources: readonly CmdFlowResultSource<TContext, TData>[],
+    commands: readonly CmdKeyCommandDefinition<TContext, TData>[],
+    sources: readonly CmdKeyResultSource<TContext, TData>[],
   ): void;
   abortAll(): void;
 }
@@ -92,13 +92,13 @@ export function createExecutionRuntime<TContext, TData>(
   dependencies: ExecutionRuntimeDependencies<TContext, TData>,
 ): ExecutionRuntime<TContext, TData> {
   const running = new Map<string, RunningExecution<TContext, TData>>();
-  const executions = new Map<string, CmdFlowExecutionSnapshot>();
-  let confirmation: CmdFlowConfirmationSnapshot | null = null;
-  let confirmationWork: (() => Promise<CmdFlowExecutionResult>) | null = null;
+  const executions = new Map<string, CmdKeyExecutionSnapshot>();
+  let confirmation: CmdKeyConfirmationSnapshot | null = null;
+  let confirmationWork: (() => Promise<CmdKeyExecutionResult>) | null = null;
 
   function setConfirmation(
-    next: CmdFlowConfirmationSnapshot,
-    work: () => Promise<CmdFlowExecutionResult>,
+    next: CmdKeyConfirmationSnapshot,
+    work: () => Promise<CmdKeyExecutionResult>,
   ): void {
     confirmation = Object.freeze(next);
     confirmationWork = work;
@@ -126,7 +126,7 @@ export function createExecutionRuntime<TContext, TData>(
     );
   }
 
-  async function confirm(): Promise<CmdFlowExecutionResult | undefined> {
+  async function confirm(): Promise<CmdKeyExecutionResult | undefined> {
     const work = confirmationWork;
     if (!work) return undefined;
     clearConfirmation();
@@ -153,8 +153,8 @@ export function createExecutionRuntime<TContext, TData>(
   }
 
   function abortOwned(
-    commands: readonly CmdFlowCommandDefinition<TContext, TData>[],
-    sources: readonly CmdFlowResultSource<TContext, TData>[],
+    commands: readonly CmdKeyCommandDefinition<TContext, TData>[],
+    sources: readonly CmdKeyResultSource<TContext, TData>[],
   ): void {
     for (const task of running.values()) {
       if (
@@ -173,9 +173,9 @@ export function createExecutionRuntime<TContext, TData>(
   async function execute(
     frame: Frame<TContext, TData>,
     candidateId: CandidateId | undefined,
-    action: CmdFlowActionDefinition<TContext, TData>,
+    action: CmdKeyActionDefinition<TContext, TData>,
     options: ExecuteOptions = {},
-  ): Promise<CmdFlowExecutionResult> {
+  ): Promise<CmdKeyExecutionResult> {
     const executionId = options.executionId ?? dependencies.createExecutionId();
     if (!dependencies.isFrameAlive(frame)) return terminalResult(executionId, "aborted");
     if (candidateId && !frame.candidates.has(candidateId)) {
@@ -294,7 +294,7 @@ export function createExecutionRuntime<TContext, TData>(
         values: frame.form.values,
       };
       // biome-ignore lint/suspicious/noConfusingVoidType: Awaited action handlers may intentionally produce void.
-      const outcome: CmdFlowActionOutcome<TContext, TData> | void =
+      const outcome: CmdKeyActionOutcome<TContext, TData> | void =
         action.type === "submenu"
           ? {
               type: "push-view",

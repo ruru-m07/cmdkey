@@ -1,30 +1,30 @@
 import type {
   CandidateId,
-  CmdFlow,
-  CmdFlowFrameSnapshot,
-  CmdFlowSnapshot,
-  CmdFlowSurfaceAddress,
-} from "@cmdflow/core";
+  CmdKey,
+  CmdKeyFrameSnapshot,
+  CmdKeySnapshot,
+  CmdKeySurfaceAddress,
+} from "@cmdkey/core";
 import type { Address } from "./types.js";
 
 let controllerSerial = 0;
 
 export interface DomIds {
-  address(value?: Address, snapshot?: CmdFlowSnapshot): CmdFlowSurfaceAddress;
-  activeAddress(snapshot?: CmdFlowSnapshot): CmdFlowSurfaceAddress;
-  frame(value?: Address, snapshot?: CmdFlowSnapshot): CmdFlowFrameSnapshot | undefined;
-  addressKey(value?: Address, snapshot?: CmdFlowSnapshot): string;
-  partId(part: string, value?: Address, suffix?: string, snapshot?: CmdFlowSnapshot): string;
-  itemKey(id: CandidateId, value?: Address, snapshot?: CmdFlowSnapshot): string;
+  address(value?: Address, snapshot?: CmdKeySnapshot): CmdKeySurfaceAddress;
+  activeAddress(snapshot?: CmdKeySnapshot): CmdKeySurfaceAddress;
+  frame(value?: Address, snapshot?: CmdKeySnapshot): CmdKeyFrameSnapshot | undefined;
+  addressKey(value?: Address, snapshot?: CmdKeySnapshot): string;
+  partId(part: string, value?: Address, suffix?: string, snapshot?: CmdKeySnapshot): string;
+  itemKey(id: CandidateId, value?: Address, snapshot?: CmdKeySnapshot): string;
 }
 
 export function createDomIds<TContext, TData>(
-  flow: CmdFlow<TContext, TData>,
+  flow: CmdKey<TContext, TData>,
   requestedPrefix?: string,
 ): DomIds {
   const prefix = requestedPrefix ?? `${flow.id}-${++controllerSerial}`;
 
-  function address(value: Address = "main", snapshot = flow.getSnapshot()): CmdFlowSurfaceAddress {
+  function address(value: Address = "main", snapshot = flow.getSnapshot()): CmdKeySurfaceAddress {
     if (typeof value !== "string") return value;
     const frame = value === "actions" ? snapshot.actionFrame : snapshot.mainFrame;
     return { surface: value, frameId: frame?.id ?? "absent" };
@@ -33,7 +33,7 @@ export function createDomIds<TContext, TData>(
   function frame(
     value: Address = "main",
     snapshot = flow.getSnapshot(),
-  ): CmdFlowFrameSnapshot | undefined {
+  ): CmdKeyFrameSnapshot | undefined {
     const resolved = address(value, snapshot);
     const frames = resolved.surface === "main" ? snapshot.mainFrames : snapshot.actionFrames;
     return frames.find((candidate) => candidate.id === resolved.frameId);
@@ -62,7 +62,7 @@ export function createDomIds<TContext, TData>(
     return `${addressKey(value, snapshot)}:${id}`;
   }
 
-  function activeAddress(snapshot = flow.getSnapshot()): CmdFlowSurfaceAddress {
+  function activeAddress(snapshot = flow.getSnapshot()): CmdKeySurfaceAddress {
     return address(snapshot.actionFrame ? "actions" : "main", snapshot);
   }
 

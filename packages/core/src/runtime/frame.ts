@@ -1,13 +1,13 @@
-import type { CmdFlowViewDefinition } from "../contracts/definitions.js";
-import type { CmdFlowSurface } from "../contracts/primitives.js";
-import type { CmdFlowFrameSnapshot, CmdFlowViewSnapshot } from "../contracts/snapshots.js";
+import type { CmdKeyViewDefinition } from "../contracts/definitions.js";
+import type { CmdKeySurface } from "../contracts/primitives.js";
+import type { CmdKeyFrameSnapshot, CmdKeyViewSnapshot } from "../contracts/snapshots.js";
 import { immutable } from "../identity.js";
 import { initialFieldValue } from "./form.js";
 import type { Frame } from "./state.js";
 
 export function createViewSnapshot<TContext, TData>(
-  definition: CmdFlowViewDefinition<TContext, TData>,
-): CmdFlowViewSnapshot {
+  definition: CmdKeyViewDefinition<TContext, TData>,
+): CmdKeyViewSnapshot {
   return immutable({
     id: definition.id,
     type: definition.type,
@@ -25,14 +25,14 @@ export function createViewSnapshot<TContext, TData>(
 
 export function createFrameState<TContext, TData>(
   frameId: string,
-  definition: CmdFlowViewDefinition<TContext, TData>,
-  surface: CmdFlowSurface,
+  definition: CmdKeyViewDefinition<TContext, TData>,
+  surface: CmdKeySurface,
 ): Frame<TContext, TData> {
   const values = Object.fromEntries(
     (definition.fields ?? []).map((field) => [field.id, initialFieldValue(field)]),
   );
   const form = immutable({ values, errors: {}, dirty: false, submitting: false });
-  const snapshot: CmdFlowFrameSnapshot<TData> = immutable({
+  const snapshot: CmdKeyFrameSnapshot<TData> = immutable({
     id: frameId,
     surface,
     view: createViewSnapshot(definition),

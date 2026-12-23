@@ -1,4 +1,4 @@
-import type { CmdFlowFrameSnapshot } from "@cmdflow/core";
+import type { CmdKeyFrameSnapshot } from "@cmdkey/core";
 import type { ElementRegistry } from "./element-registry.js";
 import { focusElement } from "./focus.js";
 import type { DomIds } from "./ids.js";
@@ -8,18 +8,18 @@ export interface DomEffects {
   announce(message: string, delay?: number): void;
   clearStatus(): void;
   cancelAnnouncements(): void;
-  focusInitial(frame: CmdFlowFrameSnapshot): void;
-  scrollActive(frame: CmdFlowFrameSnapshot): void;
-  rememberScroll(frame: CmdFlowFrameSnapshot): CmdFlowFrameSnapshot["scrollAnchor"];
-  resetScroll(frame: CmdFlowFrameSnapshot): void;
-  restoreScroll(frame: CmdFlowFrameSnapshot): boolean;
+  focusInitial(frame: CmdKeyFrameSnapshot): void;
+  scrollActive(frame: CmdKeyFrameSnapshot): void;
+  rememberScroll(frame: CmdKeyFrameSnapshot): CmdKeyFrameSnapshot["scrollAnchor"];
+  resetScroll(frame: CmdKeyFrameSnapshot): void;
+  restoreScroll(frame: CmdKeyFrameSnapshot): boolean;
   retainScroll(frameIds: ReadonlySet<string>): void;
 }
 
 interface ScrollPosition {
   readonly query: string;
   readonly top: number;
-  readonly anchor: CmdFlowFrameSnapshot["scrollAnchor"];
+  readonly anchor: CmdKeyFrameSnapshot["scrollAnchor"];
 }
 
 export function createDomEffects(
@@ -31,7 +31,7 @@ export function createDomEffects(
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
   const scrollPositions = new Map<string, ScrollPosition>();
 
-  function list(frame: CmdFlowFrameSnapshot): HTMLElement | undefined {
+  function list(frame: CmdKeyFrameSnapshot): HTMLElement | undefined {
     return elements.lists.get(ids.addressKey({ surface: frame.surface, frameId: frame.id }));
   }
 

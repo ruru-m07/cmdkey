@@ -1,7 +1,7 @@
 import type {
-  CmdFlowSnapshot,
-  CmdFlowConfirmationSnapshot as ConfirmationSnapshot,
-  CmdFlowExecutionSnapshot as ExecutionSnapshot,
+  CmdKeySnapshot,
+  CmdKeyConfirmationSnapshot as ConfirmationSnapshot,
+  CmdKeyExecutionSnapshot as ExecutionSnapshot,
 } from "../contracts/snapshots.js";
 import type { Frame } from "./state.js";
 
@@ -19,9 +19,9 @@ export interface SnapshotInput<TContext, TData> {
 
 export function createRuntimeSnapshot<TContext, TData>(
   input: SnapshotInput<TContext, TData>,
-): CmdFlowSnapshot<TData> {
+): CmdKeySnapshot<TData> {
   const mainFrame = input.mainFrames.at(-1)?.snapshot;
-  if (!mainFrame) throw new Error("CmdFlow requires at least one main frame");
+  if (!mainFrame) throw new Error("CmdKey requires at least one main frame");
   const actionFrame = input.actionFrames.at(-1)?.snapshot ?? null;
   return Object.freeze({
     revision: input.revision,

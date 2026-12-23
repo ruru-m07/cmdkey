@@ -1,7 +1,7 @@
 import type {
-  CmdFlowActionRunInput as ActionRunInput,
-  CmdFlowFieldValue as FieldValue,
-  CmdFlowFormField as FormField,
+  CmdKeyActionRunInput as ActionRunInput,
+  CmdKeyFieldValue as FieldValue,
+  CmdKeyFormField as FormField,
 } from "../contracts/definitions.js";
 
 export function initialFieldValue<TContext, TData>(field: FormField<TContext, TData>): FieldValue {

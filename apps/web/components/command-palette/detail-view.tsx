@@ -1,11 +1,11 @@
 "use client";
 
-import { useCmdFlow, useCmdFlowSelector } from "@cmdflow/react";
+import { useCmdKey, useCmdKeySelector } from "@cmdkey/react";
 import { primaryButton } from "./styles";
 
 export function DetailView() {
-  const flow = useCmdFlow();
-  const frame = useCmdFlowSelector((snapshot) => snapshot.mainFrame);
+  const flow = useCmdKey();
+  const frame = useCmdKeySelector((snapshot) => snapshot.mainFrame);
   const primaryAction = frame.actions.find((action) => action.priority === "primary");
 
   return (

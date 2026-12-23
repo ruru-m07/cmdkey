@@ -1,16 +1,16 @@
-# @cmdflow/react
+# @cmdkey/react
 
-Headless React primitives for CmdFlow. The common path owns its runtime and requires one package.
+Headless React primitives for CmdKey. The common path owns its runtime and requires one package.
 
 > **v0.2 repository API:** This API is implemented in this repository but has not been published
 > yet. The currently published v0.1 package uses the earlier API.
 
 ```sh
-bun add @cmdflow/react
+bun add @cmdkey/react
 ```
 
 ```tsx
-import { Command, type CmdFlowCommandDefinition } from "@cmdflow/react";
+import { Command, type CmdKeyCommandDefinition } from "@cmdkey/react";
 
 const commands = [
   {
@@ -23,7 +23,7 @@ const commands = [
       run: () => window.location.assign("/settings"),
     },
   },
-] satisfies readonly CmdFlowCommandDefinition[];
+] satisfies readonly CmdKeyCommandDefinition[];
 
 export function CommandPalette() {
   return (
@@ -89,25 +89,25 @@ function-based element composition:
 </Command.Trigger>
 ```
 
-The supplied props include CmdFlow's ref, event handlers, roles, ARIA relationships, and state
+The supplied props include CmdKey's ref, event handlers, roles, ARIA relationships, and state
 attributes, so the rendered component must forward all native props and the ref. `PrimitiveRender`
 is exported for typing reusable render helpers. The function replaces the primitive's default
-element; CmdFlow does not clone a child or rely on implicit prop forwarding.
+element; CmdKey does not clone a child or rely on implicit prop forwarding.
 
 Use `<Command.Root flow={flow}>` when the application owns registration, sources, ranking services,
-or runtime lifetime. Advanced consumers can compose with `useCmdFlow`, `useCmdFlowSelector`,
+or runtime lifetime. Advanced consumers can compose with `useCmdKey`, `useCmdKeySelector`,
 `useCommandFrame`, and the prop hooks.
 
-`useCmdFlowField(fieldId)` is the form binding. `inputProps` drives a native input, textarea, or
+`useCmdKeyField(fieldId)` is the form binding. `inputProps` drives a native input, textarea, or
 select. Popup widgets, including a design-system select, read `value` and `options` and write
-through `setValue`. `Command.Field` remains a native `<input>` with a `render` prop. CmdFlow does
+through `setValue`. `Command.Field` remains a native `<input>` with a `render` prop. CmdKey does
 not ship textarea or select widgets.
 
 The adapter also provides state-aware `Group`, `Empty`, `Loading`, `Error`, `LoadMore`, `View`,
 `ActionPanel`, form, selection, and confirmation primitives. They present core state without
 duplicating core policy.
 
-Optional learned-ranking persistence is available from `@cmdflow/react/persistence`; importing the
+Optional learned-ranking persistence is available from `@cmdkey/react/persistence`; importing the
 entrypoint is safe during server rendering. See [persistence](../../docs/persistence.md).
 
 See [getting started](../../docs/getting-started.md), [concepts](../../docs/concepts.md), and

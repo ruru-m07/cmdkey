@@ -1,6 +1,6 @@
 # Learned ranking persistence
 
-CmdFlow learns from successful executions. Its default store is ephemeral memory; use the optional
+CmdKey learns from successful executions. Its default store is ephemeral memory; use the optional
 browser persistence entrypoint when preferences should survive a reload. The core package remains
 free of browser storage dependencies.
 
@@ -8,16 +8,16 @@ Import persistence through the package that owns the integration:
 
 | Integration | Persistence entrypoint |
 | --- | --- |
-| React | `@cmdflow/react/persistence` |
-| Solid | `@cmdflow/solid/persistence` |
-| Vanilla DOM | `@cmdflow/dom/persistence` |
+| React | `@cmdkey/react/persistence` |
+| Solid | `@cmdkey/solid/persistence` |
+| Vanilla DOM | `@cmdkey/dom/persistence` |
 
 The React and Solid subpaths re-export the same SSR-safe persistence API, so framework applications
-do not need to install or import `@cmdflow/dom` directly.
+do not need to install or import `@cmdkey/dom` directly.
 
 ```ts
-import { createCmdFlow } from "@cmdflow/react";
-import { createIndexedDBRankingStore } from "@cmdflow/react/persistence";
+import { createCmdKey } from "@cmdkey/react";
+import { createIndexedDBRankingStore } from "@cmdkey/react/persistence";
 
 const storage = createIndexedDBRankingStore({
   databaseName: "my-product-command-history",
@@ -25,7 +25,7 @@ const storage = createIndexedDBRankingStore({
   onDiagnostic: ({ code }) => console.debug("Command history:", code),
 });
 
-const flow = createCmdFlow({
+const flow = createCmdKey({
   id: "command-panel",
   commands: [
     {
@@ -63,9 +63,9 @@ safe during server rendering. A store can be shared by multiple flows; destroy i
 its consumers are disposed. Supply both `store` and `queryPolicy`: the latter derives compatible
 query keys for the browser adapter.
 
-Use stable, opaque subject and context identifiers. CmdFlow never derives them from a URL, selected
+Use stable, opaque subject and context identifiers. CmdKey never derives them from a URL, selected
 text, document title, or application context. Core separates navigation views using the collision-safe
-`createRankingSurfaceId(surfaceId, surface, viewId)` helper from `@cmdflow/core`. Use that helper
+`createRankingSurfaceId(surfaceId, surface, viewId)` helper from `@cmdkey/core`. Use that helper
 when constructing a low-level view-specific reset/load scope; do not concatenate delimiters.
 Contextual actions credit the originating item's query and scope,
 including when the action panel has its own search text.
@@ -143,7 +143,7 @@ flow's `rankingReady` snapshot becomes true after its initial profile hydration 
 it is not a signal that every query fingerprint or background write has finished. Once the user
 navigates the results or opens a child view, late ranking updates do not reorder the current
 search. Returning from the child restores the same query and active result. Changing or clearing
-the query lets CmdFlow apply newly learned ranking and activate the first result in the new order.
+the query lets CmdKey apply newly learned ranking and activate the first result in the new order.
 
 ## Current limits
 

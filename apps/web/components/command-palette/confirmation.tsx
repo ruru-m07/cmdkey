@@ -1,10 +1,10 @@
 "use client";
 
-import { Command, useCmdFlowSelector } from "@cmdflow/react";
+import { Command, useCmdKeySelector } from "@cmdkey/react";
 import { Button } from "@/components/ui/button";
 
 export function Confirmation() {
-  const confirmation = useCmdFlowSelector((snapshot) => snapshot.confirmation);
+  const confirmation = useCmdKeySelector((snapshot) => snapshot.confirmation);
   const isDiscard = confirmation?.kind === "discard";
 
   return (

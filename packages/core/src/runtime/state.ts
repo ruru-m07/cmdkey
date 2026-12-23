@@ -1,16 +1,16 @@
 import type {
-  CmdFlowActionDefinition as ActionDefinition,
-  CmdFlowCommandDefinition as CommandDefinition,
-  CmdFlowResultBatch as ResultBatch,
-  CmdFlowResultSource as ResultSource,
-  CmdFlowViewDefinition as ViewDefinition,
+  CmdKeyActionDefinition as ActionDefinition,
+  CmdKeyCommandDefinition as CommandDefinition,
+  CmdKeyResultBatch as ResultBatch,
+  CmdKeyResultSource as ResultSource,
+  CmdKeyViewDefinition as ViewDefinition,
 } from "../contracts/definitions.js";
-import type { CandidateId, CmdFlowSurface as Surface } from "../contracts/primitives.js";
+import type { CandidateId, CmdKeySurface as Surface } from "../contracts/primitives.js";
 import type {
-  CmdFlowFormSnapshot as FormSnapshot,
-  CmdFlowFrameSnapshot as FrameSnapshot,
-  CmdFlowResolvedItem as ResolvedItem,
-  CmdFlowSourceSnapshot as SourceSnapshot,
+  CmdKeyFormSnapshot as FormSnapshot,
+  CmdKeyFrameSnapshot as FrameSnapshot,
+  CmdKeyResolvedItem as ResolvedItem,
+  CmdKeySourceSnapshot as SourceSnapshot,
 } from "../contracts/snapshots.js";
 import type { RankExplanation, RankingProfile, RankingQueryKey } from "../ranking-types.js";
 

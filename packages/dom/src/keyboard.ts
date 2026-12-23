@@ -1,4 +1,4 @@
-import type { CmdFlow, CmdFlowKeybinding, CmdFlowSurfaceAddress } from "@cmdflow/core";
+import type { CmdKey, CmdKeyKeybinding, CmdKeySurfaceAddress } from "@cmdkey/core";
 import type { DomEffects } from "./effects.js";
 import type { ElementRegistry } from "./element-registry.js";
 import { eventTarget, isEditableElement, isHtmlElement, trapTabFocus } from "./focus.js";
@@ -12,7 +12,7 @@ export function isApplePlatform(document: Document): boolean {
 
 export function matchesKeybinding(
   event: KeyboardEvent,
-  binding: CmdFlowKeybinding,
+  binding: CmdKeyKeybinding,
   apple = false,
 ): boolean {
   const ctrl = binding.ctrl ?? (binding.mod === true && !apple);
@@ -26,7 +26,7 @@ export function matchesKeybinding(
   );
 }
 
-export function describeKeybinding(binding: CmdFlowKeybinding, apple = false): string {
+export function describeKeybinding(binding: CmdKeyKeybinding, apple = false): string {
   return [
     binding.ctrl || (binding.mod && !apple) ? "Control" : null,
     binding.meta || (binding.mod && apple) ? "Meta" : null,
@@ -106,9 +106,9 @@ export interface KeyboardController {
 }
 
 interface KeyboardControllerDependencies<TContext, TData> {
-  readonly flow: CmdFlow<TContext, TData>;
+  readonly flow: CmdKey<TContext, TData>;
   readonly options: DomControllerOptions;
-  readonly actionShortcut: CmdFlowKeybinding | false;
+  readonly actionShortcut: CmdKeyKeybinding | false;
   readonly ids: DomIds;
   readonly elements: ElementRegistry;
   readonly effects: DomEffects;
@@ -128,7 +128,7 @@ export function createKeyboardController<TContext, TData>({
 }: KeyboardControllerDependencies<TContext, TData>): KeyboardController {
   const composing = new Set<string>();
 
-  function eventAddress(event: Event): CmdFlowSurfaceAddress {
+  function eventAddress(event: Event): CmdKeySurfaceAddress {
     const snapshot = flow.getSnapshot();
     const target = eventTarget(event);
     for (const frame of [...snapshot.mainFrames, ...snapshot.actionFrames]) {

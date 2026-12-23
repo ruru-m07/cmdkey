@@ -1,6 +1,6 @@
 "use client";
 
-import type { CmdFlowSnapshot } from "@cmdflow/core";
+import type { CmdKeySnapshot } from "@cmdkey/core";
 import {
   type ComponentPropsWithoutRef,
   createElement,
@@ -15,8 +15,8 @@ import { mergeProps } from "../merge-props.js";
 import { type PrimitiveRender, renderPrimitive } from "../render.js";
 import {
   frameFor,
-  useCmdFlow,
-  useCmdFlowSelector,
+  useCmdKey,
+  useCmdKeySelector,
   useCommandContext,
   useSurface,
 } from "../selectors.js";
@@ -29,7 +29,7 @@ export type DialogProps = Omit<ComponentPropsWithoutRef<"dialog">, "open"> & {
 };
 
 interface DialogState {
-  readonly snapshot: CmdFlowSnapshot;
+  readonly snapshot: CmdKeySnapshot;
   readonly open: boolean;
   readonly confirmationId?: string;
 }
@@ -44,7 +44,7 @@ export function useDialogProps(
 ): DialogElementProps {
   const { open: _open, ...consumer } = props as ComponentPropsWithoutRef<"dialog">;
   const { controller } = useCommandContext();
-  const selected = useCmdFlowSelector(
+  const selected = useCmdKeySelector(
     (snapshot): DialogState => ({
       snapshot,
       open: snapshot.open,
@@ -72,7 +72,7 @@ Dialog.displayName = "Command.Dialog";
 
 export const ActionPanel = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">>(
   (props, ref) => {
-    const open = useCmdFlowSelector((snapshot) => snapshot.actionFrame !== null);
+    const open = useCmdKeySelector((snapshot) => snapshot.actionFrame !== null);
     return createElement(
       SurfaceContext.Provider,
       { value: "actions" },
@@ -81,7 +81,7 @@ export const ActionPanel = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"
         ...props,
         ref,
         role: props.role ?? "dialog",
-        "data-cmdflow-part": "action-panel",
+        "data-cmdkey-part": "action-panel",
         "data-state": open ? "open" : "closed",
         hidden: !open,
       }),
@@ -93,7 +93,7 @@ ActionPanel.displayName = "Command.ActionPanel";
 export const ActionPanelTrigger = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">>(
   (props, ref) => {
     const { controller } = useCommandContext();
-    const selected = useCmdFlowSelector(
+    const selected = useCmdKeySelector(
       (snapshot) => ({ snapshot, open: snapshot.actionFrame !== null }),
       undefined,
       (left, right) => left.open === right.open,
@@ -131,7 +131,7 @@ export const Back = forwardRef<
   const { surface: requestedSurface, ...consumer } = props;
   const surface = useSurface(requestedSurface);
   const { controller } = useCommandContext();
-  const selected = useCmdFlowSelector(
+  const selected = useCmdKeySelector(
     (snapshot) => ({ snapshot, frameId: frameFor(snapshot, surface)?.id }),
     undefined,
     (left, right) => left.frameId === right.frameId,
@@ -154,7 +154,7 @@ export type TriggerProps = ComponentPropsWithoutRef<"button"> & {
 
 export const Trigger = forwardRef<HTMLButtonElement, TriggerProps>((props, ref) => {
   const { render, ...consumer } = props;
-  const flow = useCmdFlow();
+  const flow = useCmdKey();
   const elementProps: TriggerElementProps = {
     ...consumer,
     ref,

@@ -1,23 +1,23 @@
 import type {
-  CmdFlowActionDefinition as ActionDefinition,
-  CmdFlowActionOutcome as ActionOutcome,
-  CmdFlowCommandDefinition as CommandDefinition,
-  CmdFlowExtensionDefinition as ExtensionDefinition,
-  CmdFlowResultSource as ResultSource,
-  CmdFlowViewDefinition as ViewDefinition,
+  CmdKeyActionDefinition as ActionDefinition,
+  CmdKeyActionOutcome as ActionOutcome,
+  CmdKeyCommandDefinition as CommandDefinition,
+  CmdKeyExtensionDefinition as ExtensionDefinition,
+  CmdKeyResultSource as ResultSource,
+  CmdKeyViewDefinition as ViewDefinition,
 } from "../contracts/definitions.js";
 import type {
-  CmdFlow,
-  CmdFlowOptions,
-  CmdFlowDiagnosticEvent as DiagnosticEvent,
-  CmdFlowDomEffect as DomEffect,
+  CmdKey,
+  CmdKeyOptions,
+  CmdKeyDiagnosticEvent as DiagnosticEvent,
+  CmdKeyDomEffect as DomEffect,
 } from "../contracts/flow.js";
 import type {
   CandidateId,
-  CmdFlowSurface as Surface,
-  CmdFlowSurfaceAddress as SurfaceAddress,
+  CmdKeySurface as Surface,
+  CmdKeySurfaceAddress as SurfaceAddress,
 } from "../contracts/primitives.js";
-import type { CmdFlowSnapshot } from "../contracts/snapshots.js";
+import type { CmdKeySnapshot } from "../contracts/snapshots.js";
 import { createRankingSurfaceId, immutable } from "../identity.js";
 import { createMemoryRankingStore, deriveRankingQueryKey, normalizeQueryV1 } from "../ranking.js";
 import type { RankingScope } from "../ranking-types.js";
@@ -39,18 +39,18 @@ import { createSourceRuntime } from "./source-runtime.js";
 import type { Frame, RunningExecution } from "./state.js";
 import { isContextStore, errorMessage as message, terminalResult as terminal } from "./utils.js";
 
-export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>(
-  options: CmdFlowOptions<T, TData> = {},
-): CmdFlow<T, TData> {
-  const id = options.id ?? "cmdflow";
+export function createCmdKeyRuntime<T = Record<string, never>, TData = unknown>(
+  options: CmdKeyOptions<T, TData> = {},
+): CmdKey<T, TData> {
+  const id = options.id ?? "cmdkey";
   if (typeof id !== "string" || id.trim().length === 0) {
-    throw new TypeError("CmdFlowOptions.id must be a non-empty string");
+    throw new TypeError("CmdKeyOptions.id must be a non-empty string");
   }
   if (options.initialOpen !== undefined && typeof options.initialOpen !== "boolean") {
-    throw new TypeError("CmdFlowOptions.initialOpen must be a boolean");
+    throw new TypeError("CmdKeyOptions.initialOpen must be a boolean");
   }
   if (options.initialQuery !== undefined && typeof options.initialQuery !== "string") {
-    throw new TypeError("CmdFlowOptions.initialQuery must be a string");
+    throw new TypeError("CmdKeyOptions.initialQuery must be a string");
   }
   const clock = options.clock ?? { now: () => Date.now() };
   // Persisted idempotency receipts outlive flows and page reloads. These are operation
@@ -73,8 +73,8 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
   let serial = 0;
   let effectSerial = 0;
   let effects: DomEffect[] = [];
-  let snapshot!: CmdFlowSnapshot<TData>;
-  let serverSnapshot: CmdFlowSnapshot<TData>;
+  let snapshot!: CmdKeySnapshot<TData>;
+  let serverSnapshot: CmdKeySnapshot<TData>;
   let rankingReady = false;
   let rankingGeneration = 0;
   let rankingWriteGeneration = 0;
@@ -136,7 +136,7 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
     const stack =
       surface === "main" ? main : surface === "actions" ? actions : actions.length ? actions : main;
     const frame = stack.at(-1);
-    if (!frame) throw new Error("The requested CmdFlow surface is not open");
+    if (!frame) throw new Error("The requested CmdKey surface is not open");
     return frame;
   }
   function find(address?: SurfaceAddress): Frame<T, TData> | undefined {
@@ -236,7 +236,7 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
   }
   function validateSourceId(sourceId: string) {
     if (sourceId === "registry" || sourceId.startsWith("view:"))
-      throw new Error(`Reserved CmdFlow source namespace: ${sourceId}`);
+      throw new Error(`Reserved CmdKey source namespace: ${sourceId}`);
   }
   async function hydrateRanking() {
     const generation = ++rankingGeneration;
@@ -520,7 +520,7 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
   });
 
   function ensureMutable() {
-    if (destroyed) throw new Error("This CmdFlow instance has been destroyed");
+    if (destroyed) throw new Error("This CmdKey instance has been destroyed");
   }
   function registerExtension(extension: ExtensionDefinition<T, TData>): () => void {
     ensureMutable();
@@ -535,7 +535,7 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
       commandIds.some((key) => commands.has(key)) ||
       sourceIds.some((key) => sources.has(key))
     )
-      throw new Error(`Duplicate CmdFlow registration in ${owned.id}`);
+      throw new Error(`Duplicate CmdKey registration in ${owned.id}`);
     extensions.set(owned.id, owned);
     for (const command of owned.commands ?? []) commands.set(command.id, command);
     for (const source of owned.sources ?? []) sources.set(source.id, source);
@@ -560,7 +560,7 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
     };
   }
 
-  const api: CmdFlow<T, TData> = {
+  const api: CmdKey<T, TData> = {
     id,
     getSnapshot: () => snapshot,
     getServerSnapshot: () => serverSnapshot,
@@ -852,7 +852,7 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
   for (const [index, command] of (options.commands ?? []).entries()) {
     const normalizedCommand = normalizeCommandDefinition(command, `options.commands[${index}]`);
     if (commands.has(normalizedCommand.id)) {
-      throw new Error(`Duplicate CmdFlow command: ${normalizedCommand.id}`);
+      throw new Error(`Duplicate CmdKey command: ${normalizedCommand.id}`);
     }
     commands.set(normalizedCommand.id, normalizedCommand);
   }
@@ -860,7 +860,7 @@ export function createCmdFlowRuntime<T = Record<string, never>, TData = unknown>
     const normalizedSource = normalizeResultSource(source, `options.sources[${index}]`);
     validateSourceId(normalizedSource.id);
     if (sources.has(normalizedSource.id)) {
-      throw new Error(`Duplicate CmdFlow source: ${normalizedSource.id}`);
+      throw new Error(`Duplicate CmdKey source: ${normalizedSource.id}`);
     }
     sources.set(normalizedSource.id, normalizedSource);
   }

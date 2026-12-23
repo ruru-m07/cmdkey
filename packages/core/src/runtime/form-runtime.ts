@@ -1,42 +1,42 @@
 import type {
-  CmdFlowActionDefinition,
-  CmdFlowActionEvaluation,
-  CmdFlowActionRunInput,
-  CmdFlowFieldValue,
+  CmdKeyActionDefinition,
+  CmdKeyActionEvaluation,
+  CmdKeyActionRunInput,
+  CmdKeyFieldValue,
 } from "../contracts/definitions.js";
-import type { CmdFlowDomEffect, CmdFlowExecutionResult } from "../contracts/flow.js";
-import type { CmdFlowSurfaceAddress } from "../contracts/primitives.js";
+import type { CmdKeyDomEffect, CmdKeyExecutionResult } from "../contracts/flow.js";
+import type { CmdKeySurfaceAddress } from "../contracts/primitives.js";
 import { immutable } from "../identity.js";
 import { isFieldValueCompatible, validateFieldValue } from "./form.js";
 import type { Frame } from "./state.js";
 import { abortable, errorMessage, terminalResult } from "./utils.js";
 
 export interface FormRuntimeDependencies<TContext, TData> {
-  readonly findFrame: (address?: CmdFlowSurfaceAddress) => Frame<TContext, TData> | undefined;
+  readonly findFrame: (address?: CmdKeySurfaceAddress) => Frame<TContext, TData> | undefined;
   readonly isDestroyed: () => boolean;
   readonly isFrameAlive: (frame: Frame<TContext, TData>) => boolean;
   readonly getSession: () => number;
   readonly createValidationId: () => string;
-  readonly evaluate: (frame: Frame<TContext, TData>) => CmdFlowActionEvaluation<TContext, TData>;
+  readonly evaluate: (frame: Frame<TContext, TData>) => CmdKeyActionEvaluation<TContext, TData>;
   readonly executeSubmit: (
     frame: Frame<TContext, TData>,
-    action: CmdFlowActionDefinition<TContext, TData>,
+    action: CmdKeyActionDefinition<TContext, TData>,
     submittedVersion: number,
-  ) => Promise<CmdFlowExecutionResult>;
+  ) => Promise<CmdKeyExecutionResult>;
   readonly publish: () => void;
   readonly effect: (
-    type: CmdFlowDomEffect["type"],
-    extras?: Omit<CmdFlowDomEffect, "id" | "revision" | "type">,
+    type: CmdKeyDomEffect["type"],
+    extras?: Omit<CmdKeyDomEffect, "id" | "revision" | "type">,
   ) => void;
 }
 
 export interface FormRuntime {
-  setField(fieldId: string, value: CmdFlowFieldValue, address?: CmdFlowSurfaceAddress): void;
-  submit(address?: CmdFlowSurfaceAddress): Promise<CmdFlowExecutionResult>;
-  getSafeDraft(address?: CmdFlowSurfaceAddress): Readonly<Record<string, CmdFlowFieldValue>>;
+  setField(fieldId: string, value: CmdKeyFieldValue, address?: CmdKeySurfaceAddress): void;
+  submit(address?: CmdKeySurfaceAddress): Promise<CmdKeyExecutionResult>;
+  getSafeDraft(address?: CmdKeySurfaceAddress): Readonly<Record<string, CmdKeyFieldValue>>;
   restoreDraft(
-    values: Readonly<Record<string, CmdFlowFieldValue>>,
-    address?: CmdFlowSurfaceAddress,
+    values: Readonly<Record<string, CmdKeyFieldValue>>,
+    address?: CmdKeySurfaceAddress,
   ): void;
 }
 
@@ -45,8 +45,8 @@ export function createFormRuntime<TContext, TData>(
 ): FormRuntime {
   function setField(
     fieldId: string,
-    value: CmdFlowFieldValue,
-    address?: CmdFlowSurfaceAddress,
+    value: CmdKeyFieldValue,
+    address?: CmdKeySurfaceAddress,
   ): void {
     const frame = dependencies.findFrame(address);
     const field =
@@ -74,7 +74,7 @@ export function createFormRuntime<TContext, TData>(
     dependencies.publish();
   }
 
-  async function submit(address?: CmdFlowSurfaceAddress): Promise<CmdFlowExecutionResult> {
+  async function submit(address?: CmdKeySurfaceAddress): Promise<CmdKeyExecutionResult> {
     const frame = dependencies.findFrame(address);
     if (
       !frame ||
@@ -91,7 +91,7 @@ export function createFormRuntime<TContext, TData>(
     const originalSession = dependencies.getSession();
     frame.form = immutable({ ...frame.form, submitting: true });
     dependencies.publish();
-    const input: CmdFlowActionRunInput<TContext, TData> = {
+    const input: CmdKeyActionRunInput<TContext, TData> = {
       ...dependencies.evaluate(frame),
       values,
       signal: controller.signal,
@@ -165,8 +165,8 @@ export function createFormRuntime<TContext, TData>(
   }
 
   function getSafeDraft(
-    address?: CmdFlowSurfaceAddress,
-  ): Readonly<Record<string, CmdFlowFieldValue>> {
+    address?: CmdKeySurfaceAddress,
+  ): Readonly<Record<string, CmdKeyFieldValue>> {
     const frame = dependencies.findFrame(address);
     if (!frame) return Object.freeze({});
     const safe = new Set(
@@ -180,8 +180,8 @@ export function createFormRuntime<TContext, TData>(
   }
 
   function restoreDraft(
-    values: Readonly<Record<string, CmdFlowFieldValue>>,
-    address?: CmdFlowSurfaceAddress,
+    values: Readonly<Record<string, CmdKeyFieldValue>>,
+    address?: CmdKeySurfaceAddress,
   ): void {
     const frame = dependencies.findFrame(address);
     if (!frame || dependencies.isDestroyed() || frame.definition.type !== "form") return;

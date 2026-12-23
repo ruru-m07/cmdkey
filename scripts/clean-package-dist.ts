@@ -5,8 +5,8 @@ const packageDirectory = resolve(process.cwd());
 const manifestPath = join(packageDirectory, "package.json");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as { name?: unknown };
 
-if (typeof manifest.name !== "string" || !manifest.name.startsWith("@cmdflow/")) {
-  throw new Error(`Refusing to clean dist for non-CmdFlow package: ${String(manifest.name)}`);
+if (typeof manifest.name !== "string" || !manifest.name.startsWith("@cmdkey/")) {
+  throw new Error(`Refusing to clean dist for non-CmdKey package: ${String(manifest.name)}`);
 }
 
 const distDirectory = resolve(packageDirectory, "dist");

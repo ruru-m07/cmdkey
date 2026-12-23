@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  type CmdFlowActionSnapshot,
-  type CmdFlowFrameSnapshot,
-  type CmdFlowResolvedItem,
+  type CmdKeyActionSnapshot,
+  type CmdKeyFrameSnapshot,
+  type CmdKeyResolvedItem,
   Command,
-  useCmdFlow,
-  useCmdFlowSelector,
-} from "@cmdflow/react";
+  useCmdKey,
+  useCmdKeySelector,
+} from "@cmdkey/react";
 import { CircleAlertIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -21,19 +21,19 @@ import { FormView } from "./form-view";
 import { ListView, type ListViewContext } from "./list-view";
 
 export interface PaletteFooterContext<TData> extends ListViewContext<TData> {
-  readonly primaryAction: CmdFlowActionSnapshot | undefined;
+  readonly primaryAction: CmdKeyActionSnapshot | undefined;
   readonly rankingReady: boolean;
 }
 
 export interface CommandPaletteProps<TData = unknown> {
   readonly renderListAnnotation?: (context: ListViewContext<TData>) => ReactNode;
-  readonly renderItemIcon?: (item: CmdFlowResolvedItem<TData>) => ReactNode;
-  readonly renderItemAccessory?: (item: CmdFlowResolvedItem<TData>) => ReactNode;
-  readonly renderActionIcon?: (action: CmdFlowActionSnapshot) => ReactNode;
+  readonly renderItemIcon?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
+  readonly renderItemAccessory?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
+  readonly renderActionIcon?: (action: CmdKeyActionSnapshot) => ReactNode;
   readonly renderFooter?: (context: PaletteFooterContext<TData>) => ReactNode;
 }
 
-function UnsupportedView({ frame }: { readonly frame: CmdFlowFrameSnapshot }) {
+function UnsupportedView({ frame }: { readonly frame: CmdKeyFrameSnapshot }) {
   return (
     <div className="p-6 text-sm text-muted-foreground" role="status">
       No renderer is registered for the “{frame.view.title}” view.
@@ -89,9 +89,9 @@ function FooterAction({
   );
 }
 
-function DefaultFooter({ frame: mainFrame }: { readonly frame: CmdFlowFrameSnapshot }) {
-  const flow = useCmdFlow();
-  const actionFrame = useCmdFlowSelector((snapshot) => snapshot.actionFrame);
+function DefaultFooter({ frame: mainFrame }: { readonly frame: CmdKeyFrameSnapshot }) {
+  const flow = useCmdKey();
+  const actionFrame = useCmdKeySelector((snapshot) => snapshot.actionFrame);
   const frame = actionFrame ?? mainFrame;
   const submit = !actionFrame && mainFrame.view.type === "form" ? mainFrame.view.submit : undefined;
   const activeItem = frame.items.find((item) => item.candidateId === frame.activeId) ?? null;
@@ -167,11 +167,11 @@ export function CommandPalette<TData = unknown>({
   renderActionIcon,
   renderFooter,
 }: CommandPaletteProps<TData>) {
-  const frame = useCmdFlowSelector<CmdFlowFrameSnapshot<TData>, unknown, TData>(
+  const frame = useCmdKeySelector<CmdKeyFrameSnapshot<TData>, unknown, TData>(
     (snapshot) => snapshot.mainFrame,
   );
-  const rankingReady = useCmdFlowSelector((snapshot) => snapshot.rankingReady);
-  const executionError = useCmdFlowSelector((snapshot) => {
+  const rankingReady = useCmdKeySelector((snapshot) => snapshot.rankingReady);
+  const executionError = useCmdKeySelector((snapshot) => {
     const execution = snapshot.executions.at(-1);
     return execution?.status === "error"
       ? (execution.error ?? "The action could not be completed.")

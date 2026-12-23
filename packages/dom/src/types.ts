@@ -1,13 +1,13 @@
 import type {
   CandidateId,
-  CmdFlowFieldValue,
-  CmdFlowKeybinding,
-  CmdFlowSnapshot,
-  CmdFlowSurface,
-  CmdFlowSurfaceAddress,
-} from "@cmdflow/core";
+  CmdKeyFieldValue,
+  CmdKeyKeybinding,
+  CmdKeySnapshot,
+  CmdKeySurface,
+  CmdKeySurfaceAddress,
+} from "@cmdkey/core";
 
-export type Address = CmdFlowSurface | CmdFlowSurfaceAddress;
+export type Address = CmdKeySurface | CmdKeySurfaceAddress;
 export type Cleanup = () => void;
 export type InputElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 export type EventMode = "props" | "delegate";
@@ -20,8 +20,8 @@ export interface DomControllerOptions {
   readonly searchLabel?: string;
   readonly actionsLabel?: string;
   readonly backspaceToPop?: boolean;
-  readonly openShortcut?: CmdFlowKeybinding | false;
-  readonly actionShortcut?: CmdFlowKeybinding | false;
+  readonly openShortcut?: CmdKeyKeybinding | false;
+  readonly actionShortcut?: CmdKeyKeybinding | false;
   readonly shortcutPriority?: number;
   readonly restoreFocus?: () => HTMLElement | null;
   readonly announcementDelay?: number;
@@ -29,7 +29,7 @@ export interface DomControllerOptions {
 }
 
 interface DialogProps {
-  readonly "data-cmdflow-root": "";
+  readonly "data-cmdkey-root": "";
   readonly "data-state": "open" | "closed";
   readonly "aria-label": string;
   readonly role: "dialog";
@@ -41,9 +41,9 @@ interface DialogProps {
 
 interface InputProps {
   readonly id: string;
-  readonly "data-cmdflow-part": "input";
-  readonly "data-cmdflow-surface": CmdFlowSurface;
-  readonly "data-cmdflow-frame": string;
+  readonly "data-cmdkey-part": "input";
+  readonly "data-cmdkey-surface": CmdKeySurface;
+  readonly "data-cmdkey-frame": string;
   readonly role: "combobox";
   readonly type: "text";
   readonly autoComplete: "off";
@@ -63,7 +63,7 @@ interface InputProps {
 
 interface ListProps {
   readonly id: string;
-  readonly "data-cmdflow-part": "list";
+  readonly "data-cmdkey-part": "list";
   readonly role: "listbox";
   readonly "aria-label": string;
   readonly "aria-busy": boolean;
@@ -74,10 +74,10 @@ interface ListProps {
 interface ItemProps {
   readonly id: string;
   readonly role: "option";
-  readonly "data-cmdflow-part": "item";
-  readonly "data-cmdflow-id": CandidateId;
-  readonly "data-cmdflow-surface": CmdFlowSurface;
-  readonly "data-cmdflow-frame": string;
+  readonly "data-cmdkey-part": "item";
+  readonly "data-cmdkey-id": CandidateId;
+  readonly "data-cmdkey-surface": CmdKeySurface;
+  readonly "data-cmdkey-frame": string;
   readonly "data-state": "active" | "inactive";
   readonly "data-disabled": string;
   readonly "aria-disabled": true | undefined;
@@ -92,14 +92,14 @@ interface ItemProps {
 
 interface GroupProps {
   readonly id: string;
-  readonly "data-cmdflow-part": "group";
+  readonly "data-cmdkey-part": "group";
   readonly role: "group";
   readonly "aria-label": string;
 }
 
 interface ActionsTriggerProps {
   readonly type: "button";
-  readonly "data-cmdflow-part": "actions-trigger";
+  readonly "data-cmdkey-part": "actions-trigger";
   readonly "aria-label": "Actions";
   readonly "aria-haspopup": "dialog";
   readonly "aria-expanded": boolean;
@@ -109,13 +109,13 @@ interface ActionsTriggerProps {
 
 interface ButtonProps {
   readonly type: "button";
-  readonly "data-cmdflow-part": "close" | "back";
+  readonly "data-cmdkey-part": "close" | "back";
   readonly "aria-label": string;
   readonly onClick: (event: Event) => void;
 }
 
 interface FormProps {
-  readonly "data-cmdflow-part": "form";
+  readonly "data-cmdkey-part": "form";
   readonly "aria-label": string;
   readonly "aria-busy": boolean;
   readonly onSubmit: (event: Event) => void;
@@ -124,31 +124,31 @@ interface FormProps {
 interface FieldProps {
   readonly id: string;
   readonly name: string;
-  readonly "data-cmdflow-part": "field";
+  readonly "data-cmdkey-part": "field";
   readonly type: "text" | "password" | "email" | "number" | "checkbox" | undefined;
   readonly "aria-label": string;
   readonly "aria-invalid": true | undefined;
   readonly "aria-describedby": string | undefined;
   readonly required: boolean | undefined;
-  readonly value: CmdFlowFieldValue | undefined;
+  readonly value: CmdKeyFieldValue | undefined;
   readonly checked: boolean | undefined;
   readonly onInput: (event: Event) => void;
 }
 
 interface FieldErrorProps {
   readonly id: string;
-  readonly "data-cmdflow-part": "field-error";
+  readonly "data-cmdkey-part": "field-error";
 }
 
 interface StatusProps {
-  readonly "data-cmdflow-part": "status";
+  readonly "data-cmdkey-part": "status";
   readonly role: "status";
   readonly "aria-live": "polite";
   readonly "aria-atomic": true;
 }
 
 interface ConfirmationProps {
-  readonly "data-cmdflow-part": "confirmation";
+  readonly "data-cmdkey-part": "confirmation";
   readonly role: "alertdialog";
   readonly "aria-label": string;
   readonly "aria-modal": true | undefined;
@@ -156,23 +156,23 @@ interface ConfirmationProps {
 }
 
 export interface DomPropBindings {
-  getDialogProps(snapshot?: CmdFlowSnapshot): DialogProps;
-  getInputProps(address?: Address, snapshot?: CmdFlowSnapshot): InputProps;
-  getListProps(address?: Address, snapshot?: CmdFlowSnapshot): ListProps;
-  getItemProps(id: CandidateId, address?: Address, snapshot?: CmdFlowSnapshot): ItemProps;
-  getGroupProps(label: string, address?: Address, snapshot?: CmdFlowSnapshot): GroupProps;
-  getActionsTriggerProps(snapshot?: CmdFlowSnapshot): ActionsTriggerProps;
-  getCloseProps(snapshot?: CmdFlowSnapshot): ButtonProps;
-  getBackProps(address?: Address, snapshot?: CmdFlowSnapshot): ButtonProps;
-  getFormProps(address?: Address, snapshot?: CmdFlowSnapshot): FormProps;
-  getFieldProps(fieldId: string, address?: Address, snapshot?: CmdFlowSnapshot): FieldProps;
+  getDialogProps(snapshot?: CmdKeySnapshot): DialogProps;
+  getInputProps(address?: Address, snapshot?: CmdKeySnapshot): InputProps;
+  getListProps(address?: Address, snapshot?: CmdKeySnapshot): ListProps;
+  getItemProps(id: CandidateId, address?: Address, snapshot?: CmdKeySnapshot): ItemProps;
+  getGroupProps(label: string, address?: Address, snapshot?: CmdKeySnapshot): GroupProps;
+  getActionsTriggerProps(snapshot?: CmdKeySnapshot): ActionsTriggerProps;
+  getCloseProps(snapshot?: CmdKeySnapshot): ButtonProps;
+  getBackProps(address?: Address, snapshot?: CmdKeySnapshot): ButtonProps;
+  getFormProps(address?: Address, snapshot?: CmdKeySnapshot): FormProps;
+  getFieldProps(fieldId: string, address?: Address, snapshot?: CmdKeySnapshot): FieldProps;
   getFieldErrorProps(
     fieldId: string,
     address?: Address,
-    snapshot?: CmdFlowSnapshot,
+    snapshot?: CmdKeySnapshot,
   ): FieldErrorProps;
-  getStatusProps(snapshot?: CmdFlowSnapshot): StatusProps;
-  getConfirmationProps(snapshot?: CmdFlowSnapshot): ConfirmationProps;
+  getStatusProps(snapshot?: CmdKeySnapshot): StatusProps;
+  getConfirmationProps(snapshot?: CmdKeySnapshot): ConfirmationProps;
 }
 
 export interface DomElementBindings {
@@ -186,7 +186,7 @@ export interface DomElementBindings {
   bindConfirmation(element: HTMLElement): Cleanup;
 }
 
-export interface CmdFlowDomController extends DomPropBindings, DomElementBindings {
-  sync(snapshot?: CmdFlowSnapshot): void;
+export interface CmdKeyDomController extends DomPropBindings, DomElementBindings {
+  sync(snapshot?: CmdKeySnapshot): void;
   destroy(): void;
 }
