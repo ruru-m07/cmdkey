@@ -1,10 +1,10 @@
-# Contributing to CmdFlow
+# Contributing to CmdKey
 
-CmdFlow is a Bun workspace with four publishable packages and one Next.js development surface.
+CmdKey is a Bun workspace with four publishable packages and one Next.js development surface.
 
 ```text
-@cmdflow/core  <-  @cmdflow/dom  <-  @cmdflow/react
-                              \-  @cmdflow/solid
+@cmdkey/core  <-  @cmdkey/dom  <-  @cmdkey/react
+                              \-  @cmdkey/solid
 ```
 
 Keep that dependency direction strict:
@@ -49,6 +49,6 @@ contract before introducing a competing public concept or naming scheme.
 ## Changelogs and releases
 
 [Tegami](https://tegami.fuma-nama.dev/) coordinates package versions, changelogs, tags, and npm
-publishing. All `@cmdflow/*` packages are released as one versioned group. User-facing package
+publishing. All `@cmdkey/*` packages are released as one versioned group. User-facing package
 changes should include the appropriate Tegami changelog entry; run `bun run tegami` to open the
 changelog workflow.

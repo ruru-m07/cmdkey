@@ -2,43 +2,43 @@
 
 import type {
   CandidateId,
-  CmdFlow,
-  CmdFlowFrameSnapshot,
-  CmdFlowResolvedItem,
-  CmdFlowSnapshot,
-  CmdFlowSurface,
-} from "@cmdflow/core";
+  CmdKey,
+  CmdKeyFrameSnapshot,
+  CmdKeyResolvedItem,
+  CmdKeySnapshot,
+  CmdKeySurface,
+} from "@cmdkey/core";
 import { useCallback, useContext, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { CommandContext, type CommandContextValue, SurfaceContext } from "./context.js";
 
 export function useCommandContext(): CommandContextValue {
   const context = useContext(CommandContext);
-  if (!context) throw new Error("CmdFlow primitives must be inside Command.Root.");
+  if (!context) throw new Error("CmdKey primitives must be inside Command.Root.");
   return context;
 }
 
-export function useCmdFlow<TContext = unknown, TData = unknown>(): CmdFlow<TContext, TData> {
-  return useCommandContext().flow as CmdFlow<TContext, TData>;
+export function useCmdKey<TContext = unknown, TData = unknown>(): CmdKey<TContext, TData> {
+  return useCommandContext().flow as CmdKey<TContext, TData>;
 }
 
-interface LegacyCmdflowSnapshot<TData> extends CmdFlowSnapshot<TData> {
-  readonly current: CmdFlowFrameSnapshot<TData>;
-  readonly main: readonly CmdFlowFrameSnapshot<TData>[];
+interface LegacyCmdkeySnapshot<TData> extends CmdKeySnapshot<TData> {
+  readonly current: CmdKeyFrameSnapshot<TData>;
+  readonly main: readonly CmdKeyFrameSnapshot<TData>[];
 }
 
-interface LegacyCmdflowBinding<TContext, TData> {
-  readonly store: CmdFlow<TContext, TData>;
-  readonly snapshot: LegacyCmdflowSnapshot<TData>;
+interface LegacyCmdkeyBinding<TContext, TData> {
+  readonly store: CmdKey<TContext, TData>;
+  readonly snapshot: LegacyCmdkeySnapshot<TData>;
 }
 
-/** @deprecated Use `useCmdFlow()` and `useCmdFlowSelector()` instead. */
-export function useCmdflow<TContext = unknown, TData = unknown>(): LegacyCmdflowBinding<
+/** @deprecated Use `useCmdKey()` and `useCmdKeySelector()` instead. */
+export function useCmdkey<TContext = unknown, TData = unknown>(): LegacyCmdkeyBinding<
   TContext,
   TData
 > {
-  const store = useCmdFlow<TContext, TData>();
-  const snapshot = useCmdFlowSelector<CmdFlowSnapshot<TData>, TContext, TData>((value) => value);
+  const store = useCmdKey<TContext, TData>();
+  const snapshot = useCmdKeySelector<CmdKeySnapshot<TData>, TContext, TData>((value) => value);
   return useMemo(
     () => ({
       store,
@@ -52,14 +52,14 @@ export function useCmdflow<TContext = unknown, TData = unknown>(): LegacyCmdflow
   );
 }
 
-export function useCmdFlowSelector<Selected, TContext = unknown, TData = unknown>(
-  selector: (snapshot: CmdFlowSnapshot<TData>) => Selected,
-  suppliedFlow?: CmdFlow<TContext, TData>,
+export function useCmdKeySelector<Selected, TContext = unknown, TData = unknown>(
+  selector: (snapshot: CmdKeySnapshot<TData>) => Selected,
+  suppliedFlow?: CmdKey<TContext, TData>,
   equal: (left: Selected, right: Selected) => boolean = Object.is,
 ): Selected {
   const context = useContext(CommandContext);
-  const flow = suppliedFlow ?? (context?.flow as CmdFlow<TContext, TData> | undefined);
-  if (!flow) throw new Error("Supply a CmdFlow instance or render inside Command.Root.");
+  const flow = suppliedFlow ?? (context?.flow as CmdKey<TContext, TData> | undefined);
+  if (!flow) throw new Error("Supply a CmdKey instance or render inside Command.Root.");
 
   const selectorRef = useRef(selector);
   const equalRef = useRef(equal);
@@ -68,10 +68,10 @@ export function useCmdFlowSelector<Selected, TContext = unknown, TData = unknown
 
   const cache = useMemo(() => {
     let initialized = false;
-    let previousSnapshot: CmdFlowSnapshot<TData>;
+    let previousSnapshot: CmdKeySnapshot<TData>;
     let previousSelector: typeof selector;
     let previous: Selected;
-    const select = (snapshot: CmdFlowSnapshot<TData>): Selected => {
+    const select = (snapshot: CmdKeySnapshot<TData>): Selected => {
       const currentSelector = selectorRef.current;
       if (initialized && previousSnapshot === snapshot && previousSelector === currentSelector)
         return previous;
@@ -92,32 +92,32 @@ export function useCmdFlowSelector<Selected, TContext = unknown, TData = unknown
 }
 
 export function frameFor<TData>(
-  snapshot: CmdFlowSnapshot<TData>,
-  surface: CmdFlowSurface,
-): CmdFlowFrameSnapshot<TData> | null {
+  snapshot: CmdKeySnapshot<TData>,
+  surface: CmdKeySurface,
+): CmdKeyFrameSnapshot<TData> | null {
   return surface === "actions" ? snapshot.actionFrame : snapshot.mainFrame;
 }
 
-export function useSurface(surface?: CmdFlowSurface): CmdFlowSurface {
+export function useSurface(surface?: CmdKeySurface): CmdKeySurface {
   const inheritedSurface = useContext(SurfaceContext);
   return surface ?? inheritedSurface;
 }
 
 export function useCommandFrame<TData = unknown>(
-  surface?: CmdFlowSurface,
-): CmdFlowFrameSnapshot<TData> | null {
+  surface?: CmdKeySurface,
+): CmdKeyFrameSnapshot<TData> | null {
   const resolvedSurface = useSurface(surface);
-  return useCmdFlowSelector<CmdFlowFrameSnapshot<TData> | null, unknown, TData>((snapshot) =>
+  return useCmdKeySelector<CmdKeyFrameSnapshot<TData> | null, unknown, TData>((snapshot) =>
     frameFor(snapshot, resolvedSurface),
   );
 }
 
 /** Returns the active result for a surface, or `null` when the frame has no active row. */
 export function useActiveItem<TData = unknown>(
-  surface?: CmdFlowSurface,
-): CmdFlowResolvedItem<TData> | null {
+  surface?: CmdKeySurface,
+): CmdKeyResolvedItem<TData> | null {
   const resolvedSurface = useSurface(surface);
-  return useCmdFlowSelector<CmdFlowResolvedItem<TData> | null, unknown, TData>((snapshot) => {
+  return useCmdKeySelector<CmdKeyResolvedItem<TData> | null, unknown, TData>((snapshot) => {
     const frame = frameFor(snapshot, resolvedSurface);
     if (!frame?.activeId) return null;
     return frame.items.find((item) => item.candidateId === frame.activeId) ?? null;
@@ -125,14 +125,14 @@ export function useActiveItem<TData = unknown>(
 }
 
 export interface ItemLookup<TData = unknown> {
-  readonly item: CmdFlowResolvedItem<TData>;
+  readonly item: CmdKeyResolvedItem<TData>;
   readonly index: number;
 }
 
 const itemIndexes = new WeakMap<object, ReadonlyMap<CandidateId, ItemLookup<unknown>>>();
 
 export function indexItems<TData>(
-  items: readonly CmdFlowResolvedItem<TData>[],
+  items: readonly CmdKeyResolvedItem<TData>[],
 ): ReadonlyMap<CandidateId, ItemLookup<TData>> {
   const cached = itemIndexes.get(items);
   if (cached) return cached as ReadonlyMap<CandidateId, ItemLookup<TData>>;

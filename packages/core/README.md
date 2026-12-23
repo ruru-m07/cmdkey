@@ -1,20 +1,20 @@
-# @cmdflow/core
+# @cmdkey/core
 
-The framework-neutral CmdFlow runtime. Use it directly when an application owns the flow outside a
+The framework-neutral CmdKey runtime. Use it directly when an application owns the flow outside a
 React, Solid, or DOM render tree.
 
 > **v0.2 repository API:** This API is implemented in this repository but has not been published
 > yet. The currently published v0.1 package uses the earlier API.
 
 ```sh
-bun add @cmdflow/core
+bun add @cmdkey/core
 ```
 
 ```ts
 import {
-  createCmdFlow,
-  type CmdFlowCommandDefinition,
-} from "@cmdflow/core";
+  createCmdKey,
+  type CmdKeyCommandDefinition,
+} from "@cmdkey/core";
 
 const commands = [
   {
@@ -27,9 +27,9 @@ const commands = [
       run: () => window.location.assign("/settings"),
     },
   },
-] satisfies readonly CmdFlowCommandDefinition[];
+] satisfies readonly CmdKeyCommandDefinition[];
 
-const flow = createCmdFlow({ commands });
+const flow = createCmdKey({ commands });
 const unsubscribe = flow.subscribe(() => render(flow.getSnapshot()));
 
 flow.open();

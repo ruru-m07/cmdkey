@@ -1,5 +1,5 @@
 {
-  "name": "@cmdflow/react",
+  "name": "@cmdkey/react",
   "version": "0.1.0",
   "description": "Headless React primitives for product-grade action panels.",
   "type": "module",
@@ -31,12 +31,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ruru-m07/cmdflow.git",
+    "url": "git+https://github.com/ruru-m07/cmdkey.git",
     "directory": "packages/react"
   },
   "dependencies": {
-    "@cmdflow/core": "workspace:*",
-    "@cmdflow/dom": "workspace:*"
+    "@cmdkey/core": "workspace:*",
+    "@cmdkey/dom": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=18.0.0"

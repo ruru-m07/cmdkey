@@ -1,6 +1,6 @@
 "use client";
 
-import type { CmdFlowFrameSnapshot, CmdFlowViewSnapshot } from "@cmdflow/core";
+import type { CmdKeyFrameSnapshot, CmdKeyViewSnapshot } from "@cmdkey/core";
 import {
   type ComponentPropsWithoutRef,
   createElement,
@@ -13,8 +13,8 @@ import { useElementBinding } from "../bindings.js";
 import { mergeProps } from "../merge-props.js";
 import {
   frameFor,
-  useCmdFlow,
-  useCmdFlowSelector,
+  useCmdKey,
+  useCmdKeySelector,
   useCommandContext,
   useSurface,
 } from "../selectors.js";
@@ -23,9 +23,9 @@ import type { SurfaceProps } from "./shared.js";
 export type ViewProps = Omit<ComponentPropsWithoutRef<"div">, "children"> &
   SurfaceProps & {
     readonly viewId?: string;
-    readonly type?: CmdFlowViewSnapshot["type"];
+    readonly type?: CmdKeyViewSnapshot["type"];
     readonly forceMount?: boolean;
-    readonly children?: ReactNode | ((frame: CmdFlowFrameSnapshot) => ReactNode);
+    readonly children?: ReactNode | ((frame: CmdKeyFrameSnapshot) => ReactNode);
   };
 
 export const View = forwardRef<HTMLDivElement, ViewProps>((props, ref) => {
@@ -38,7 +38,7 @@ export const View = forwardRef<HTMLDivElement, ViewProps>((props, ref) => {
     ...consumer
   } = props;
   const surface = useSurface(requestedSurface);
-  const frame = useCmdFlowSelector((snapshot) => frameFor(snapshot, surface));
+  const frame = useCmdKeySelector((snapshot) => frameFor(snapshot, surface));
   const active = Boolean(
     frame && (!viewId || frame.view.id === viewId) && (!type || frame.view.type === type),
   );
@@ -48,9 +48,9 @@ export const View = forwardRef<HTMLDivElement, ViewProps>((props, ref) => {
     {
       ...consumer,
       ref,
-      "data-cmdflow-part": "view",
-      "data-cmdflow-view": frame?.view.id,
-      "data-cmdflow-view-type": frame?.view.type,
+      "data-cmdkey-part": "view",
+      "data-cmdkey-view": frame?.view.id,
+      "data-cmdkey-view-type": frame?.view.type,
       "data-state": active ? "active" : "inactive",
       hidden: !forceMount && !active,
     },
@@ -61,7 +61,7 @@ View.displayName = "Command.View";
 
 export const Confirm = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">>(
   (props, ref) => {
-    const flow = useCmdFlow();
+    const flow = useCmdKey();
     return createElement("button", {
       ...props,
       ref,
@@ -77,7 +77,7 @@ Confirm.displayName = "Command.Confirm";
 
 export const CancelConfirmation = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">>(
   (props, ref) => {
-    const flow = useCmdFlow();
+    const flow = useCmdKey();
     return createElement("button", {
       ...props,
       ref,
@@ -107,7 +107,7 @@ Status.displayName = "Command.Status";
 export const Confirmation = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">>(
   (props, forwardedRef) => {
     const { controller } = useCommandContext();
-    const selected = useCmdFlowSelector(
+    const selected = useCmdKeySelector(
       (snapshot) => ({ snapshot, confirmation: snapshot.confirmation }),
       undefined,
       (left, right) => left.confirmation === right.confirmation,

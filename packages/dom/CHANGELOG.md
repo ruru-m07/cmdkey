@@ -1,4 +1,4 @@
-## @cmdflow/dom@0.1.0
+## @cmdkey/dom@0.1.0
 
 ### Initial headless command-flow engine and adapters
 

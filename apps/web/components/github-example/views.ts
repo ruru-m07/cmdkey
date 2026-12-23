@@ -1,4 +1,4 @@
-import type { CmdFlowViewDefinition } from "@cmdflow/react";
+import type { CmdKeyViewDefinition } from "@cmdkey/react";
 import { Check, GitPullRequestCreateArrow } from "lucide-react";
 import { github } from "./definitions";
 import { registerActionIcon } from "./icons";
@@ -11,7 +11,7 @@ export const pullRequestListView = github.view({
   description: "Local async results",
   sourceIds: ["pull-requests"],
   rankingContextKey: "pull-requests",
-} satisfies CmdFlowViewDefinition<GithubContext, GithubItemData>);
+} satisfies CmdKeyViewDefinition<GithubContext, GithubItemData>);
 
 export const createPullRequestView = github.form({
   id: "create-pr",
@@ -54,12 +54,12 @@ export const createPullRequestView = github.form({
 export function createPullRequestDetailView(
   title: string,
   number: number,
-): CmdFlowViewDefinition<GithubContext, GithubItemData> {
+): CmdKeyViewDefinition<GithubContext, GithubItemData> {
   return github.view({
     id: `pull-request-${number}`,
     type: "detail",
     title,
-    description: `cmdflow/cmdflow · #${number}`,
+    description: `cmdkey/cmdkey · #${number}`,
     actions: [
       {
         type: "run",

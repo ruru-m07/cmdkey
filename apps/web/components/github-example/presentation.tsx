@@ -1,6 +1,6 @@
 "use client";
 
-import type { CmdFlowActionSnapshot, CmdFlowResolvedItem } from "@cmdflow/react";
+import type { CmdKeyActionSnapshot, CmdKeyResolvedItem } from "@cmdkey/react";
 import type { ListViewContext } from "../command-palette/list-view";
 import { actionIcon, commandIcon } from "./icons";
 import type { GithubItemData } from "./types";
@@ -29,20 +29,20 @@ function calculate(query: string): { readonly expression: string; readonly resul
   return { expression: `${left} ${operator} ${right}`, result: String(value) };
 }
 
-export function renderGithubIcon(item: CmdFlowResolvedItem<GithubItemData>) {
+export function renderGithubIcon(item: CmdKeyResolvedItem<GithubItemData>) {
   const icon = item.data?.icon;
   const Icon = commandIcon(icon);
   if (Icon) return <Icon size={16} strokeWidth={1.75} />;
   return icon ?? "⌘";
 }
 
-export function renderGithubActionIcon(action: CmdFlowActionSnapshot) {
+export function renderGithubActionIcon(action: CmdKeyActionSnapshot) {
   const Icon = actionIcon(action.icon);
   if (!Icon) return null;
   return <Icon />;
 }
 
-export function renderGithubAccessory(item: CmdFlowResolvedItem<GithubItemData>) {
+export function renderGithubAccessory(item: CmdKeyResolvedItem<GithubItemData>) {
   return item.data ? (
     <span className="hidden shrink-0 text-[0.6875rem] font-medium text-muted-foreground group-data-[state=active]:text-canvas/70 sm:inline">
       {item.data.accessory}

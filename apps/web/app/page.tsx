@@ -1,6 +1,6 @@
 "use client";
 
-import { Command } from "@cmdflow/react";
+import { Command } from "@cmdkey/react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";

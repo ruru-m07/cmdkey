@@ -3,29 +3,29 @@ declare const candidateIdBrand: unique symbol;
 /** Stable, collision-safe identity for one command candidate. */
 export type CandidateId = string & { readonly [candidateIdBrand]: true };
 
-export type CmdFlowSurface = "main" | "actions";
+export type CmdKeySurface = "main" | "actions";
 
-export interface CmdFlowSurfaceAddress {
-  readonly surface: CmdFlowSurface;
+export interface CmdKeySurfaceAddress {
+  readonly surface: CmdKeySurface;
   readonly frameId: string;
 }
 
-export interface CmdFlowClock {
+export interface CmdKeyClock {
   now(): number;
 }
 
-export interface CmdFlowContextStore<TContext> {
+export interface CmdKeyContextStore<TContext> {
   getSnapshot(): TContext;
   subscribe(listener: () => void): () => void;
 }
 
-export interface MutableCmdFlowContextStore<TContext> extends CmdFlowContextStore<TContext> {
+export interface MutableCmdKeyContextStore<TContext> extends CmdKeyContextStore<TContext> {
   set(value: TContext): void;
 }
 
-export type CmdFlowAvailability = boolean | { readonly reason: string };
+export type CmdKeyAvailability = boolean | { readonly reason: string };
 
-export interface CmdFlowKeybinding {
+export interface CmdKeyKeybinding {
   readonly key: string;
   readonly mod?: boolean;
   readonly ctrl?: boolean;
@@ -34,17 +34,17 @@ export interface CmdFlowKeybinding {
   readonly shift?: boolean;
 }
 
-/** @deprecated Use {@link CmdFlowSurface}. */
-export type Surface = CmdFlowSurface;
-/** @deprecated Use {@link CmdFlowSurfaceAddress}. */
-export type SurfaceAddress = CmdFlowSurfaceAddress;
-/** @deprecated Use {@link CmdFlowClock}. */
-export type Clock = CmdFlowClock;
-/** @deprecated Use {@link CmdFlowContextStore}. */
-export type ContextStore<TContext> = CmdFlowContextStore<TContext>;
-/** @deprecated Use {@link MutableCmdFlowContextStore}. */
-export type MutableContextStore<TContext> = MutableCmdFlowContextStore<TContext>;
-/** @deprecated Use {@link CmdFlowAvailability}. */
-export type Availability = CmdFlowAvailability;
-/** @deprecated Use {@link CmdFlowKeybinding}. */
-export type Keybinding = CmdFlowKeybinding;
+/** @deprecated Use {@link CmdKeySurface}. */
+export type Surface = CmdKeySurface;
+/** @deprecated Use {@link CmdKeySurfaceAddress}. */
+export type SurfaceAddress = CmdKeySurfaceAddress;
+/** @deprecated Use {@link CmdKeyClock}. */
+export type Clock = CmdKeyClock;
+/** @deprecated Use {@link CmdKeyContextStore}. */
+export type ContextStore<TContext> = CmdKeyContextStore<TContext>;
+/** @deprecated Use {@link MutableCmdKeyContextStore}. */
+export type MutableContextStore<TContext> = MutableCmdKeyContextStore<TContext>;
+/** @deprecated Use {@link CmdKeyAvailability}. */
+export type Availability = CmdKeyAvailability;
+/** @deprecated Use {@link CmdKeyKeybinding}. */
+export type Keybinding = CmdKeyKeybinding;

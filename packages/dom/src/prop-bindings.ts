@@ -1,10 +1,10 @@
 import type {
   CandidateId,
-  CmdFlow,
-  CmdFlowFieldValue,
-  CmdFlowKeybinding,
-  CmdFlowSnapshot,
-} from "@cmdflow/core";
+  CmdKey,
+  CmdKeyFieldValue,
+  CmdKeyKeybinding,
+  CmdKeySnapshot,
+} from "@cmdkey/core";
 import type { DomEffects } from "./effects.js";
 import type { ElementRegistry } from "./element-registry.js";
 import { eventTarget, isHtmlElement } from "./focus.js";
@@ -23,9 +23,9 @@ export interface PropBindingsController extends DomPropBindings {
 }
 
 interface PropBindingsDependencies<TContext, TData> {
-  readonly flow: CmdFlow<TContext, TData>;
+  readonly flow: CmdKey<TContext, TData>;
   readonly options: DomControllerOptions;
-  readonly actionShortcut: CmdFlowKeybinding | false;
+  readonly actionShortcut: CmdKeyKeybinding | false;
   readonly ids: DomIds;
   readonly elements: ElementRegistry;
   readonly keyboard: KeyboardController;
@@ -79,7 +79,7 @@ export function createPropBindings<TContext, TData>({
 
   function getDialogProps(snapshot = flow.getSnapshot()) {
     return {
-      "data-cmdflow-root": "" as const,
+      "data-cmdkey-root": "" as const,
       "data-state": snapshot.open ? ("open" as const) : ("closed" as const),
       "aria-label": options.label ?? "Command palette",
       role: "dialog" as const,
@@ -112,9 +112,9 @@ export function createPropBindings<TContext, TData>({
       (!dialog || !isNativeDialog(dialog) || dialog.contains(mounted));
     return {
       id: ids.partId("input", address, "", snapshot),
-      "data-cmdflow-part": "input" as const,
-      "data-cmdflow-surface": address.surface,
-      "data-cmdflow-frame": address.frameId,
+      "data-cmdkey-part": "input" as const,
+      "data-cmdkey-surface": address.surface,
+      "data-cmdkey-frame": address.frameId,
       role: "combobox" as const,
       type: "text" as const,
       autoComplete: "off" as const,
@@ -140,7 +140,7 @@ export function createPropBindings<TContext, TData>({
     const frame = ids.frame(value, snapshot);
     return {
       id: ids.partId("list", value, "", snapshot),
-      "data-cmdflow-part": "list" as const,
+      "data-cmdkey-part": "list" as const,
       role: "listbox" as const,
       "aria-label":
         frame?.view.title ||
@@ -160,10 +160,10 @@ export function createPropBindings<TContext, TData>({
     return {
       id: ids.partId("item", address, id, snapshot),
       role: "option" as const,
-      "data-cmdflow-part": "item" as const,
-      "data-cmdflow-id": id,
-      "data-cmdflow-surface": address.surface,
-      "data-cmdflow-frame": address.frameId,
+      "data-cmdkey-part": "item" as const,
+      "data-cmdkey-id": id,
+      "data-cmdkey-surface": address.surface,
+      "data-cmdkey-frame": address.frameId,
       "data-state": frame?.activeId === id ? ("active" as const) : ("inactive" as const),
       "data-disabled": String(item?.disabled ?? false),
       "aria-disabled": item?.disabled ? (true as const) : undefined,
@@ -187,7 +187,7 @@ export function createPropBindings<TContext, TData>({
   function getGroupProps(label: string, value: Address = "main", snapshot = flow.getSnapshot()) {
     return {
       id: ids.partId("group", value, label, snapshot),
-      "data-cmdflow-part": "group" as const,
+      "data-cmdkey-part": "group" as const,
       role: "group" as const,
       "aria-label": label,
     };
@@ -200,7 +200,7 @@ export function createPropBindings<TContext, TData>({
       : undefined;
     return {
       type: "button" as const,
-      "data-cmdflow-part": "actions-trigger" as const,
+      "data-cmdkey-part": "actions-trigger" as const,
       "aria-label": "Actions" as const,
       "aria-haspopup": "dialog" as const,
       "aria-expanded": snapshot.actionFrame !== null,
@@ -217,7 +217,7 @@ export function createPropBindings<TContext, TData>({
             .find(
               (target): target is HTMLElement =>
                 isHtmlElement(target) &&
-                target.getAttribute("data-cmdflow-part") === "actions-trigger",
+                target.getAttribute("data-cmdkey-part") === "actions-trigger",
             ) ?? null;
         flow.openActions(undefined, ids.address("main"));
         if (!flow.getSnapshot().actionFrame) requestedActionOpener = null;
@@ -228,7 +228,7 @@ export function createPropBindings<TContext, TData>({
   function getCloseProps(_snapshot = flow.getSnapshot()) {
     return {
       type: "button" as const,
-      "data-cmdflow-part": "close" as const,
+      "data-cmdkey-part": "close" as const,
       "aria-label": "Close command palette",
       onClick: (event: Event) => {
         if (!event.defaultPrevented) flow.close();
@@ -240,7 +240,7 @@ export function createPropBindings<TContext, TData>({
     const address = ids.address(value, snapshot);
     return {
       type: "button" as const,
-      "data-cmdflow-part": "back" as const,
+      "data-cmdkey-part": "back" as const,
       "aria-label": "Go back",
       onClick: (event: Event) => {
         if (!event.defaultPrevented) flow.pop(address.surface);
@@ -252,7 +252,7 @@ export function createPropBindings<TContext, TData>({
     const frame = ids.frame(value, snapshot);
     const address = ids.address(value, snapshot);
     return {
-      "data-cmdflow-part": "form" as const,
+      "data-cmdkey-part": "form" as const,
       "aria-label": frame?.view.title || "Command form",
       "aria-busy": frame?.form.submitting ?? false,
       onSubmit: (event: Event) => {
@@ -271,7 +271,7 @@ export function createPropBindings<TContext, TData>({
     return {
       id: ids.partId("field", address, fieldId, snapshot),
       name: fieldId,
-      "data-cmdflow-part": "field" as const,
+      "data-cmdkey-part": "field" as const,
       type:
         field?.type === "textarea" || field?.type === "select" || field?.type === "multi-select"
           ? undefined
@@ -286,7 +286,7 @@ export function createPropBindings<TContext, TData>({
         if (event.defaultPrevented) return;
         const target = eventTarget(event) as InputElement | null;
         if (!target || !("value" in target)) return;
-        let next: CmdFlowFieldValue = target.value;
+        let next: CmdKeyFieldValue = target.value;
         if (target.tagName === "INPUT" && (target as HTMLInputElement).type === "checkbox")
           next = (target as HTMLInputElement).checked;
         else if (target.tagName === "INPUT" && (target as HTMLInputElement).type === "number")
@@ -305,22 +305,22 @@ export function createPropBindings<TContext, TData>({
   ) {
     return {
       id: ids.partId("field-error", value, fieldId, snapshot),
-      "data-cmdflow-part": "field-error" as const,
+      "data-cmdkey-part": "field-error" as const,
     };
   }
 
   function getStatusProps(_snapshot = flow.getSnapshot()) {
     return {
-      "data-cmdflow-part": "status" as const,
+      "data-cmdkey-part": "status" as const,
       role: "status" as const,
       "aria-live": "polite" as const,
       "aria-atomic": true as const,
     };
   }
 
-  function getConfirmationProps(snapshot: CmdFlowSnapshot = flow.getSnapshot()) {
+  function getConfirmationProps(snapshot: CmdKeySnapshot = flow.getSnapshot()) {
     return {
-      "data-cmdflow-part": "confirmation" as const,
+      "data-cmdkey-part": "confirmation" as const,
       role: "alertdialog" as const,
       "aria-label": snapshot.confirmation?.title ?? "Confirm action",
       "aria-modal": snapshot.confirmation ? (true as const) : undefined,

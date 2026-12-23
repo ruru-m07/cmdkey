@@ -1,5 +1,5 @@
 {
-  "name": "cmdflow",
+  "name": "cmdkey",
   "private": true,
   "scripts": {
     "build": "turbo run build",

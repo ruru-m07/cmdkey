@@ -1,4 +1,4 @@
-## @cmdflow/react@0.1.0
+## @cmdkey/react@0.1.0
 
 ### Initial headless command-flow engine and adapters
 

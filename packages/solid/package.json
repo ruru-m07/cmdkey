@@ -1,7 +1,7 @@
 {
-  "name": "@cmdflow/solid",
+  "name": "@cmdkey/solid",
   "version": "0.1.0",
-  "description": "Headless Solid primitives over the shared CmdFlow engine and DOM controller.",
+  "description": "Headless Solid primitives over the shared CmdKey engine and DOM controller.",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -31,12 +31,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ruru-m07/cmdflow.git",
+    "url": "git+https://github.com/ruru-m07/cmdkey.git",
     "directory": "packages/solid"
   },
   "dependencies": {
-    "@cmdflow/core": "workspace:*",
-    "@cmdflow/dom": "workspace:*"
+    "@cmdkey/core": "workspace:*",
+    "@cmdkey/dom": "workspace:*"
   },
   "peerDependencies": {
     "solid-js": "^1.9.0"

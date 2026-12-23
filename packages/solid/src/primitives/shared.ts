@@ -1,5 +1,5 @@
-import type { CmdFlowSurface } from "@cmdflow/core";
+import type { CmdKeySurface } from "@cmdkey/core";
 
 export interface SurfaceProps {
-  readonly surface?: CmdFlowSurface;
+  readonly surface?: CmdKeySurface;
 }

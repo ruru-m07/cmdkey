@@ -96,7 +96,7 @@ export async function deriveRankingQueryKey(
   if (policy.strategy === "plain") return Object.freeze({ strategy: "plain", value: normalized });
   if (!policy.fingerprintKeyId) throw new TypeError("A fingerprint key ID is required.");
   const input = JSON.stringify([
-    "cmdflow-ranking",
+    "cmdkey-ranking",
     RANKING_VERSION,
     QUERY_NORMALIZATION_VERSION,
     scope.subjectKey,

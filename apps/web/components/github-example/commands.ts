@@ -1,4 +1,4 @@
-import type { CmdFlowActionDefinition, CmdFlowCommandDefinition } from "@cmdflow/react";
+import type { CmdKeyActionDefinition, CmdKeyCommandDefinition } from "@cmdkey/react";
 import {
   Bell,
   BookOpen,
@@ -21,7 +21,7 @@ import { registerActionIcon, registerCommandIcon } from "./icons";
 import type { GithubContext, GithubItemData, GithubItemKind } from "./types";
 import { createPullRequestView, pullRequestListView } from "./views";
 
-type GithubCommand = CmdFlowCommandDefinition<GithubContext, GithubItemData>;
+type GithubCommand = CmdKeyCommandDefinition<GithubContext, GithubItemData>;
 
 interface ExampleCommand {
   readonly id: string;
@@ -30,11 +30,11 @@ interface ExampleCommand {
   readonly section: string;
   readonly kind?: Exclude<GithubItemKind, "pull-request">;
   readonly icon?: string | LucideIcon;
-  readonly primary?: CmdFlowActionDefinition<GithubContext, GithubItemData>;
-  readonly actions?: readonly CmdFlowActionDefinition<GithubContext, GithubItemData>[];
+  readonly primary?: CmdKeyActionDefinition<GithubContext, GithubItemData>;
+  readonly actions?: readonly CmdKeyActionDefinition<GithubContext, GithubItemData>[];
 }
 
-function copyUrl(id: string): CmdFlowActionDefinition<GithubContext, GithubItemData> {
+function copyUrl(id: string): CmdKeyActionDefinition<GithubContext, GithubItemData> {
   return {
     type: "run",
     id: "copy-url",
@@ -45,13 +45,13 @@ function copyUrl(id: string): CmdFlowActionDefinition<GithubContext, GithubItemD
     learn: false,
     run: async () => {
       if (!navigator.clipboard) throw new Error("Clipboard access is unavailable.");
-      await navigator.clipboard.writeText(`https://github.com/cmdflow/${id}`);
+      await navigator.clipboard.writeText(`https://github.com/cmdkey/${id}`);
       return { type: "close", target: "actions" };
     },
   };
 }
 
-function createRelated(): CmdFlowActionDefinition<GithubContext, GithubItemData> {
+function createRelated(): CmdKeyActionDefinition<GithubContext, GithubItemData> {
   return {
     type: "view",
     id: "create-related",
@@ -62,7 +62,7 @@ function createRelated(): CmdFlowActionDefinition<GithubContext, GithubItemData>
   };
 }
 
-function removeAction(): CmdFlowActionDefinition<GithubContext, GithubItemData> {
+function removeAction(): CmdKeyActionDefinition<GithubContext, GithubItemData> {
   return {
     type: "run",
     id: "remove",
@@ -98,7 +98,7 @@ function exampleCommand({
       icon: registerActionIcon("open", CornerDownLeft),
       priority: "primary",
       run: () => ({ type: "close" }),
-    } satisfies CmdFlowActionDefinition<GithubContext, GithubItemData>);
+    } satisfies CmdKeyActionDefinition<GithubContext, GithubItemData>);
 
   return {
     id,
@@ -214,8 +214,8 @@ const commandDefinitions = [
   }),
   exampleCommand({
     id: "docs",
-    title: "Open CmdFlow Documentation",
-    subtitle: "cmdflow.dev",
+    title: "Open CmdKey Documentation",
+    subtitle: "cmdkey.dev",
     section: "Quicklinks",
     kind: "quicklink",
     icon: BookOpen,

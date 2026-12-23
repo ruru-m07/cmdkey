@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  type CmdFlowFrameSnapshot,
-  type CmdFlowResolvedItem,
+  type CmdKeyFrameSnapshot,
+  type CmdKeyResolvedItem,
   Command,
-  useCmdFlow,
-  useCmdFlowSelector,
-} from "@cmdflow/react";
+  useCmdKey,
+  useCmdKeySelector,
+} from "@cmdkey/react";
 import type { ReactNode } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -16,25 +16,25 @@ import { quietButton } from "./styles";
 interface ItemSection<TData> {
   readonly key: string;
   readonly label: string;
-  readonly items: readonly CmdFlowResolvedItem<TData>[];
+  readonly items: readonly CmdKeyResolvedItem<TData>[];
 }
 
 interface MutableItemSection<TData> extends Omit<ItemSection<TData>, "items"> {
-  readonly items: CmdFlowResolvedItem<TData>[];
+  readonly items: CmdKeyResolvedItem<TData>[];
 }
 
 export interface ListViewContext<TData> {
-  readonly frame: CmdFlowFrameSnapshot<TData>;
-  readonly activeItem: CmdFlowResolvedItem<TData> | null;
+  readonly frame: CmdKeyFrameSnapshot<TData>;
+  readonly activeItem: CmdKeyResolvedItem<TData> | null;
 }
 
 export interface ListViewProps<TData> {
   readonly renderAnnotation?: (context: ListViewContext<TData>) => ReactNode;
-  readonly renderItemIcon?: (item: CmdFlowResolvedItem<TData>) => ReactNode;
-  readonly renderItemAccessory?: (item: CmdFlowResolvedItem<TData>) => ReactNode;
+  readonly renderItemIcon?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
+  readonly renderItemAccessory?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
 }
 
-function groupItems<TData>(frame: CmdFlowFrameSnapshot<TData>): readonly ItemSection<TData>[] {
+function groupItems<TData>(frame: CmdKeyFrameSnapshot<TData>): readonly ItemSection<TData>[] {
   const groups: MutableItemSection<TData>[] = [];
   for (const item of frame.items) {
     const key = item.section ?? "";
@@ -48,8 +48,8 @@ function groupItems<TData>(frame: CmdFlowFrameSnapshot<TData>): readonly ItemSec
   return groups;
 }
 
-function SourceErrors<TData>({ frame }: { readonly frame: CmdFlowFrameSnapshot<TData> }) {
-  const flow = useCmdFlow();
+function SourceErrors<TData>({ frame }: { readonly frame: CmdKeyFrameSnapshot<TData> }) {
+  const flow = useCmdKey();
   const errors = frame.sources.flatMap((source) => (source.error ? [source.error] : []));
   if (errors.length === 0) return null;
 
@@ -75,10 +75,10 @@ export function ListView<TData>({
   renderItemIcon,
   renderItemAccessory,
 }: ListViewProps<TData>) {
-  const frame = useCmdFlowSelector<CmdFlowFrameSnapshot<TData>, unknown, TData>(
+  const frame = useCmdKeySelector<CmdKeyFrameSnapshot<TData>, unknown, TData>(
     (snapshot) => snapshot.mainFrame,
   );
-  const depth = useCmdFlowSelector((snapshot) => snapshot.mainFrames.length);
+  const depth = useCmdKeySelector((snapshot) => snapshot.mainFrames.length);
   const sections = groupItems(frame);
   const activeItem = frame.items.find((item) => item.candidateId === frame.activeId) ?? null;
   const annotation = renderAnnotation?.({ frame, activeItem });
@@ -97,7 +97,7 @@ export function ListView<TData>({
         <Command.Input
           className="text-sm min-w-0 flex-1 border-0 bg-transparent px-(--panel-x-inner-gutter) pt-4 pb-3 text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-0 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
           aria-label={`Search ${frame.view.title}`}
-          name="cmdflow-search"
+          name="cmdkey-search"
           autoComplete="off"
           spellCheck={false}
           placeholder={

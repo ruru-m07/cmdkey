@@ -1,17 +1,17 @@
-# @cmdflow/solid
+# @cmdkey/solid
 
-Solid-native CmdFlow primitives over the same core runtime and DOM behavior used by React and
+Solid-native CmdKey primitives over the same core runtime and DOM behavior used by React and
 vanilla integrations.
 
 > **v0.2 repository API:** This API is implemented in this repository but has not been published
 > yet. The currently published v0.1 package uses the earlier API.
 
 ```sh
-bun add @cmdflow/solid
+bun add @cmdkey/solid
 ```
 
 ```tsx
-import { Command, type CmdFlowCommandDefinition } from "@cmdflow/solid";
+import { Command, type CmdKeyCommandDefinition } from "@cmdkey/solid";
 
 const commands = [
   {
@@ -24,7 +24,7 @@ const commands = [
       run: () => window.location.assign("/settings"),
     },
   },
-] satisfies readonly CmdFlowCommandDefinition[];
+] satisfies readonly CmdKeyCommandDefinition[];
 
 export function CommandPalette() {
   return (
@@ -43,7 +43,7 @@ export function CommandPalette() {
 Use `<Command.Root flow={flow}>` for application-owned lifetime. Solid exposes the same product
 concepts as React with Solid-native selectors and lifecycle bindings.
 
-Optional learned-ranking persistence is available from `@cmdflow/solid/persistence`; importing the
+Optional learned-ranking persistence is available from `@cmdkey/solid/persistence`; importing the
 entrypoint is safe during server rendering. See [persistence](../../docs/persistence.md).
 
 See [getting started](../../docs/getting-started.md), [concepts](../../docs/concepts.md), and

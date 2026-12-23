@@ -1,4 +1,4 @@
-import type { CandidateId, CmdFlow, CmdFlowSnapshot, CmdFlowSurface } from "@cmdflow/core";
+import type { CandidateId, CmdKey, CmdKeySnapshot, CmdKeySurface } from "@cmdkey/core";
 import type { DomEffects } from "./effects.js";
 import type { ElementRegistry } from "./element-registry.js";
 import { isHtmlElement } from "./focus.js";
@@ -21,11 +21,11 @@ import type {
 
 export interface NativeDomController extends DomElementBindings {
   applyAttributes(element: HTMLElement, props: object): void;
-  syncActiveDescendant(address: Address, snapshot?: CmdFlowSnapshot): void;
+  syncActiveDescendant(address: Address, snapshot?: CmdKeySnapshot): void;
 }
 
 interface NativeControllerDependencies<TContext, TData> {
-  readonly flow: CmdFlow<TContext, TData>;
+  readonly flow: CmdKey<TContext, TData>;
   readonly options: DomControllerOptions;
   readonly mode: EventMode;
   readonly ids: DomIds;
@@ -88,9 +88,9 @@ export function createNativeController<TContext, TData>({
   }
 
   function bindDialog(element: HTMLElement): Cleanup {
-    if (isDestroyed()) throw new Error("Cannot bind a destroyed CmdFlow DOM controller");
+    if (isDestroyed()) throw new Error("Cannot bind a destroyed CmdKey DOM controller");
     if (elements.dialog && elements.dialog !== element)
-      throw new Error("A CmdFlow controller can bind only one dialog");
+      throw new Error("A CmdKey controller can bind only one dialog");
     elements.dialog = element;
     const removals: Cleanup[] = [];
     removals.push(
@@ -122,9 +122,9 @@ export function createNativeController<TContext, TData>({
             if (eventName === "click") props.handleDialogClick(event);
             for (const target of event.composedPath()) {
               if (!isHtmlElement(target)) continue;
-              const id = target.getAttribute("data-cmdflow-id") as CandidateId | null;
-              const frameId = target.getAttribute("data-cmdflow-frame");
-              const surface = target.getAttribute("data-cmdflow-surface") as CmdFlowSurface | null;
+              const id = target.getAttribute("data-cmdkey-id") as CandidateId | null;
+              const frameId = target.getAttribute("data-cmdkey-frame");
+              const surface = target.getAttribute("data-cmdkey-surface") as CmdKeySurface | null;
               if (!id || !frameId || (surface !== "main" && surface !== "actions")) continue;
               const address = { surface, frameId };
               if (elements.items.get(ids.itemKey(id, address)) !== target) continue;

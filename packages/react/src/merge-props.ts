@@ -2,7 +2,7 @@ import type { Ref, SyntheticEvent } from "react";
 
 export type ElementProps = Record<string, unknown>;
 
-/** Merge consumer props with CmdFlow's required behavior and accessibility contract. */
+/** Merge consumer props with CmdKey's required behavior and accessibility contract. */
 export function mergeProps<Internal extends object, Consumer extends object>(
   internal: Internal,
   consumer: Consumer,

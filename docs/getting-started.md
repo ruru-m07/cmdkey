@@ -1,4 +1,4 @@
-# Getting started with CmdFlow
+# Getting started with CmdKey
 
 > **v0.2 repository API:** The examples below compile against this repository. The currently
 > published v0.1 packages still use the earlier API; v0.2 has not been published yet.
@@ -7,12 +7,12 @@ Choose the package for the renderer you already use:
 
 | Application | Install |
 | --- | --- |
-| React | `bun add @cmdflow/react` |
-| Solid | `bun add @cmdflow/solid` |
-| Vanilla DOM | `bun add @cmdflow/dom` |
+| React | `bun add @cmdkey/react` |
+| Solid | `bun add @cmdkey/solid` |
+| Vanilla DOM | `bun add @cmdkey/dom` |
 
 Each adapter package exposes the core types and factory needed by its consumers. You do not install
-or import another CmdFlow package for the basic path.
+or import another CmdKey package for the basic path.
 
 ## React
 
@@ -21,7 +21,7 @@ or import another CmdFlow package for the basic path.
 ```tsx
 "use client";
 
-import { Command, type CmdFlowCommandDefinition } from "@cmdflow/react";
+import { Command, type CmdKeyCommandDefinition } from "@cmdkey/react";
 
 const commands = [
   {
@@ -50,7 +50,7 @@ const commands = [
       },
     },
   },
-] satisfies readonly CmdFlowCommandDefinition[];
+] satisfies readonly CmdKeyCommandDefinition[];
 ```
 
 `"use client"` is needed in a Next.js App Router component because the adapter responds to browser
@@ -77,7 +77,7 @@ export function AppCommands() {
 }
 ```
 
-The managed root creates the flow, registers `commands`, and owns cleanup. CmdFlow provides no
+The managed root creates the flow, registers `commands`, and owns cleanup. CmdKey provides no
 visual styles; apply your design system through native props, classes, or render functions.
 
 Treat `commands` as initialization input and keep it stable for the root's lifetime. Use
@@ -101,7 +101,7 @@ shortcut closes the panel and restores focus to the originating control.
 The Solid adapter uses the same definitions and part names.
 
 ```tsx
-import { Command, type CmdFlowCommandDefinition } from "@cmdflow/solid";
+import { Command, type CmdKeyCommandDefinition } from "@cmdkey/solid";
 
 const commands = [
   {
@@ -116,7 +116,7 @@ const commands = [
       },
     },
   },
-] satisfies readonly CmdFlowCommandDefinition[];
+] satisfies readonly CmdKeyCommandDefinition[];
 
 export function AppCommands() {
   return (
@@ -140,12 +140,12 @@ the adapter preserves keyed DOM identity as ordering changes.
 ## Vanilla DOM
 
 The DOM adapter keeps markup ownership explicit. It re-exports the core factory so the application
-still imports only `@cmdflow/dom`.
+still imports only `@cmdkey/dom`.
 
 ```html
 <button id="command-trigger" type="button">Open commands</button>
 
-<dialog id="command-dialog" data-cmdflow-root aria-label="Application commands">
+<dialog id="command-dialog" data-cmdkey-root aria-label="Application commands">
   <input id="command-input" aria-label="Search commands" placeholder="Search…" />
   <div id="command-list"></div>
   <span id="command-status" class="srOnly"></span>
@@ -154,10 +154,10 @@ still imports only `@cmdflow/dom`.
 
 ```ts
 import {
-  createCmdFlow,
+  createCmdKey,
   createDomController,
-  type CmdFlowCommandDefinition,
-} from "@cmdflow/dom";
+  type CmdKeyCommandDefinition,
+} from "@cmdkey/dom";
 
 const commands = [
   {
@@ -172,7 +172,7 @@ const commands = [
       },
     },
   },
-] satisfies readonly CmdFlowCommandDefinition[];
+] satisfies readonly CmdKeyCommandDefinition[];
 
 const trigger = document.querySelector<HTMLButtonElement>("#command-trigger");
 const dialog = document.querySelector<HTMLDialogElement>("#command-dialog");
@@ -181,10 +181,10 @@ const list = document.querySelector<HTMLElement>("#command-list");
 const status = document.querySelector<HTMLElement>("#command-status");
 
 if (!trigger || !dialog || !input || !list || !status) {
-  throw new Error("CmdFlow example markup is incomplete.");
+  throw new Error("CmdKey example markup is incomplete.");
 }
 
-const flow = createCmdFlow({ commands });
+const flow = createCmdKey({ commands });
 const controller = createDomController(flow, { eventMode: "delegate" });
 const releaseDialog = controller.bindDialog(dialog);
 const releaseStatus = controller.bindStatus(status);
@@ -248,9 +248,9 @@ Move to the advanced path when the application needs async sources, external reg
 root views, persistence, or a lifetime longer than one adapter root.
 
 ```tsx
-import { Command, createCmdFlow } from "@cmdflow/react";
+import { Command, createCmdKey } from "@cmdkey/react";
 
-const flow = createCmdFlow({ commands, sources });
+const flow = createCmdKey({ commands, sources });
 
 export function AppCommands() {
   return <Command.Root flow={flow}>{/* the same headless parts */}</Command.Root>;
@@ -262,7 +262,7 @@ controller and subscriptions.
 
 ## Apply application styling
 
-CmdFlow ships no CSS. Apply your design system through classes, native props, or render functions.
+CmdKey ships no CSS. Apply your design system through classes, native props, or render functions.
 See [styling](styling.md) for the state attributes and accessibility requirements.
 
 ## Next steps

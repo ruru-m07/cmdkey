@@ -1,4 +1,4 @@
-import type { CmdFlowResultSource } from "@cmdflow/react";
+import type { CmdKeyResultSource } from "@cmdkey/react";
 import { GitPullRequest } from "lucide-react";
 import { github } from "./definitions";
 import { registerActionIcon, registerCommandIcon } from "./icons";
@@ -54,7 +54,7 @@ export const pullRequestSource = github.source({
       items: matches.slice(start, start + 3).map(({ title, number }, providerRank) => ({
         id: String(number),
         title,
-        subtitle: `cmdflow/cmdflow · #${number}`,
+        subtitle: `cmdkey/cmdkey · #${number}`,
         section: "Pull Requests",
         providerRank,
         data: {
@@ -75,4 +75,4 @@ export const pullRequestSource = github.source({
       })),
     };
   },
-} satisfies CmdFlowResultSource<GithubContext, GithubItemData>);
+} satisfies CmdKeyResultSource<GithubContext, GithubItemData>);

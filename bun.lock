@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "workspaces": {
     "": {
-      "name": "cmdflow",
+      "name": "cmdkey",
       "devDependencies": {
         "@biomejs/biome": "2.5.11",
         "@types/bun": "1.4.2",
@@ -16,7 +16,7 @@
       "version": "0.1.1",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@cmdflow/react": "workspace:*",
+        "@cmdkey/react": "workspace:*",
         "@daypicker/react": "^10.0.2",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
@@ -41,28 +41,28 @@
       },
     },
     "packages/core": {
-      "name": "@cmdflow/core",
+      "name": "@cmdkey/core",
       "version": "0.1.0",
       "devDependencies": {
         "typescript": "7.0.2",
       },
     },
     "packages/dom": {
-      "name": "@cmdflow/dom",
+      "name": "@cmdkey/dom",
       "version": "0.1.0",
       "dependencies": {
-        "@cmdflow/core": "workspace:*",
+        "@cmdkey/core": "workspace:*",
       },
       "devDependencies": {
         "typescript": "7.0.2",
       },
     },
     "packages/react": {
-      "name": "@cmdflow/react",
+      "name": "@cmdkey/react",
       "version": "0.1.0",
       "dependencies": {
-        "@cmdflow/core": "workspace:*",
-        "@cmdflow/dom": "workspace:*",
+        "@cmdkey/core": "workspace:*",
+        "@cmdkey/dom": "workspace:*",
       },
       "devDependencies": {
         "@types/react": "19.2.18",
@@ -76,11 +76,11 @@
       },
     },
     "packages/solid": {
-      "name": "@cmdflow/solid",
+      "name": "@cmdkey/solid",
       "version": "0.1.0",
       "dependencies": {
-        "@cmdflow/core": "workspace:*",
-        "@cmdflow/dom": "workspace:*",
+        "@cmdkey/core": "workspace:*",
+        "@cmdkey/dom": "workspace:*",
       },
       "devDependencies": {
         "solid-js": "1.9.15",
@@ -122,13 +122,13 @@
 
     "@clack/prompts": ["@clack/prompts@1.7.0", "", { "dependencies": { "@clack/core": "1.4.3", "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^1.0.5" } }, "sha512-y7/yvZ2TPAnR9+jnc00klvNNLkJiXFFrQA/hlLCcxA9a2A4zQIOimyFQ9XfwYKiGD1fb5GY8vbKIIgO8d5Tb2A=="],
 
-    "@cmdflow/core": ["@cmdflow/core@workspace:packages/core"],
+    "@cmdkey/core": ["@cmdkey/core@workspace:packages/core"],
 
-    "@cmdflow/dom": ["@cmdflow/dom@workspace:packages/dom"],
+    "@cmdkey/dom": ["@cmdkey/dom@workspace:packages/dom"],
 
-    "@cmdflow/react": ["@cmdflow/react@workspace:packages/react"],
+    "@cmdkey/react": ["@cmdkey/react@workspace:packages/react"],
 
-    "@cmdflow/solid": ["@cmdflow/solid@workspace:packages/solid"],
+    "@cmdkey/solid": ["@cmdkey/solid@workspace:packages/solid"],
 
     "@date-fns/tz": ["@date-fns/tz@1.5.0", "", {}, "sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg=="],
 

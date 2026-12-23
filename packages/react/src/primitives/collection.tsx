@@ -2,12 +2,12 @@
 
 import type {
   CandidateId,
-  CmdFlowKeybinding,
-  CmdFlowResolvedItem,
-  CmdFlowSnapshot,
-  CmdFlowSourceSnapshot,
-  CmdFlowSurface,
-} from "@cmdflow/core";
+  CmdKeyKeybinding,
+  CmdKeyResolvedItem,
+  CmdKeySnapshot,
+  CmdKeySourceSnapshot,
+  CmdKeySurface,
+} from "@cmdkey/core";
 import {
   type ComponentPropsWithoutRef,
   createContext,
@@ -25,8 +25,8 @@ import { type PrimitiveRender, renderPrimitive } from "../render.js";
 import {
   frameFor,
   indexItems,
-  useCmdFlow,
-  useCmdFlowSelector,
+  useCmdKey,
+  useCmdKeySelector,
   useCommandContext,
   useSurface,
 } from "../selectors.js";
@@ -36,7 +36,7 @@ export type InputProps = Omit<ComponentPropsWithoutRef<"input">, "value" | "defa
   SurfaceProps;
 
 interface InputState {
-  readonly snapshot: CmdFlowSnapshot;
+  readonly snapshot: CmdKeySnapshot;
   readonly open: boolean;
   readonly frameId?: string;
   readonly query?: string;
@@ -64,7 +64,7 @@ export function useInputProps(
   } = props as ComponentPropsWithoutRef<"input"> & SurfaceProps;
   const surface = useSurface(requestedSurface);
   const { controller } = useCommandContext();
-  const selected = useCmdFlowSelector(
+  const selected = useCmdKeySelector(
     (snapshot): InputState => {
       const frame = frameFor(snapshot, surface);
       return {
@@ -102,13 +102,13 @@ type ListElementProps = BoundProps<HTMLDivElement, ComponentPropsWithoutRef<"div
 
 export type ListProps = Omit<ComponentPropsWithoutRef<"div">, "children"> &
   SurfaceProps & {
-    readonly children?: ReactNode | ((item: CmdFlowResolvedItem, index: number) => ReactNode);
+    readonly children?: ReactNode | ((item: CmdKeyResolvedItem, index: number) => ReactNode);
     readonly render?: PrimitiveRender<ListElementProps>;
   };
 
 interface ListState {
-  readonly snapshot: CmdFlowSnapshot;
-  readonly items?: readonly CmdFlowResolvedItem[];
+  readonly snapshot: CmdKeySnapshot;
+  readonly items?: readonly CmdKeyResolvedItem[];
   readonly frameId?: string;
   readonly title?: string;
   readonly selectionMode?: "none" | "single" | "multiple";
@@ -127,14 +127,14 @@ function equalListState(left: ListState, right: ListState): boolean {
 
 interface ListBindingResult {
   readonly props: ListElementProps;
-  readonly items?: readonly CmdFlowResolvedItem[];
+  readonly items?: readonly CmdKeyResolvedItem[];
 }
 
 function useListBinding(props: ListProps, forwardedRef?: Ref<HTMLDivElement>): ListBindingResult {
   const { surface: requestedSurface, children: _children, render: _render, ...consumer } = props;
   const surface = useSurface(requestedSurface);
   const { controller } = useCommandContext();
-  const selected = useCmdFlowSelector(
+  const selected = useCmdKeySelector(
     (snapshot): ListState => {
       const frame = frameFor(snapshot, surface);
       return {
@@ -186,14 +186,14 @@ type ItemElementProps = BoundProps<HTMLDivElement, ComponentPropsWithoutRef<"div
 
 export type ItemProps = ComponentPropsWithoutRef<"div"> &
   SurfaceProps & {
-    readonly item: CmdFlowResolvedItem | CandidateId;
+    readonly item: CmdKeyResolvedItem | CandidateId;
     readonly render?: PrimitiveRender<ItemElementProps>;
   };
 
 interface ItemState {
-  readonly snapshot: CmdFlowSnapshot;
+  readonly snapshot: CmdKeySnapshot;
   readonly frameId?: string;
-  readonly item?: CmdFlowResolvedItem;
+  readonly item?: CmdKeyResolvedItem;
   readonly index: number;
   readonly count: number;
   readonly active: boolean;
@@ -216,7 +216,7 @@ function equalItemState(left: ItemState, right: ItemState): boolean {
 }
 
 interface ItemContextValue {
-  readonly item?: CmdFlowResolvedItem;
+  readonly item?: CmdKeyResolvedItem;
   readonly active: boolean;
   readonly selected: boolean;
 }
@@ -233,7 +233,7 @@ function useItemBinding(props: ItemProps, forwardedRef?: Ref<HTMLDivElement>): I
   const surface = useSurface(requestedSurface);
   const id = typeof suppliedItem === "string" ? suppliedItem : suppliedItem.candidateId;
   const { controller } = useCommandContext();
-  const selected = useCmdFlowSelector(
+  const selected = useCmdKeySelector(
     (snapshot): ItemState => {
       const frame = frameFor(snapshot, surface);
       const lookup = frame ? indexItems(frame.items).get(id) : undefined;
@@ -300,7 +300,7 @@ Item.displayName = "Command.Item";
 
 const groupIndexes = new WeakMap<object, ReadonlyMap<string, number>>();
 
-function groupCounts(items: readonly CmdFlowResolvedItem[]): ReadonlyMap<string, number> {
+function groupCounts(items: readonly CmdKeyResolvedItem[]): ReadonlyMap<string, number> {
   const cached = groupIndexes.get(items);
   if (cached) return cached;
   const counts = new Map<string, number>();
@@ -323,7 +323,7 @@ export const Group = forwardRef<HTMLDivElement, GroupProps>((props, ref) => {
   const { label, surface: requestedSurface, forceMount = false, children, ...consumer } = props;
   const surface = useSurface(requestedSurface);
   const { controller } = useCommandContext();
-  const selected = useCmdFlowSelector(
+  const selected = useCmdKeySelector(
     (snapshot) => {
       const frame = frameFor(snapshot, surface);
       return { snapshot, frameId: frame?.id, items: frame?.items };
@@ -339,7 +339,7 @@ export const Group = forwardRef<HTMLDivElement, GroupProps>((props, ref) => {
       ...mergeProps(controller.getGroupProps(label, surface, selected.snapshot), {
         ...consumer,
         "data-state": visible ? "populated" : "empty",
-        "data-cmdflow-count": count,
+        "data-cmdkey-count": count,
         hidden: !forceMount && !visible,
       }),
       ref,
@@ -349,17 +349,17 @@ export const Group = forwardRef<HTMLDivElement, GroupProps>((props, ref) => {
 });
 Group.displayName = "Command.Group";
 
-const EMPTY_ITEMS: readonly CmdFlowResolvedItem[] = [];
-const EMPTY_SOURCES: readonly CmdFlowSourceSnapshot[] = [];
+const EMPTY_ITEMS: readonly CmdKeyResolvedItem[] = [];
+const EMPTY_SOURCES: readonly CmdKeySourceSnapshot[] = [];
 
 interface FrameStatus {
-  readonly items: readonly CmdFlowResolvedItem[];
-  readonly sources: readonly CmdFlowSourceSnapshot[];
+  readonly items: readonly CmdKeyResolvedItem[];
+  readonly sources: readonly CmdKeySourceSnapshot[];
 }
 
-function useFrameStatus(surface?: CmdFlowSurface): FrameStatus {
+function useFrameStatus(surface?: CmdKeySurface): FrameStatus {
   const resolvedSurface = useSurface(surface);
-  return useCmdFlowSelector(
+  return useCmdKeySelector(
     (snapshot): FrameStatus => {
       const frame = frameFor(snapshot, resolvedSurface);
       return { items: frame?.items ?? EMPTY_ITEMS, sources: frame?.sources ?? EMPTY_SOURCES };
@@ -384,7 +384,7 @@ export const Empty = forwardRef<HTMLDivElement, StateProps>((props, ref) => {
   return createElement("div", {
     ...consumer,
     ref,
-    "data-cmdflow-part": "empty",
+    "data-cmdkey-part": "empty",
     "data-state": visible ? "visible" : "hidden",
     hidden: !forceMount && !visible,
   });
@@ -392,7 +392,7 @@ export const Empty = forwardRef<HTMLDivElement, StateProps>((props, ref) => {
 Empty.displayName = "Command.Empty";
 
 export type LoadingProps = Omit<StateProps, "children"> & {
-  readonly children?: ReactNode | ((sources: readonly CmdFlowSourceSnapshot[]) => ReactNode);
+  readonly children?: ReactNode | ((sources: readonly CmdKeySourceSnapshot[]) => ReactNode);
 };
 
 export const Loading = forwardRef<HTMLDivElement, LoadingProps>((props, ref) => {
@@ -406,7 +406,7 @@ export const Loading = forwardRef<HTMLDivElement, LoadingProps>((props, ref) => 
       ...consumer,
       ref,
       role: consumer.role ?? "status",
-      "data-cmdflow-part": "loading",
+      "data-cmdkey-part": "loading",
       "data-state": visible ? "visible" : "hidden",
       hidden: !forceMount && !visible,
     },
@@ -416,7 +416,7 @@ export const Loading = forwardRef<HTMLDivElement, LoadingProps>((props, ref) => 
 Loading.displayName = "Command.Loading";
 
 export type ErrorProps = Omit<StateProps, "children"> & {
-  readonly children?: ReactNode | ((sources: readonly CmdFlowSourceSnapshot[]) => ReactNode);
+  readonly children?: ReactNode | ((sources: readonly CmdKeySourceSnapshot[]) => ReactNode);
 };
 
 const ErrorPrimitive = forwardRef<HTMLDivElement, ErrorProps>((props, ref) => {
@@ -430,7 +430,7 @@ const ErrorPrimitive = forwardRef<HTMLDivElement, ErrorProps>((props, ref) => {
       ...consumer,
       ref,
       role: consumer.role ?? "alert",
-      "data-cmdflow-part": "error",
+      "data-cmdkey-part": "error",
       "data-state": visible ? "visible" : "hidden",
       hidden: !forceMount && !visible,
     },
@@ -453,8 +453,8 @@ export type LoadMoreProps = ComponentPropsWithoutRef<"button"> &
 export const LoadMore = forwardRef<HTMLButtonElement, LoadMoreProps>((props, ref) => {
   const { surface: requestedSurface, sourceId, forceMount = false, ...consumer } = props;
   const surface = useSurface(requestedSurface);
-  const flow = useCmdFlow();
-  const selected = useCmdFlowSelector(
+  const flow = useCmdKey();
+  const selected = useCmdKeySelector(
     (snapshot) => {
       const frame = frameFor(snapshot, surface);
       const source = sourceId
@@ -469,7 +469,7 @@ export const LoadMore = forwardRef<HTMLButtonElement, LoadMoreProps>((props, ref
   const loading = selected.source?.status === "loading";
   const internal = {
     type: "button" as const,
-    "data-cmdflow-part": "load-more",
+    "data-cmdkey-part": "load-more",
     "data-state": loading ? "loading" : available ? "available" : "unavailable",
     hidden: !forceMount && !available,
     disabled: consumer.disabled || loading || !available,
@@ -495,13 +495,13 @@ export const Separator = forwardRef<HTMLDivElement, SeparatorProps>((props, ref)
     ...consumer,
     ref,
     role: consumer.role ?? "separator",
-    "data-cmdflow-part": "separator",
-    "data-cmdflow-surface": surface,
+    "data-cmdkey-part": "separator",
+    "data-cmdkey-surface": surface,
   });
 });
 Separator.displayName = "Command.Separator";
 
-function shortcutLabel(shortcut: CmdFlowKeybinding): string {
+function shortcutLabel(shortcut: CmdKeyKeybinding): string {
   return [
     shortcut.mod ? "Mod" : null,
     shortcut.ctrl ? "Control" : null,
@@ -515,7 +515,7 @@ function shortcutLabel(shortcut: CmdFlowKeybinding): string {
 }
 
 export type ShortcutProps = ComponentPropsWithoutRef<"kbd"> & {
-  readonly shortcut?: CmdFlowKeybinding | string;
+  readonly shortcut?: CmdKeyKeybinding | string;
 };
 
 export const Shortcut = forwardRef<HTMLElement, ShortcutProps>((props, ref) => {
@@ -537,7 +537,7 @@ export const Shortcut = forwardRef<HTMLElement, ShortcutProps>((props, ref) => {
       ...consumer,
       ref,
       "aria-label": consumer["aria-label"] ?? (label || undefined),
-      "data-cmdflow-part": "shortcut",
+      "data-cmdkey-part": "shortcut",
       hidden: children === undefined && !label,
     },
     children ?? label,
@@ -557,7 +557,7 @@ export const SelectionIndicator = forwardRef<HTMLSpanElement, SelectionIndicator
       ...consumer,
       ref,
       "aria-hidden": consumer["aria-hidden"] ?? true,
-      "data-cmdflow-part": "selection-indicator",
+      "data-cmdkey-part": "selection-indicator",
       "data-state": selected ? "checked" : "unchecked",
       hidden: !forceMount && !selected,
     });

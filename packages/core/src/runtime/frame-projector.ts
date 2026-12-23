@@ -1,6 +1,6 @@
-import type { CmdFlowCommandDefinition as CommandDefinition } from "../contracts/definitions.js";
+import type { CmdKeyCommandDefinition as CommandDefinition } from "../contracts/definitions.js";
 import type { CandidateId } from "../contracts/primitives.js";
-import type { CmdFlowResolvedItem as ResolvedItem } from "../contracts/snapshots.js";
+import type { CmdKeyResolvedItem as ResolvedItem } from "../contracts/snapshots.js";
 import { createCandidateId, immutable } from "../identity.js";
 import { rankItems } from "../ranking.js";
 import type { RankingScope } from "../ranking-types.js";

@@ -1,17 +1,13 @@
-import type {
-  CmdFlowFieldValue,
-  CmdFlowFormFieldSnapshot,
-  CmdFlowSelectOption,
-} from "@cmdflow/core";
+import type { CmdKeyFieldValue, CmdKeyFormFieldSnapshot, CmdKeySelectOption } from "@cmdkey/core";
 import { type Accessor, createMemo, type JSX, splitProps, useContext } from "solid-js";
 
 import { createBoundProps, renderElement } from "../bindings.js";
 import { SurfaceContext, useCommandContext } from "../context.js";
 import type { ElementProps } from "../merge-props.js";
-import { createAddress, frameFor, useCmdFlow } from "../selectors.js";
+import { createAddress, frameFor, useCmdKey } from "../selectors.js";
 import type { SurfaceProps } from "./shared.js";
 
-const NO_OPTIONS: readonly CmdFlowSelectOption[] = [];
+const NO_OPTIONS: readonly CmdKeySelectOption[] = [];
 
 function surfaceAccessor(
   requested: Accessor<SurfaceProps["surface"]>,
@@ -44,30 +40,30 @@ export type FieldProps = JSX.InputHTMLAttributes<HTMLInputElement> &
     readonly render?: (props: JSX.InputHTMLAttributes<HTMLInputElement>) => JSX.Element;
   };
 
-export interface CmdFlowFieldBinding {
-  readonly field: Accessor<CmdFlowFormFieldSnapshot | undefined>;
-  readonly type: Accessor<CmdFlowFormFieldSnapshot["type"] | undefined>;
-  readonly value: Accessor<CmdFlowFieldValue>;
+export interface CmdKeyFieldBinding {
+  readonly field: Accessor<CmdKeyFormFieldSnapshot | undefined>;
+  readonly type: Accessor<CmdKeyFormFieldSnapshot["type"] | undefined>;
+  readonly value: Accessor<CmdKeyFieldValue>;
   readonly error: Accessor<string | undefined>;
-  readonly options: Accessor<readonly CmdFlowSelectOption[]>;
+  readonly options: Accessor<readonly CmdKeySelectOption[]>;
   readonly multiple: Accessor<boolean>;
   /** Props for a native input, textarea, or select. Popup widgets should use `value` and `setValue`. */
   readonly inputProps: JSX.InputHTMLAttributes<HTMLInputElement>;
   readonly labelProps: Accessor<{ readonly for: string; readonly children: string }>;
   readonly errorProps: Accessor<{
     readonly id: string;
-    readonly "data-cmdflow-part": "field-error";
+    readonly "data-cmdkey-part": "field-error";
     readonly hidden: boolean;
     readonly children?: string;
   }>;
-  readonly setValue: (value: CmdFlowFieldValue) => void;
+  readonly setValue: (value: CmdKeyFieldValue) => void;
 }
 
-const fieldIndexes = new WeakMap<object, ReadonlyMap<string, CmdFlowFormFieldSnapshot>>();
+const fieldIndexes = new WeakMap<object, ReadonlyMap<string, CmdKeyFormFieldSnapshot>>();
 
 function indexFields(
-  fields: readonly CmdFlowFormFieldSnapshot[],
-): ReadonlyMap<string, CmdFlowFormFieldSnapshot> {
+  fields: readonly CmdKeyFormFieldSnapshot[],
+): ReadonlyMap<string, CmdKeyFormFieldSnapshot> {
   const cached = fieldIndexes.get(fields);
   if (cached) return cached;
   const index = new Map(fields.map((field) => [field.id, field]));
@@ -76,9 +72,9 @@ function indexFields(
 }
 
 function storedValue(
-  value: CmdFlowFieldValue | undefined,
-  field: CmdFlowFormFieldSnapshot | undefined,
-): CmdFlowFieldValue {
+  value: CmdKeyFieldValue | undefined,
+  field: CmdKeyFormFieldSnapshot | undefined,
+): CmdKeyFieldValue {
   if (value !== undefined) return value;
   if (field?.type === "checkbox") return false;
   if (field?.type === "number") return 0;
@@ -87,13 +83,13 @@ function storedValue(
 }
 
 /** Bind one form field. Render any control with `inputProps`, or a popup widget with `setValue`. */
-export function createCmdFlowField(
+export function createCmdKeyField(
   props: SurfaceProps & { readonly fieldId: string },
-): CmdFlowFieldBinding {
+): CmdKeyFieldBinding {
   const [local] = splitProps(props, ["fieldId", "surface"]);
   const surface = surfaceAccessor(() => local.surface);
   const { controller, snapshot } = useCommandContext();
-  const flow = useCmdFlow();
+  const flow = useCmdKey();
   const address = createAddress(surface);
   const field = createMemo(() => {
     const frame = frameFor(snapshot(), surface());
@@ -132,7 +128,7 @@ export function createCmdFlowField(
       const dom = controller.getFieldErrorProps(local.fieldId, surface(), snapshot());
       return {
         id: dom.id,
-        "data-cmdflow-part": "field-error" as const,
+        "data-cmdkey-part": "field-error" as const,
         hidden: !message,
         children: message,
       };
@@ -169,7 +165,7 @@ type NamedField = SurfaceProps & { readonly fieldId: string };
 export function FieldLabel(
   props: JSX.LabelHTMLAttributes<HTMLLabelElement> & NamedField,
 ): JSX.Element {
-  const field = createCmdFlowField(props);
+  const field = createCmdKeyField(props);
   const [, consumer] = splitProps(props, ["surface", "fieldId"]);
   return renderElement(
     "label",
@@ -183,7 +179,7 @@ export function FieldLabel(
 export function FieldError(
   props: JSX.HTMLAttributes<HTMLParagraphElement> & NamedField,
 ): JSX.Element {
-  const field = createCmdFlowField(props);
+  const field = createCmdKeyField(props);
   const [, consumer] = splitProps(props, ["surface", "fieldId"]);
   return renderElement(
     "p",

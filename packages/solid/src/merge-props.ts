@@ -35,7 +35,7 @@ function mergeStyles(internal: unknown, consumer: unknown): unknown {
   return [styleText(internal), styleText(consumer)].filter(Boolean).join(";");
 }
 
-/** Merge consumer props with CmdFlow's required behavior and accessibility contract. */
+/** Merge consumer props with CmdKey's required behavior and accessibility contract. */
 export function mergeProps<Internal extends object, Consumer extends object>(
   internal: Internal,
   consumer: Consumer,

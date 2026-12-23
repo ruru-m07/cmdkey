@@ -9,7 +9,7 @@ import type {
   RankingResetSelector,
   RankingScope,
   RankingStore,
-} from "@cmdflow/core";
+} from "@cmdkey/core";
 import {
   createMemoryRankingStore,
   DAY_MS,
@@ -19,7 +19,7 @@ import {
   rankingRecordKeyV1,
   recordSuccessfulUseV1,
   sanitizeRankingRecord,
-} from "@cmdflow/core";
+} from "@cmdkey/core";
 
 export interface RankingChannel {
   postMessage(message: RankingInvalidation): void;
@@ -122,7 +122,7 @@ function frozenProfile(state: NamespaceState, scope: RankingScope): RankingProfi
 export function createIndexedDBRankingStore(
   options: IndexedDBRankingOptions = {},
 ): IndexedDBRankingStore {
-  const databaseName = options.databaseName ?? "cmdflow-ranking-v1";
+  const databaseName = options.databaseName ?? "cmdkey-ranking-v1";
   const factory = options.indexedDB === undefined ? globalThis.indexedDB : options.indexedDB;
   const crypto = options.crypto === undefined ? globalThis.crypto : options.crypto;
   const clock = options.now ?? Date.now;

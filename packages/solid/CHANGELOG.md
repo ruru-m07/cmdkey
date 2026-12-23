@@ -1,4 +1,4 @@
-## @cmdflow/solid@0.1.0
+## @cmdkey/solid@0.1.0
 
 ### Initial headless command-flow engine and adapters
 

@@ -3,7 +3,7 @@ import { type Accessor, createComponent, type JSX, splitProps, useContext } from
 import { createBoundProps, renderElement } from "../bindings.js";
 import { SurfaceContext, useCommandContext } from "../context.js";
 import type { ElementProps } from "../merge-props.js";
-import { createCmdFlowSelector, useCmdFlow } from "../selectors.js";
+import { createCmdKeySelector, useCmdKey } from "../selectors.js";
 import type { SurfaceProps } from "./shared.js";
 
 function surfaceAccessor(
@@ -32,7 +32,7 @@ export function Dialog(props: DialogProps): JSX.Element {
 }
 
 export function ActionPanel(props: JSX.HTMLAttributes<HTMLDivElement>): JSX.Element {
-  const open = createCmdFlowSelector((snapshot) => snapshot.actionFrame !== null);
+  const open = createCmdKeySelector((snapshot) => snapshot.actionFrame !== null);
   return createComponent(SurfaceContext.Provider, {
     value: "actions",
     get children() {
@@ -42,7 +42,7 @@ export function ActionPanel(props: JSX.HTMLAttributes<HTMLDivElement>): JSX.Elem
           () => ({
             "aria-label": "Actions",
             role: props.role ?? "dialog",
-            "data-cmdflow-part": "action-panel",
+            "data-cmdkey-part": "action-panel",
             "data-state": open() ? "open" : "closed",
             hidden: !open(),
           }),
@@ -107,7 +107,7 @@ export function Back(
 }
 
 export function Trigger(props: JSX.ButtonHTMLAttributes<HTMLButtonElement>): JSX.Element {
-  const flow = useCmdFlow();
+  const flow = useCmdKey();
   return renderElement(
     "button",
     createBoundProps<HTMLButtonElement>(

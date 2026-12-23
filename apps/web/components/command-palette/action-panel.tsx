@@ -1,18 +1,18 @@
 "use client";
 
 import {
-  type CmdFlowActionSnapshot,
-  type CmdFlowKeybinding,
-  type CmdFlowResolvedItem,
+  type CmdKeyActionSnapshot,
+  type CmdKeyKeybinding,
+  type CmdKeyResolvedItem,
   Command,
-} from "@cmdflow/react";
+} from "@cmdkey/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
-export function getShortcutLabel(shortcut: CmdFlowKeybinding): string {
+export function getShortcutLabel(shortcut: CmdKeyKeybinding): string {
   return [
     shortcut.mod ? "Mod" : null,
     shortcut.ctrl ? "⌃" : null,
@@ -29,8 +29,8 @@ function ActionItem({
   item,
   renderIcon,
 }: {
-  readonly item: CmdFlowResolvedItem;
-  readonly renderIcon?: (action: CmdFlowActionSnapshot) => ReactNode;
+  readonly item: CmdKeyResolvedItem;
+  readonly renderIcon?: (action: CmdKeyActionSnapshot) => ReactNode;
 }) {
   const action =
     item.actions.find((candidate) => candidate.priority === "primary") ?? item.actions[0];
@@ -59,7 +59,7 @@ function ActionItem({
 export function ActionPanel({
   renderActionIcon,
 }: {
-  readonly renderActionIcon?: (action: CmdFlowActionSnapshot) => ReactNode;
+  readonly renderActionIcon?: (action: CmdKeyActionSnapshot) => ReactNode;
 }) {
   return (
     <Command.ActionPanel

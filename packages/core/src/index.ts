@@ -2,7 +2,7 @@ export * from "./contracts/definitions.js";
 export * from "./contracts/flow.js";
 export * from "./contracts/primitives.js";
 export * from "./contracts/snapshots.js";
-export { createCmdFlow } from "./create-flow.js";
+export { createCmdKey } from "./create-flow.js";
 export * from "./define.js";
 export {
   createCandidateId,

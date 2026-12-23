@@ -1,11 +1,11 @@
 "use client";
 
-import { type CmdFlow, type CmdFlowCommandDefinition, createCmdFlow } from "@cmdflow/core";
+import { type CmdKey, type CmdKeyCommandDefinition, createCmdKey } from "@cmdkey/core";
 import {
-  type CmdFlowDomController,
+  type CmdKeyDomController,
   createDomController,
   type DomControllerOptions,
-} from "@cmdflow/dom";
+} from "@cmdkey/dom";
 import {
   createContext,
   createElement,
@@ -22,11 +22,11 @@ import {
   useSyncExternalStore,
 } from "react";
 
-type AnyFlow = CmdFlow<unknown, unknown>;
+type AnyFlow = CmdKey<unknown, unknown>;
 
 export interface CommandContextValue {
   readonly flow: AnyFlow;
-  readonly controller: CmdFlowDomController;
+  readonly controller: CmdKeyDomController;
 }
 
 export const CommandContext = createContext<CommandContextValue | null>(null);
@@ -43,7 +43,7 @@ export type ManagedRootProps<
   TContext = Record<string, never>,
   TData = unknown,
 > = RootPresentationProps & {
-  readonly commands: readonly CmdFlowCommandDefinition<TContext, TData>[];
+  readonly commands: readonly CmdKeyCommandDefinition<TContext, TData>[];
   readonly flow?: never;
   readonly store?: never;
   readonly open?: boolean;
@@ -56,7 +56,7 @@ export type ManagedRootProps<
 
 export interface AdvancedRootProps<TContext = unknown, TData = unknown>
   extends RootPresentationProps {
-  readonly flow: CmdFlow<TContext, TData>;
+  readonly flow: CmdKey<TContext, TData>;
   readonly store?: never;
   readonly commands?: never;
   readonly open?: never;
@@ -70,7 +70,7 @@ export interface AdvancedRootProps<TContext = unknown, TData = unknown>
 interface LegacyAdvancedRootProps<TContext = unknown, TData = unknown>
   extends RootPresentationProps {
   /** @deprecated Use `flow` instead. */
-  readonly store: CmdFlow<TContext, TData>;
+  readonly store: CmdKey<TContext, TData>;
   readonly flow?: never;
   readonly commands?: never;
   readonly open?: never;
@@ -166,7 +166,7 @@ function ControllerCommit({
   controller,
 }: {
   readonly flow: AnyFlow;
-  readonly controller: CmdFlowDomController;
+  readonly controller: CmdKeyDomController;
 }): null {
   const subscribe = useCallback((listener: () => void) => flow.subscribe(listener), [flow]);
   const clientSnapshot = useCallback(() => flow.getSnapshot(), [flow]);
@@ -214,9 +214,9 @@ function ManagedRoot<TContext, TData>(props: ManagedRootProps<TContext, TData>):
     onOpenChange: props.onOpenChange,
     onQueryChange: props.onQueryChange,
   };
-  const flowRef = useRef<CmdFlow<TContext, TData> | null>(null);
+  const flowRef = useRef<CmdKey<TContext, TData> | null>(null);
   const [flow] = useState(() => {
-    const created = createCmdFlow<TContext, TData>({
+    const created = createCmdKey<TContext, TData>({
       commands: props.commands,
       initialOpen: props.open ?? props.defaultOpen,
       initialQuery: props.query ?? props.defaultQuery,

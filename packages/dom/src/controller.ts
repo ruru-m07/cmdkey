@@ -1,4 +1,4 @@
-import type { CmdFlow, CmdFlowSnapshot } from "@cmdflow/core";
+import type { CmdKey, CmdKeySnapshot } from "@cmdkey/core";
 import { createDomEffects } from "./effects.js";
 import { createElementRegistry } from "./element-registry.js";
 import { focusElement, getDeepActiveElement } from "./focus.js";
@@ -7,11 +7,11 @@ import { createKeyboardController, describeKeybinding, matchesKeybinding } from 
 import { createModalController } from "./modal.js";
 import { createNativeController } from "./native-controller.js";
 import { createPropBindings } from "./prop-bindings.js";
-import type { Cleanup, CmdFlowDomController, DomControllerOptions } from "./types.js";
+import type { Cleanup, CmdKeyDomController, DomControllerOptions } from "./types.js";
 
 export type {
   Address,
-  CmdFlowDomController,
+  CmdKeyDomController,
   DomControllerOptions,
   DomElementBindings,
   DomPropBindings,
@@ -35,9 +35,9 @@ function isNativeFieldElement(
 
 /** Lifecycle binding never assumes a flow notification means a framework has committed. */
 export function createDomController<TContext = unknown, TData = unknown>(
-  flow: CmdFlow<TContext, TData>,
+  flow: CmdKey<TContext, TData>,
   options: DomControllerOptions = {},
-): CmdFlowDomController {
+): CmdKeyDomController {
   const mode = options.eventMode ?? "props";
   const actionShortcut =
     options.actionShortcut === undefined ? { key: "k", mod: true } : options.actionShortcut;
@@ -48,7 +48,7 @@ export function createDomController<TContext = unknown, TData = unknown>(
   const openers = new Map<string, FrameOpener>();
   let shellOpener: HTMLElement | null = null;
   let confirmationOpener: HTMLElement | null = null;
-  let committed: CmdFlowSnapshot | null = null;
+  let committed: CmdKeySnapshot | null = null;
   let destroyed = false;
   let announcementKey = "";
 

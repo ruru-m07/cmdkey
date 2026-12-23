@@ -1,9 +1,9 @@
-import type { CandidateId, CmdFlowFrameSnapshot } from "@cmdflow/core";
+import type { CandidateId, CmdKeyFrameSnapshot } from "@cmdkey/core";
 
 export type ListDirection = -1 | 1;
 
 export function pageTarget(
-  frame: CmdFlowFrameSnapshot,
+  frame: CmdKeyFrameSnapshot,
   direction: ListDirection,
   viewport: HTMLElement | undefined,
   itemElement: (id: CandidateId) => HTMLElement | undefined,
@@ -58,7 +58,7 @@ export function pageTarget(
 }
 
 export function sectionTarget(
-  frame: CmdFlowFrameSnapshot,
+  frame: CmdKeyFrameSnapshot,
   direction: ListDirection,
 ): CandidateId | undefined {
   const { items, activeId } = frame;

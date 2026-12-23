@@ -3,9 +3,9 @@ import { runCli } from "tegami/cli";
 import { github } from "tegami/plugins/github";
 
 const paper = tegami({
-  ignore: ["cmdflow", "web"],
+  ignore: ["cmdkey", "web"],
   groups: {
-    cmdflow: {
+    cmdkey: {
       syncBump: true,
       syncGitTag: true,
     },
@@ -18,14 +18,14 @@ const paper = tegami({
     },
   },
   packages: {
-    "@cmdflow/core": { group: "cmdflow" },
-    "@cmdflow/dom": { group: "cmdflow" },
-    "@cmdflow/react": { group: "cmdflow" },
-    "@cmdflow/solid": { group: "cmdflow" },
+    "@cmdkey/core": { group: "cmdkey" },
+    "@cmdkey/dom": { group: "cmdkey" },
+    "@cmdkey/react": { group: "cmdkey" },
+    "@cmdkey/solid": { group: "cmdkey" },
   },
   plugins: [
     github({
-      repo: "ruru-m07/cmdflow",
+      repo: "ruru-m07/cmdkey",
       versionPr: {
         base: "main",
       },

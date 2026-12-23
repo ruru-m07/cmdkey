@@ -1,14 +1,14 @@
 import {
-  type CmdFlow,
-  type CmdFlowCommandDefinition,
-  type CmdFlowSnapshot,
-  createCmdFlow,
-} from "@cmdflow/core";
+  type CmdKey,
+  type CmdKeyCommandDefinition,
+  type CmdKeySnapshot,
+  createCmdKey,
+} from "@cmdkey/core";
 import {
-  type CmdFlowDomController,
+  type CmdKeyDomController,
   createDomController,
   type DomControllerOptions,
-} from "@cmdflow/dom";
+} from "@cmdkey/dom";
 import {
   type Accessor,
   createComponent,
@@ -23,12 +23,12 @@ import {
 } from "solid-js";
 import { isServer } from "solid-js/web";
 
-type AnyFlow = CmdFlow<unknown, unknown>;
+type AnyFlow = CmdKey<unknown, unknown>;
 
 interface CommandContextValue {
   readonly flow: AnyFlow;
-  readonly controller: CmdFlowDomController;
-  readonly snapshot: Accessor<CmdFlowSnapshot>;
+  readonly controller: CmdKeyDomController;
+  readonly snapshot: Accessor<CmdKeySnapshot>;
 }
 
 export const CommandContext = createContext<CommandContextValue>();
@@ -36,11 +36,11 @@ export const SurfaceContext = createContext<"main" | "actions">("main");
 
 export function useCommandContext(): CommandContextValue {
   const context = useContext(CommandContext);
-  if (!context) throw new Error("CmdFlow primitives must be inside Command.Root.");
+  if (!context) throw new Error("CmdKey primitives must be inside Command.Root.");
   return context;
 }
 
-function createSnapshot(flow: AnyFlow): Accessor<CmdFlowSnapshot> {
+function createSnapshot(flow: AnyFlow): Accessor<CmdKeySnapshot> {
   const [snapshot, setSnapshot] = createSignal(
     isServer ? flow.getServerSnapshot() : flow.getSnapshot(),
   );
@@ -133,7 +133,7 @@ export type ManagedRootProps<
   TContext = Record<string, never>,
   TData = unknown,
 > = RootPresentationProps & {
-  readonly commands: readonly CmdFlowCommandDefinition<TContext, TData>[];
+  readonly commands: readonly CmdKeyCommandDefinition<TContext, TData>[];
   readonly flow?: never;
   readonly open?: boolean;
   readonly defaultOpen?: boolean;
@@ -145,7 +145,7 @@ export type ManagedRootProps<
 
 export interface AdvancedRootProps<TContext = unknown, TData = unknown>
   extends RootPresentationProps {
-  readonly flow: CmdFlow<TContext, TData>;
+  readonly flow: CmdKey<TContext, TData>;
   readonly commands?: never;
   readonly open?: never;
   readonly defaultOpen?: never;
@@ -160,8 +160,8 @@ export type RootProps<TContext = Record<string, never>, TData = unknown> =
   | AdvancedRootProps<TContext, TData>;
 
 function ManagedRoot<TContext, TData>(props: ManagedRootProps<TContext, TData>): JSX.Element {
-  let flow: CmdFlow<TContext, TData>;
-  flow = createCmdFlow<TContext, TData>({
+  let flow: CmdKey<TContext, TData>;
+  flow = createCmdKey<TContext, TData>({
     commands: props.commands,
     initialOpen: props.open ?? props.defaultOpen,
     initialQuery: props.query ?? props.defaultQuery,

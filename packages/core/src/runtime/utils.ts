@@ -1,7 +1,7 @@
-import type { CmdFlowExecutionResult as ExecutionResult } from "../contracts/flow.js";
+import type { CmdKeyExecutionResult as ExecutionResult } from "../contracts/flow.js";
 import type {
-  CmdFlowAvailability as Availability,
-  CmdFlowContextStore as ContextStore,
+  CmdKeyAvailability as Availability,
+  CmdKeyContextStore as ContextStore,
 } from "../contracts/primitives.js";
 
 export function isContextStore<TContext>(value: unknown): value is ContextStore<TContext> {

@@ -1,36 +1,32 @@
-import type {
-  CmdFlowFieldValue,
-  CmdFlowFormField,
-  CmdFlowRendererDescriptor,
-} from "./definitions.js";
-import type { CandidateId, CmdFlowKeybinding, CmdFlowSurface } from "./primitives.js";
+import type { CmdKeyFieldValue, CmdKeyFormField, CmdKeyRendererDescriptor } from "./definitions.js";
+import type { CandidateId, CmdKeyKeybinding, CmdKeySurface } from "./primitives.js";
 
 type WithoutValidator<TField> = TField extends unknown ? Omit<TField, "validate"> : never;
 
-export type CmdFlowFormFieldSnapshot = WithoutValidator<CmdFlowFormField>;
+export type CmdKeyFormFieldSnapshot = WithoutValidator<CmdKeyFormField>;
 
-export interface CmdFlowFormSubmitSnapshot {
+export interface CmdKeyFormSubmitSnapshot {
   readonly id: string;
   readonly title: string;
 }
 
-export interface CmdFlowViewSnapshot {
+export interface CmdKeyViewSnapshot {
   readonly id: string;
   readonly type: "list" | "detail" | "form" | "custom";
   readonly title: string;
   readonly description?: string;
-  readonly renderer?: CmdFlowRendererDescriptor;
+  readonly renderer?: CmdKeyRendererDescriptor;
   readonly selectionMode: "none" | "single" | "multiple";
-  readonly fields: readonly CmdFlowFormFieldSnapshot[];
-  readonly submit?: CmdFlowFormSubmitSnapshot;
+  readonly fields: readonly CmdKeyFormFieldSnapshot[];
+  readonly submit?: CmdKeyFormSubmitSnapshot;
 }
 
-export interface CmdFlowActionSnapshot {
+export interface CmdKeyActionSnapshot {
   readonly id: string;
   readonly title: string;
   readonly icon?: string;
   readonly subtitle?: string;
-  readonly shortcut?: CmdFlowKeybinding;
+  readonly shortcut?: CmdKeyKeybinding;
   readonly section?: string;
   readonly destructive: boolean;
   readonly disabled: boolean;
@@ -39,7 +35,7 @@ export interface CmdFlowActionSnapshot {
   readonly hasChildren: boolean;
 }
 
-export interface CmdFlowResolvedItem<TData = unknown> {
+export interface CmdKeyResolvedItem<TData = unknown> {
   readonly candidateId: CandidateId;
   readonly id: string;
   readonly sourceId: string;
@@ -57,10 +53,10 @@ export interface CmdFlowResolvedItem<TData = unknown> {
   readonly sourcePriority: number;
   readonly disabled: boolean;
   readonly disabledReason?: string;
-  readonly actions: readonly CmdFlowActionSnapshot[];
+  readonly actions: readonly CmdKeyActionSnapshot[];
 }
 
-export interface CmdFlowSourceSnapshot {
+export interface CmdKeySourceSnapshot {
   readonly id: string;
   readonly status: "idle" | "loading" | "success" | "error";
   readonly error?: string;
@@ -68,32 +64,32 @@ export interface CmdFlowSourceSnapshot {
   readonly searchEpoch: number;
 }
 
-export interface CmdFlowFormSnapshot {
-  readonly values: Readonly<Record<string, CmdFlowFieldValue>>;
+export interface CmdKeyFormSnapshot {
+  readonly values: Readonly<Record<string, CmdKeyFieldValue>>;
   readonly errors: Readonly<Record<string, string>>;
   readonly dirty: boolean;
   readonly submitting: boolean;
 }
 
-export interface CmdFlowFrameSnapshot<TData = unknown> {
+export interface CmdKeyFrameSnapshot<TData = unknown> {
   readonly id: string;
-  readonly surface: CmdFlowSurface;
-  readonly view: CmdFlowViewSnapshot;
+  readonly surface: CmdKeySurface;
+  readonly view: CmdKeyViewSnapshot;
   readonly query: string;
   readonly composing: boolean;
   readonly activeId: CandidateId | null;
   readonly selectedIds: readonly CandidateId[];
-  readonly items: readonly CmdFlowResolvedItem<TData>[];
-  readonly sources: readonly CmdFlowSourceSnapshot[];
-  readonly actions: readonly CmdFlowActionSnapshot[];
+  readonly items: readonly CmdKeyResolvedItem<TData>[];
+  readonly sources: readonly CmdKeySourceSnapshot[];
+  readonly actions: readonly CmdKeyActionSnapshot[];
   readonly scrollAnchor: {
     readonly candidateId: CandidateId;
     readonly offset: number;
   } | null;
-  readonly form: CmdFlowFormSnapshot;
+  readonly form: CmdKeyFormSnapshot;
 }
 
-export interface CmdFlowExecutionSnapshot {
+export interface CmdKeyExecutionSnapshot {
   readonly id: string;
   readonly actionId: string;
   readonly frameId: string | null;
@@ -101,40 +97,40 @@ export interface CmdFlowExecutionSnapshot {
   readonly error?: string;
 }
 
-export interface CmdFlowConfirmationSnapshot {
+export interface CmdKeyConfirmationSnapshot {
   readonly id: string;
   readonly title: string;
   readonly kind: "destructive" | "discard";
 }
 
-export interface CmdFlowSnapshot<TData = unknown> {
+export interface CmdKeySnapshot<TData = unknown> {
   readonly revision: number;
   readonly open: boolean;
   readonly sessionId: number;
-  readonly mainFrames: readonly CmdFlowFrameSnapshot<TData>[];
-  readonly actionFrames: readonly CmdFlowFrameSnapshot<TData>[];
-  readonly mainFrame: CmdFlowFrameSnapshot<TData>;
-  readonly actionFrame: CmdFlowFrameSnapshot<TData> | null;
-  readonly activeFrame: CmdFlowFrameSnapshot<TData>;
-  readonly executions: readonly CmdFlowExecutionSnapshot[];
-  readonly confirmation: CmdFlowConfirmationSnapshot | null;
+  readonly mainFrames: readonly CmdKeyFrameSnapshot<TData>[];
+  readonly actionFrames: readonly CmdKeyFrameSnapshot<TData>[];
+  readonly mainFrame: CmdKeyFrameSnapshot<TData>;
+  readonly actionFrame: CmdKeyFrameSnapshot<TData> | null;
+  readonly activeFrame: CmdKeyFrameSnapshot<TData>;
+  readonly executions: readonly CmdKeyExecutionSnapshot[];
+  readonly confirmation: CmdKeyConfirmationSnapshot | null;
   readonly rankingReady: boolean;
   readonly destroyed: boolean;
 }
 
-/** @deprecated Use {@link CmdFlowViewSnapshot}. */
-export type ViewSnapshot = CmdFlowViewSnapshot;
-/** @deprecated Use {@link CmdFlowActionSnapshot}. */
-export type ActionSnapshot = CmdFlowActionSnapshot;
-/** @deprecated Use {@link CmdFlowResolvedItem}. */
-export type ResolvedItem<TData = unknown> = CmdFlowResolvedItem<TData>;
-/** @deprecated Use {@link CmdFlowSourceSnapshot}. */
-export type SourceSnapshot = CmdFlowSourceSnapshot;
-/** @deprecated Use {@link CmdFlowFormSnapshot}. */
-export type FormSnapshot = CmdFlowFormSnapshot;
-/** @deprecated Use {@link CmdFlowFrameSnapshot}. */
-export type FrameSnapshot<TData = unknown> = CmdFlowFrameSnapshot<TData>;
-/** @deprecated Use {@link CmdFlowExecutionSnapshot}. */
-export type ExecutionSnapshot = CmdFlowExecutionSnapshot;
-/** @deprecated Use {@link CmdFlowConfirmationSnapshot}. */
-export type ConfirmationSnapshot = CmdFlowConfirmationSnapshot;
+/** @deprecated Use {@link CmdKeyViewSnapshot}. */
+export type ViewSnapshot = CmdKeyViewSnapshot;
+/** @deprecated Use {@link CmdKeyActionSnapshot}. */
+export type ActionSnapshot = CmdKeyActionSnapshot;
+/** @deprecated Use {@link CmdKeyResolvedItem}. */
+export type ResolvedItem<TData = unknown> = CmdKeyResolvedItem<TData>;
+/** @deprecated Use {@link CmdKeySourceSnapshot}. */
+export type SourceSnapshot = CmdKeySourceSnapshot;
+/** @deprecated Use {@link CmdKeyFormSnapshot}. */
+export type FormSnapshot = CmdKeyFormSnapshot;
+/** @deprecated Use {@link CmdKeyFrameSnapshot}. */
+export type FrameSnapshot<TData = unknown> = CmdKeyFrameSnapshot<TData>;
+/** @deprecated Use {@link CmdKeyExecutionSnapshot}. */
+export type ExecutionSnapshot = CmdKeyExecutionSnapshot;
+/** @deprecated Use {@link CmdKeyConfirmationSnapshot}. */
+export type ConfirmationSnapshot = CmdKeyConfirmationSnapshot;

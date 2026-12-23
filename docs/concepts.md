@@ -1,4 +1,4 @@
-# CmdFlow concepts
+# CmdKey concepts
 
 > **v0.2 repository API:** This document describes the implementation in this repository. The
 > currently published v0.1 packages still use the earlier contract.
@@ -6,7 +6,7 @@
 For a first integration, begin with [getting started](getting-started.md). For normative target
 names and ownership rules, see the [v0.2 API](api-v0.2.md).
 
-CmdFlow lets an application define commands once, run them through a framework-neutral flow, and
+CmdKey lets an application define commands once, run them through a framework-neutral flow, and
 render them with accessible headless adapters.
 
 The authoring model has four concepts: **command**, **action**, **view**, and **source**. A **flow**
@@ -17,7 +17,7 @@ source ──produces──> command ──offers──> action ──may open�
                         │                                  │
                         └──────── lives in a view <────────┘
 
-                      CmdFlow runtime
+                      CmdKey runtime
        query · active item · navigation · execution · ranking
 ```
 
@@ -27,7 +27,7 @@ A command is a searchable item the user can discover and act on. It has a stable
 visible text, an optional primary action, and optional contextual actions.
 
 ```ts
-import type { CmdFlowCommandDefinition } from "@cmdflow/react";
+import type { CmdKeyCommandDefinition } from "@cmdkey/react";
 
 const settingsCommand = {
   id: "settings.open",
@@ -42,11 +42,11 @@ const settingsCommand = {
       window.location.assign("/settings");
     },
   },
-} satisfies CmdFlowCommandDefinition;
+} satisfies CmdKeyCommandDefinition;
 ```
 
 Identity is explicit. An ID is not derived from rendered text, array position, or framework
-component identity. This lets CmdFlow preserve the active command while search results reorder or
+component identity. This lets CmdKey preserve the active command while search results reorder or
 arrive asynchronously.
 
 ## 2. Action
@@ -61,7 +61,7 @@ An action describes what can happen to a command or view. v0.2 actions are discr
 | `view` | Open a list, detail, form, or custom view. |
 
 ```ts
-import type { CmdFlowActionDefinition } from "@cmdflow/react";
+import type { CmdKeyActionDefinition } from "@cmdkey/react";
 
 const actions = [
   {
@@ -85,7 +85,7 @@ const actions = [
       },
     ],
   },
-] satisfies readonly CmdFlowActionDefinition[];
+] satisfies readonly CmdKeyActionDefinition[];
 ```
 
 Use `command.action` for the primary action invoked from the main result list. Use
@@ -94,7 +94,7 @@ of optional action fields.
 
 ## 3. View
 
-A view is one frame of work inside CmdFlow. v0.2 views are discriminated by `type`.
+A view is one frame of work inside CmdKey. v0.2 views are discriminated by `type`.
 
 | Type | Purpose |
 | --- | --- |
@@ -104,17 +104,17 @@ A view is one frame of work inside CmdFlow. v0.2 views are discriminated by `typ
 | `custom` | Carry application-owned data for an application-owned renderer. |
 
 ```ts
-import type { CmdFlowViewDefinition } from "@cmdflow/react";
+import type { CmdKeyViewDefinition } from "@cmdkey/react";
 
 const projectView = {
   type: "list",
   id: "projects",
   title: "Projects",
   sourceIds: ["projects"],
-} satisfies CmdFlowViewDefinition;
+} satisfies CmdKeyViewDefinition;
 ```
 
-CmdFlow maintains two independent surfaces:
+CmdKey maintains two independent surfaces:
 
 - `main` contains the primary workflow: root list, nested lists, details, forms, and custom views.
 - `actions` contains contextual actions and their submenus.
@@ -129,7 +129,7 @@ page through results. The flow owns request generations and cancellation so stal
 replace newer results.
 
 ```ts
-import type { CmdFlowResultSource } from "@cmdflow/react";
+import type { CmdKeyResultSource } from "@cmdkey/react";
 
 const projectSource = {
   id: "projects",
@@ -152,14 +152,14 @@ const projectSource = {
       })),
     };
   },
-} satisfies CmdFlowResultSource;
+} satisfies CmdKeyResultSource;
 ```
 
 Sources return command definitions. Rendering remains the adapter's job.
 
 ## The flow runtime
 
-`createCmdFlow(options)` creates the framework-neutral runtime. It owns registration, immutable
+`createCmdKey(options)` creates the framework-neutral runtime. It owns registration, immutable
 snapshots, search, navigation, execution, and optional ranking state.
 
 The v0.2 snapshot names state their scope explicitly:
@@ -177,7 +177,7 @@ The managed adapter path creates and owns this runtime for ordinary command list
 The advanced path accepts an application-owned runtime:
 
 ```tsx
-const flow = createCmdFlow({ commands, sources });
+const flow = createCmdKey({ commands, sources });
 
 <Command.Root flow={flow}>{/* headless parts */}</Command.Root>
 ```
@@ -191,19 +191,19 @@ Application code should normally import one adapter package.
 
 | Host | Consumer entrypoint |
 | --- | --- |
-| React | `@cmdflow/react` |
-| Solid | `@cmdflow/solid` |
-| Vanilla DOM | `@cmdflow/dom` |
-| Framework or renderer author | `@cmdflow/core` |
+| React | `@cmdkey/react` |
+| Solid | `@cmdkey/solid` |
+| Vanilla DOM | `@cmdkey/dom` |
+| Framework or renderer author | `@cmdkey/core` |
 
-In v0.2, adapters re-export the core factory and canonical `CmdFlow*` types needed by their
+In v0.2, adapters re-export the core factory and canonical `CmdKey*` types needed by their
 consumers. React and Solid applications should not need direct imports from transitive packages.
 
 The dependency direction remains:
 
 ```text
-@cmdflow/core  <-  @cmdflow/dom  <-  @cmdflow/react
-                              \-  @cmdflow/solid
+@cmdkey/core  <-  @cmdkey/dom  <-  @cmdkey/react
+                              \-  @cmdkey/solid
 ```
 
 Core never owns DOM nodes or framework components. Adapters never redefine search, navigation,

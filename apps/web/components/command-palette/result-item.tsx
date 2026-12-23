@@ -1,14 +1,14 @@
 "use client";
 
-import { type CmdFlowResolvedItem, Command } from "@cmdflow/react";
+import { type CmdKeyResolvedItem, Command } from "@cmdkey/react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface ResultItemProps<TData> {
-  readonly item: CmdFlowResolvedItem<TData>;
+  readonly item: CmdKeyResolvedItem<TData>;
   readonly first: boolean;
-  readonly renderIcon?: (item: CmdFlowResolvedItem<TData>) => ReactNode;
-  readonly renderAccessory?: (item: CmdFlowResolvedItem<TData>) => ReactNode;
+  readonly renderIcon?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
+  readonly renderAccessory?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
 }
 
 export function ResultItem<TData>({ item, first, renderIcon }: ResultItemProps<TData>) {

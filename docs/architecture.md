@@ -1,19 +1,19 @@
 # Architecture
 
-CmdFlow has four packages because each one owns a different runtime boundary. The dependency graph
+CmdKey has four packages because each one owns a different runtime boundary. The dependency graph
 is one-way:
 
 ```text
-@cmdflow/core <- @cmdflow/dom <- @cmdflow/react
-                           \- @cmdflow/solid
+@cmdkey/core <- @cmdkey/dom <- @cmdkey/react
+                           \- @cmdkey/solid
 ```
 
 | Package | Owns | Must not own |
 | --- | --- | --- |
-| `@cmdflow/core` | Commands, sources, navigation, execution, forms, ranking, immutable snapshots | DOM nodes, framework lifecycles, markup, CSS |
-| `@cmdflow/dom` | Keyboard and pointer routing, focus, ARIA relationships, modal behavior, element bindings | Rendering, themes, application markup |
-| `@cmdflow/react` | React context, subscriptions, lifecycle bindings, headless primitives | Business rules, duplicate DOM behavior, CSS |
-| `@cmdflow/solid` | Solid context, selectors, lifecycle bindings, headless primitives | Business rules, duplicate DOM behavior, CSS |
+| `@cmdkey/core` | Commands, sources, navigation, execution, forms, ranking, immutable snapshots | DOM nodes, framework lifecycles, markup, CSS |
+| `@cmdkey/dom` | Keyboard and pointer routing, focus, ARIA relationships, modal behavior, element bindings | Rendering, themes, application markup |
+| `@cmdkey/react` | React context, subscriptions, lifecycle bindings, headless primitives | Business rules, duplicate DOM behavior, CSS |
+| `@cmdkey/solid` | Solid context, selectors, lifecycle bindings, headless primitives | Business rules, duplicate DOM behavior, CSS |
 
 ## Internal design rules
 
@@ -33,8 +33,8 @@ domain behavior in one file.
 
 ## Rendering contract
 
-CmdFlow provides behavior and accessibility primitives, not a command-palette design. Consumers
-choose the elements, composition, classes, and styling system. Stable `data-cmdflow-part` and state
+CmdKey provides behavior and accessibility primitives, not a command-palette design. Consumers
+choose the elements, composition, classes, and styling system. Stable `data-cmdkey-part` and state
 attributes connect application styling to library-owned state without imposing presentation.
 
 See [styling](styling.md) for the consumer contract and [concepts](concepts.md) for the product

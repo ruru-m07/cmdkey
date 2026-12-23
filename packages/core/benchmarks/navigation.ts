@@ -1,10 +1,10 @@
-import { createCmdFlow } from "../src/index.js";
+import { createCmdKey } from "../src/index.js";
 
 const iterations = 200;
 const results = [];
 for (const count of [1_000, 10_000]) {
   const created = performance.now();
-  const store = createCmdFlow({
+  const store = createCmdKey({
     commands: Array.from({ length: count }, (_, index) => ({
       id: String(index).padStart(5, "0"),
       title: `Command ${index}`,

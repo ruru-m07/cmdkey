@@ -1,6 +1,6 @@
-# Styling CmdFlow
+# Styling CmdKey
 
-CmdFlow is completely headless. The packages contain no stylesheet, inject no style element, and
+CmdKey is completely headless. The packages contain no stylesheet, inject no style element, and
 define no visual tokens. Applications own layout, typography, color, spacing, motion, and every
 other presentation decision.
 
@@ -14,12 +14,12 @@ The adapters expose stable attributes for behavior-owned state:
 
 | Selector | Meaning |
 | --- | --- |
-| `[data-cmdflow-root]` | Boundary for one command interface. |
-| `[data-cmdflow-part="…"]` | Stable part name such as `input`, `list`, or `item`. |
+| `[data-cmdkey-root]` | Boundary for one command interface. |
+| `[data-cmdkey-part="…"]` | Stable part name such as `input`, `list`, or `item`. |
 | `[data-state="active"]` | The current keyboard or pointer navigation target. |
 | `[data-disabled="true"]` | A discoverable item that cannot be invoked. |
 
-Use consumer classes for appearance and data attributes only for state owned by CmdFlow.
+Use consumer classes for appearance and data attributes only for state owned by CmdKey.
 
 ```tsx
 <Command.Dialog className="commandDialog" aria-label="Application commands">
@@ -33,7 +33,7 @@ Use consumer classes for appearance and data attributes only for state owned by 
 ```
 
 The classes may come from Tailwind, CSS Modules, vanilla CSS, CSS-in-JS, or a component library.
-CmdFlow does not require or prefer any styling tool.
+CmdKey does not require or prefer any styling tool.
 
 ## Custom elements
 
@@ -48,12 +48,12 @@ keyboard, focus, and ARIA behavior.
 </Command.Trigger>
 ```
 
-Form controls are not separate primitives. `useCmdFlowField` binds one field. Spread `inputProps`
+Form controls are not separate primitives. `useCmdKeyField` binds one field. Spread `inputProps`
 onto a native input, textarea, or select, or call `setValue` from a popup widget. A native select
 renders its own options:
 
 ```tsx
-const field = useCmdFlowField(fieldId);
+const field = useCmdKeyField(fieldId);
 
 if (field.type === "select" || field.type === "multi-select") {
   return (
