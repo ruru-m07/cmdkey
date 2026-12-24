@@ -8,12 +8,12 @@ is one-way:
                            \- @cmdkey/solid
 ```
 
-| Package | Owns | Must not own |
-| --- | --- | --- |
-| `@cmdkey/core` | Commands, sources, navigation, execution, forms, ranking, immutable snapshots | DOM nodes, framework lifecycles, markup, CSS |
-| `@cmdkey/dom` | Keyboard and pointer routing, focus, ARIA relationships, modal behavior, element bindings | Rendering, themes, application markup |
-| `@cmdkey/react` | React context, subscriptions, lifecycle bindings, headless primitives | Business rules, duplicate DOM behavior, CSS |
-| `@cmdkey/solid` | Solid context, selectors, lifecycle bindings, headless primitives | Business rules, duplicate DOM behavior, CSS |
+| Package         | Owns                                                                                      | Must not own                                 |
+| --------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `@cmdkey/core`  | Commands, sources, navigation, execution, forms, ranking, immutable snapshots             | DOM nodes, framework lifecycles, markup, CSS |
+| `@cmdkey/dom`   | Keyboard and pointer routing, focus, ARIA relationships, modal behavior, element bindings | Rendering, themes, application markup        |
+| `@cmdkey/react` | React context, subscriptions, lifecycle bindings, headless primitives                     | Business rules, duplicate DOM behavior, CSS  |
+| `@cmdkey/solid` | Solid context, selectors, lifecycle bindings, headless primitives                         | Business rules, duplicate DOM behavior, CSS  |
 
 ## Internal design rules
 

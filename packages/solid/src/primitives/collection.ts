@@ -5,17 +5,15 @@ import type {
   CmdKeySnapshot,
   CmdKeySourceSnapshot,
 } from "@cmdkey/core";
+import type { JSX } from "@solidjs/web";
 import {
   type Accessor,
   createComponent,
   createContext,
   createMemo,
   For,
-  type JSX,
-  splitProps,
   useContext,
 } from "solid-js";
-
 import { createBoundProps, renderElement } from "../bindings.js";
 import { SurfaceContext, useCommandContext } from "../context.js";
 import type { ElementProps } from "../merge-props.js";
@@ -26,6 +24,7 @@ import {
   indexItems,
   useCmdKey,
 } from "../selectors.js";
+import { splitProps } from "../split-props.js";
 import type { SurfaceProps } from "./shared.js";
 
 const EMPTY_ITEMS: readonly CmdKeyResolvedItem[] = [];
@@ -83,30 +82,38 @@ export function List<TData = unknown>(props: ListProps<TData>): JSX.Element {
       frameFor(snapshot() as CmdKeySnapshot<TData>, surface())?.items ??
       (EMPTY_ITEMS as readonly CmdKeyResolvedItem<TData>[]),
   ) as Accessor<readonly CmdKeyResolvedItem<TData>[]>;
-  const ids = createMemo(() => items().map((item) => item.candidateId), undefined, {
+  const ids = createMemo(() => items().map((item) => item.candidateId), {
     equals: (left, right) =>
       left.length === right.length && left.every((id, index) => id === right[index]),
   });
   const itemIndex = createMemo(() => indexItems(items()));
-  const renderedItems = createComponent(For, {
-    get each() {
-      return ids();
+  const renderedItems = createComponent(
+    For as unknown as (props: {
+      each: readonly CandidateId[];
+      keyed?: true;
+      children: (item: CandidateId, index: Accessor<number>) => JSX.Element;
+    }) => JSX.Element,
+    {
+      keyed: true,
+      get each() {
+        return ids();
+      },
+      children: (id: CandidateId, position: Accessor<number>) => {
+        const resolve = (): CmdKeyResolvedItem<TData> | undefined => itemIndex().byId.get(id)?.item;
+        const item = new Proxy({} as CmdKeyResolvedItem<TData>, {
+          get: (_, key) => resolve()?.[key as keyof CmdKeyResolvedItem<TData>],
+          has: (_, key) => key in (resolve() ?? {}),
+          ownKeys: () => Reflect.ownKeys(resolve() ?? {}),
+          getOwnPropertyDescriptor: (_, key) => ({
+            enumerable: true,
+            configurable: true,
+            get: () => resolve()?.[key as keyof CmdKeyResolvedItem<TData>],
+          }),
+        });
+        return typeof local.children === "function" ? local.children(item, position) : undefined;
+      },
     },
-    children: (id: CandidateId, position: Accessor<number>) => {
-      const resolve = (): CmdKeyResolvedItem<TData> | undefined => itemIndex().byId.get(id)?.item;
-      const item = new Proxy({} as CmdKeyResolvedItem<TData>, {
-        get: (_, key) => resolve()?.[key as keyof CmdKeyResolvedItem<TData>],
-        has: (_, key) => key in (resolve() ?? {}),
-        ownKeys: () => Reflect.ownKeys(resolve() ?? {}),
-        getOwnPropertyDescriptor: (_, key) => ({
-          enumerable: true,
-          configurable: true,
-          get: () => resolve()?.[key as keyof CmdKeyResolvedItem<TData>],
-        }),
-      });
-      return typeof local.children === "function" ? local.children(item, position) : undefined;
-    },
-  });
+  );
 
   return renderElement(
     "div",
@@ -126,7 +133,7 @@ interface ItemContextValue<TData = unknown> {
   readonly selected: boolean;
 }
 
-const ItemContext = createContext<ItemContextValue>();
+const ItemContext = createContext<ItemContextValue | null>(null);
 
 export type ItemProps<TData = unknown> = JSX.HTMLAttributes<HTMLDivElement> &
   SurfaceProps & { readonly item: CmdKeyResolvedItem<TData> | CandidateId };
@@ -181,7 +188,7 @@ export function createItemProps<TData = unknown>(
 
 export function Item<TData = unknown>(props: ItemProps<TData>): JSX.Element {
   const binding = createItemBinding(props);
-  return createComponent(ItemContext.Provider, {
+  return createComponent(ItemContext, {
     value: binding.context as ItemContextValue,
     get children() {
       return renderElement("div", binding.props as ElementProps);

@@ -5,5 +5,5 @@
   </picture>
   CmdKey
 </h1>
-  
+
 CmdKey is a runtime for command interfaces.

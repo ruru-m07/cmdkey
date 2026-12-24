@@ -31,9 +31,7 @@ export function CommandPalette() {
       <Command.Trigger>Open commands</Command.Trigger>
       <Command.Dialog aria-label="Application commands">
         <Command.Input placeholder="Search commands…" />
-        <Command.List>
-          {(item) => <Command.Item key={item.candidateId} item={item} />}
-        </Command.List>
+        <Command.List>{(item) => <Command.Item key={item.candidateId} item={item} />}</Command.List>
         <Command.Empty>No commands found</Command.Empty>
       </Command.Dialog>
     </Command.Root>
@@ -47,10 +45,10 @@ export function CommandPalette() {
 does not reconcile later prop changes. Use an application-owned `flow` when commands must be
 registered or removed during the root's lifetime.
 
-| State | Uncontrolled initial value | Controlled value | Change request |
-| --- | --- | --- | --- |
-| Dialog visibility | `defaultOpen` | `open` | `onOpenChange` |
-| Main-surface query | `defaultQuery` | `query` | `onQueryChange` |
+| State              | Uncontrolled initial value | Controlled value | Change request  |
+| ------------------ | -------------------------- | ---------------- | --------------- |
+| Dialog visibility  | `defaultOpen`              | `open`           | `onOpenChange`  |
+| Main-surface query | `defaultQuery`             | `query`          | `onQueryChange` |
 
 ```tsx
 import { useState } from "react";
@@ -84,9 +82,7 @@ directly.
 function-based element composition:
 
 ```tsx
-<Command.Trigger render={(props) => <ToolbarButton {...props} />}>
-  Open commands
-</Command.Trigger>
+<Command.Trigger render={(props) => <ToolbarButton {...props} />}>Open commands</Command.Trigger>;
 ```
 
 The supplied props include CmdKey's ref, event handlers, roles, ARIA relationships, and state

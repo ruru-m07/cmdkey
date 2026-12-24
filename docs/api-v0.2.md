@@ -25,11 +25,7 @@ import { Command, type CmdKeyCommandDefinition } from "@cmdkey/react";
 import { Command, type CmdKeyCommandDefinition } from "@cmdkey/solid";
 
 // Vanilla DOM
-import {
-  createCmdKey,
-  createDomController,
-  type CmdKeyCommandDefinition,
-} from "@cmdkey/dom";
+import { createCmdKey, createDomController, type CmdKeyCommandDefinition } from "@cmdkey/dom";
 ```
 
 The React, Solid, and DOM packages re-export the core factory and public `CmdKey*` contracts they
@@ -85,9 +81,7 @@ export function AppCommands() {
       <Command.Trigger>Open commands</Command.Trigger>
       <Command.Dialog aria-label="Application commands">
         <Command.Input aria-label="Search commands" />
-        <Command.List>
-          {(item) => <Command.Item key={item.candidateId} item={item} />}
-        </Command.List>
+        <Command.List>{(item) => <Command.Item key={item.candidateId} item={item} />}</Command.List>
         <Command.Close>Close</Command.Close>
         <Command.Status className="srOnly" />
       </Command.Dialog>
@@ -113,10 +107,10 @@ should use the advanced path rather than expanding `Command.Root` into a configu
 
 The managed root can own its initial state or receive controlled state from its framework host.
 
-| State | Uncontrolled initial value | Controlled value | Change request |
-| --- | --- | --- | --- |
-| Dialog visibility | `defaultOpen` | `open` | `onOpenChange` |
-| Main-surface query | `defaultQuery` | `query` | `onQueryChange` |
+| State              | Uncontrolled initial value | Controlled value | Change request  |
+| ------------------ | -------------------------- | ---------------- | --------------- |
+| Dialog visibility  | `defaultOpen`              | `open`           | `onOpenChange`  |
+| Main-surface query | `defaultQuery`             | `query`          | `onQueryChange` |
 
 `defaultOpen` and `defaultQuery` are read once when the managed flow is created. When `open` or
 `query` is provided, the matching callback reports a requested change and the next prop value
@@ -211,9 +205,7 @@ export function AppCommands() {
       <Command.Trigger>Open commands</Command.Trigger>
       <Command.Dialog aria-label="Application commands">
         <Command.Input aria-label="Search commands" />
-        <Command.List>
-          {(item) => <Command.Item key={item.candidateId} item={item} />}
-        </Command.List>
+        <Command.List>{(item) => <Command.Item key={item.candidateId} item={item} />}</Command.List>
         <Command.Status className="srOnly" />
       </Command.Dialog>
     </Command.Root>
@@ -237,15 +229,15 @@ external context subscriptions start lazily with the first `flow.subscribe(...)`
 
 v0.2 public contracts use searchable, namespaced names.
 
-| Contract | v0.2 name |
-| --- | --- |
-| Flow options | `CmdKeyOptions` |
-| Immutable snapshot | `CmdKeySnapshot` |
-| Command definition | `CmdKeyCommandDefinition` |
-| Action definition | `CmdKeyActionDefinition` |
-| View definition | `CmdKeyViewDefinition` |
-| Form field | `CmdKeyFormField` |
-| Result source | `CmdKeyResultSource` |
+| Contract             | v0.2 name                   |
+| -------------------- | --------------------------- |
+| Flow options         | `CmdKeyOptions`             |
+| Immutable snapshot   | `CmdKeySnapshot`            |
+| Command definition   | `CmdKeyCommandDefinition`   |
+| Action definition    | `CmdKeyActionDefinition`    |
+| View definition      | `CmdKeyViewDefinition`      |
+| Form field           | `CmdKeyFormField`           |
+| Result source        | `CmdKeyResultSource`        |
 | Extension definition | `CmdKeyExtensionDefinition` |
 
 Adapter packages may add framework-specific prop types, but they do not rename the shared domain
@@ -347,23 +339,23 @@ operation.
 
 The high-level adapter vocabulary remains compositional:
 
-| Part | Responsibility |
-| --- | --- |
-| `Command.Root` | Own or bind a flow and provide adapter context. |
-| `Command.Trigger` | Request that the main surface open. |
-| `Command.Dialog` | Bind the outer modal surface. |
-| `Command.Input` | Bind query and active-descendant behavior. |
-| `Command.List` | Render the active frame's ordered items. |
-| `Command.Item` | Bind one resolved item by stable identity. |
-| `Command.ActionPanelTrigger` | Open contextual actions for the active command. |
-| `Command.ActionPanel` | Render the independent action surface. |
-| `Command.Back` | Pop the active surface. |
-| `Command.Close` | Request that the flow close. |
-| `Command.Status` | Render the persistent accessible status region. |
-| `Command.Form` | Submit the active form view and expose its busy state. |
-| `Command.Field` | Bind one field to a native `<input>` by default. |
-| `useCmdKeyField` / `createCmdKeyField` | Read one field and write its value back. |
-| Form labels, errors, and confirmation parts | Bind their corresponding view state. |
+| Part                                        | Responsibility                                         |
+| ------------------------------------------- | ------------------------------------------------------ |
+| `Command.Root`                              | Own or bind a flow and provide adapter context.        |
+| `Command.Trigger`                           | Request that the main surface open.                    |
+| `Command.Dialog`                            | Bind the outer modal surface.                          |
+| `Command.Input`                             | Bind query and active-descendant behavior.             |
+| `Command.List`                              | Render the active frame's ordered items.               |
+| `Command.Item`                              | Bind one resolved item by stable identity.             |
+| `Command.ActionPanelTrigger`                | Open contextual actions for the active command.        |
+| `Command.ActionPanel`                       | Render the independent action surface.                 |
+| `Command.Back`                              | Pop the active surface.                                |
+| `Command.Close`                             | Request that the flow close.                           |
+| `Command.Status`                            | Render the persistent accessible status region.        |
+| `Command.Form`                              | Submit the active form view and expose its busy state. |
+| `Command.Field`                             | Bind one field to a native `<input>` by default.       |
+| `useCmdKeyField` / `createCmdKeyField`      | Read one field and write its value back.               |
+| Form labels, errors, and confirmation parts | Bind their corresponding view state.                   |
 
 Parts accept native presentation props and refs. Required roles, IDs, and relationships remain
 adapter-owned. Consumer event handlers run first and can cancel internal behavior with
@@ -377,11 +369,7 @@ every supplied prop onto the compatible rendered element: those props carry the 
 handlers, roles, ARIA relationships, and CmdKey state attributes.
 
 ```tsx
-<Command.Trigger
-  render={(props) => <ToolbarButton {...props} />}
->
-  Open commands
-</Command.Trigger>
+<Command.Trigger render={(props) => <ToolbarButton {...props} />}>Open commands</Command.Trigger>;
 ```
 
 `ToolbarButton` must forward its native props and ref. The adapter exports
@@ -396,17 +384,17 @@ state attributes. See [styling](styling.md) for the consumer-owned styling contr
 
 ## v0.1 to v0.2 direction
 
-| v0.1 surface | v0.2 |
-| --- | --- |
-| `<Command.Root store={store}>` | `<Command.Root flow={flow}>` |
-| No managed root | `<Command.Root commands={commands}>` |
-| Direct core imports in adapter apps | Core factory and types re-exported by the adapter |
-| `ActionDefinition` | `CmdKeyActionDefinition` with a required discriminator |
-| Commands inherit action fields | `command.action` plus `command.actions` |
-| `ViewDefinition` | `CmdKeyViewDefinition` with explicit view variants |
-| `ResultSource`-style aliases | `CmdKeyResultSource` |
-| `snapshot.current` | `mainFrame`, `actionFrame`, and `activeFrame` |
-| CSS imported through `@cmdkey/dom` | No library CSS; applications own the complete visual layer |
+| v0.1 surface                        | v0.2                                                       |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `<Command.Root store={store}>`      | `<Command.Root flow={flow}>`                               |
+| No managed root                     | `<Command.Root commands={commands}>`                       |
+| Direct core imports in adapter apps | Core factory and types re-exported by the adapter          |
+| `ActionDefinition`                  | `CmdKeyActionDefinition` with a required discriminator     |
+| Commands inherit action fields      | `command.action` plus `command.actions`                    |
+| `ViewDefinition`                    | `CmdKeyViewDefinition` with explicit view variants         |
+| `ResultSource`-style aliases        | `CmdKeyResultSource`                                       |
+| `snapshot.current`                  | `mainFrame`, `actionFrame`, and `activeFrame`              |
+| CSS imported through `@cmdkey/dom`  | No library CSS; applications own the complete visual layer |
 
 These changes are present on this repository branch but are not available to registry consumers
 until the v0.2 packages are published.

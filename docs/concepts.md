@@ -54,11 +54,11 @@ arrive asynchronously.
 An action describes what can happen to a command or view. v0.2 actions are discriminated by
 `type`, so their behavior is visible from their data shape.
 
-| Type | Purpose |
-| --- | --- |
-| `run` | Execute application work and return an outcome. |
-| `submenu` | Open a nested set of contextual actions. |
-| `view` | Open a list, detail, form, or custom view. |
+| Type      | Purpose                                         |
+| --------- | ----------------------------------------------- |
+| `run`     | Execute application work and return an outcome. |
+| `submenu` | Open a nested set of contextual actions.        |
+| `view`    | Open a list, detail, form, or custom view.      |
 
 ```ts
 import type { CmdKeyActionDefinition } from "@cmdkey/react";
@@ -96,11 +96,11 @@ of optional action fields.
 
 A view is one frame of work inside CmdKey. v0.2 views are discriminated by `type`.
 
-| Type | Purpose |
-| --- | --- |
-| `list` | Search and navigate commands or source results. |
-| `detail` | Present richer information and related actions. |
-| `form` | Collect and validate fields before running an action. |
+| Type     | Purpose                                                         |
+| -------- | --------------------------------------------------------------- |
+| `list`   | Search and navigate commands or source results.                 |
+| `detail` | Present richer information and related actions.                 |
+| `form`   | Collect and validate fields before running an action.           |
 | `custom` | Carry application-owned data for an application-owned renderer. |
 
 ```ts
@@ -171,7 +171,7 @@ The v0.2 snapshot names state their scope explicitly:
 The managed adapter path creates and owns this runtime for ordinary command lists:
 
 ```tsx
-<Command.Root commands={commands}>{/* headless parts */}</Command.Root>
+<Command.Root commands={commands}>{/* headless parts */}</Command.Root>;
 ```
 
 The advanced path accepts an application-owned runtime:
@@ -179,7 +179,7 @@ The advanced path accepts an application-owned runtime:
 ```tsx
 const flow = createCmdKey({ commands, sources });
 
-<Command.Root flow={flow}>{/* headless parts */}</Command.Root>
+<Command.Root flow={flow}>{/* headless parts */}</Command.Root>;
 ```
 
 Use the managed path until the application needs to share a flow, register extensions outside the
@@ -189,12 +189,12 @@ render tree, inject persistence, or control its lifetime directly.
 
 Application code should normally import one adapter package.
 
-| Host | Consumer entrypoint |
-| --- | --- |
-| React | `@cmdkey/react` |
-| Solid | `@cmdkey/solid` |
-| Vanilla DOM | `@cmdkey/dom` |
-| Framework or renderer author | `@cmdkey/core` |
+| Host                         | Consumer entrypoint |
+| ---------------------------- | ------------------- |
+| React                        | `@cmdkey/react`     |
+| Solid                        | `@cmdkey/solid`     |
+| Vanilla DOM                  | `@cmdkey/dom`       |
+| Framework or renderer author | `@cmdkey/core`      |
 
 In v0.2, adapters re-export the core factory and canonical `CmdKey*` types needed by their
 consumers. React and Solid applications should not need direct imports from transitive packages.

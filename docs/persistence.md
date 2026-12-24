@@ -6,11 +6,11 @@ free of browser storage dependencies.
 
 Import persistence through the package that owns the integration:
 
-| Integration | Persistence entrypoint |
-| --- | --- |
-| React | `@cmdkey/react/persistence` |
-| Solid | `@cmdkey/solid/persistence` |
-| Vanilla DOM | `@cmdkey/dom/persistence` |
+| Integration | Persistence entrypoint      |
+| ----------- | --------------------------- |
+| React       | `@cmdkey/react/persistence` |
+| Solid       | `@cmdkey/solid/persistence` |
+| Vanilla DOM | `@cmdkey/dom/persistence`   |
 
 The React and Solid subpaths re-export the same SSR-safe persistence API, so framework applications
 do not need to install or import `@cmdkey/dom` directly.
@@ -72,11 +72,11 @@ including when the action panel has its own search text.
 
 ## Privacy choices
 
-| `queryRetention` | Stored query information |
-| --- | --- |
-| `"none"` | No query associations. Scoped item frequency and recency still work. |
-| `"fingerprint"` | A keyed digest of the exact normalized query. This is the browser default. |
-| `"plain"` | Normalized query text. Explicit opt-in only. |
+| `queryRetention` | Stored query information                                                   |
+| ---------------- | -------------------------------------------------------------------------- |
+| `"none"`         | No query associations. Scoped item frequency and recency still work.       |
+| `"fingerprint"`  | A keyed digest of the exact normalized query. This is the browser default. |
+| `"plain"`        | Normalized query text. Explicit opt-in only.                               |
 
 Fingerprints use a random, non-extractable HMAC-SHA-256 key per subject profile. The signed input
 includes the algorithm and normalization versions, subject, surface, and query kind. The key and

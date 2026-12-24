@@ -7,7 +7,7 @@ vanilla integrations.
 > yet. The currently published v0.1 package uses the earlier API.
 
 ```sh
-bun add @cmdkey/solid
+bun add @cmdkey/solid solid-js @solidjs/web
 ```
 
 ```tsx

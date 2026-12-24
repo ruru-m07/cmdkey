@@ -1,10 +1,12 @@
 import type { CmdKeyFrameSnapshot, CmdKeyViewSnapshot } from "@cmdkey/core";
-import { type Accessor, createMemo, type JSX, splitProps, useContext } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { type Accessor, createMemo, useContext } from "solid-js";
 
 import { createBoundProps, renderElement } from "../bindings.js";
 import { SurfaceContext, useCommandContext } from "../context.js";
 import type { ElementProps } from "../merge-props.js";
 import { createCmdKeySelector, frameFor, useCmdKey } from "../selectors.js";
+import { splitProps } from "../split-props.js";
 import type { SurfaceProps } from "./shared.js";
 
 function surfaceAccessor(

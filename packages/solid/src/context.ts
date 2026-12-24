@@ -9,6 +9,7 @@ import {
   createDomController,
   type DomControllerOptions,
 } from "@cmdkey/dom";
+import { isServer, type JSX } from "@solidjs/web";
 import {
   type Accessor,
   createComponent,
@@ -16,12 +17,10 @@ import {
   createEffect,
   createSignal,
   createUniqueId,
-  type JSX,
   onCleanup,
-  onMount,
+  onSettled,
   useContext,
 } from "solid-js";
-import { isServer } from "solid-js/web";
 
 type AnyFlow = CmdKey<unknown, unknown>;
 
@@ -31,7 +30,7 @@ interface CommandContextValue {
   readonly snapshot: Accessor<CmdKeySnapshot>;
 }
 
-export const CommandContext = createContext<CommandContextValue>();
+export const CommandContext = createContext<CommandContextValue | null>(null);
 export const SurfaceContext = createContext<"main" | "actions">("main");
 
 export function useCommandContext(): CommandContextValue {
@@ -45,13 +44,14 @@ function createSnapshot(flow: AnyFlow): Accessor<CmdKeySnapshot> {
     isServer ? flow.getServerSnapshot() : flow.getSnapshot(),
   );
 
-  onMount(() => {
+  onSettled(() => {
+    if (isServer) return;
     const update = (): void => {
       setSnapshot(() => flow.getSnapshot());
     };
     const unsubscribe = flow.subscribe(update);
     update();
-    onCleanup(unsubscribe);
+    return unsubscribe;
   });
 
   return snapshot;
@@ -109,14 +109,19 @@ function createFlowBinding(
   const controller = createDomController(flow, liveDomOptions(domOptions, controllerId));
   const context: CommandContextValue = { flow, controller, snapshot };
 
-  createEffect(() => controller.sync(snapshot()));
+  createEffect(
+    () => snapshot(),
+    (value) => {
+      controller.sync(value);
+    },
+  );
   onCleanup(() => controller.destroy());
 
   return context;
 }
 
 function provideFlow(context: CommandContextValue, children: () => JSX.Element): JSX.Element {
-  return createComponent(CommandContext.Provider, {
+  return createComponent(CommandContext, {
     value: context,
     get children() {
       return children();
@@ -156,8 +161,7 @@ export interface AdvancedRootProps<TContext = unknown, TData = unknown>
 }
 
 export type RootProps<TContext = Record<string, never>, TData = unknown> =
-  | ManagedRootProps<TContext, TData>
-  | AdvancedRootProps<TContext, TData>;
+  ManagedRootProps<TContext, TData> | AdvancedRootProps<TContext, TData>;
 
 function ManagedRoot<TContext, TData>(props: ManagedRootProps<TContext, TData>): JSX.Element {
   let flow: CmdKey<TContext, TData>;
@@ -182,16 +186,29 @@ function ManagedRoot<TContext, TData>(props: ManagedRootProps<TContext, TData>):
 
   const binding = createFlowBinding(flow as AnyFlow, () => props.domOptions);
 
-  createEffect(() => {
-    if (props.open !== undefined) flow.setOpen(props.open);
-  });
-  createEffect(() => {
-    if (props.query === undefined) return;
-    flow.syncQuery(props.query, {
-      surface: "main",
-      frameId: binding.snapshot().mainFrame.id,
-    });
-  });
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (open !== undefined) flow.setOpen(open);
+    },
+  );
+  createEffect(
+    () => {
+      const query = props.query;
+      if (query === undefined) return undefined;
+      return {
+        query,
+        frameId: binding.snapshot().mainFrame.id,
+      };
+    },
+    (next) => {
+      if (!next) return;
+      flow.syncQuery(next.query, {
+        surface: "main",
+        frameId: next.frameId,
+      });
+    },
+  );
 
   return provideFlow(binding, () => props.children);
 }

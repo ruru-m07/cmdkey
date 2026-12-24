@@ -4,8 +4,11 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useRender } from "@base-ui/react/use-render";
-import type { ComponentProps, MouseEvent, PointerEvent, ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
+
+// React types come from the global namespace. Importing them from "react"
+// duplicates the ref callback's unique symbol under TypeScript 7.1 and breaks
+// prop spreads onto DOM elements.
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   type ComposerEditorOptions,
@@ -22,14 +25,14 @@ import {
 } from "@/lib/composer-editor";
 import { cn } from "@/lib/utils";
 
-type ComposerPopupProps = ComponentProps<typeof PopoverPrimitive.Popup> & {
-  anchor?: ComponentProps<typeof PopoverPrimitive.Positioner>["anchor"];
-  side?: ComponentProps<typeof PopoverPrimitive.Positioner>["side"];
-  align?: ComponentProps<typeof PopoverPrimitive.Positioner>["align"];
-  sideOffset?: ComponentProps<typeof PopoverPrimitive.Positioner>["sideOffset"];
-  alignOffset?: ComponentProps<typeof PopoverPrimitive.Positioner>["alignOffset"];
+type ComposerPopupProps = React.ComponentProps<typeof PopoverPrimitive.Popup> & {
+  anchor?: React.ComponentProps<typeof PopoverPrimitive.Positioner>["anchor"];
+  side?: React.ComponentProps<typeof PopoverPrimitive.Positioner>["side"];
+  align?: React.ComponentProps<typeof PopoverPrimitive.Positioner>["align"];
+  sideOffset?: React.ComponentProps<typeof PopoverPrimitive.Positioner>["sideOffset"];
+  alignOffset?: React.ComponentProps<typeof PopoverPrimitive.Positioner>["alignOffset"];
   positionerClassName?: string;
-  portalProps?: ComponentProps<typeof PopoverPrimitive.Portal>;
+  portalProps?: React.ComponentProps<typeof PopoverPrimitive.Portal>;
 };
 
 type ComposerFormProps = useRender.ComponentProps<"form">;
@@ -46,17 +49,17 @@ function ComposerFrame({
   name,
   children,
   ...props
-}: ComposerFormProps & { layout?: ComposerLayout }): ReactElement {
+}: ComposerFormProps & { layout?: ComposerLayout }): React.ReactElement {
   const editor = useComposerEditorContext();
   const anchorRef = useComposerAnchorContext();
   const defaultProps = {
     "data-slot": "composer",
     "data-layout": layout,
     "data-base-ui-swipe-ignore": "",
-    onMouseDown: (event: MouseEvent<HTMLFormElement>): void => {
+    onMouseDown: (event: React.MouseEvent<HTMLFormElement>): void => {
       focusComposerInput(event, true);
     },
-    onClick: (event: MouseEvent<HTMLFormElement>): void => {
+    onClick: (event: React.MouseEvent<HTMLFormElement>): void => {
       focusComposerInput(event, false);
     },
     "data-disabled": editor?.disabled ? "" : undefined,
@@ -109,7 +112,7 @@ export function Composer({
   name,
   getSuggestionsAnnouncement,
   ...frameProps
-}: ComposerProps): ReactElement {
+}: ComposerProps): React.ReactElement {
   return (
     <ComposerEditorProvider
       value={value}
@@ -141,8 +144,8 @@ export function ComposerInput({
   ...props
 }: useRender.ComponentProps<"div"> & {
   placeholder?: string;
-  renderToken?: (token: ComposerTokenPart) => ReactNode;
-}): ReactElement {
+  renderToken?: (token: ComposerTokenPart) => React.ReactNode;
+}): React.ReactElement {
   const editor = useComposerEditorContext();
   const suggestions = useComposerSuggestionsContext();
   const tokenHosts = editor?.tokenHosts;
@@ -222,11 +225,11 @@ export function ComposerToken({
   children,
   className,
   ...props
-}: Omit<ComponentProps<"span">, "contentEditable"> & {
+}: Omit<React.ComponentProps<"span">, "contentEditable"> & {
   variant?: ComposerTokenVariant;
   token: ComposerTokenPart;
-  icon?: ReactNode;
-}): ReactElement {
+  icon?: React.ReactNode;
+}): React.ReactElement {
   return (
     <span
       className={cn(composerTokenClassName, className)}
@@ -264,7 +267,7 @@ export function ComposerPopup({
   positionerClassName,
   portalProps,
   ...props
-}: ComposerPopupProps): ReactElement {
+}: ComposerPopupProps): React.ReactElement {
   const anchorRef = useComposerAnchorContext();
   const editor = useComposerEditorContext();
   return (
@@ -301,8 +304,8 @@ export function ComposerList({
   ref,
   ...props
 }: Omit<useRender.ComponentProps<"div">, "children"> & {
-  children?: ReactNode | ((item: ComposerItemValue, index: number) => ReactNode);
-}): ReactElement {
+  children?: React.ReactNode | ((item: ComposerItemValue, index: number) => React.ReactNode);
+}): React.ReactElement {
   const suggestions = useComposerSuggestionsContext();
   const defaultProps = {
     "data-slot": "composer-list",
@@ -345,7 +348,7 @@ export function ComposerItem({
   "value"
 > & {
   value?: ComposerItemValue;
-}): ReactElement {
+}): React.ReactElement {
   const disabled = Boolean(disabledProp || value?.disabled);
   const item = useComposerItem(value, disabled);
   const { highlighted } = item;
@@ -373,7 +376,7 @@ export function ComposerStatus({
   render,
   ref,
   ...props
-}: useRender.ComponentProps<"div">): ReactElement {
+}: useRender.ComponentProps<"div">): React.ReactElement {
   const defaultProps = {
     role: "status",
     "data-slot": "composer-status",
@@ -390,7 +393,10 @@ export function ComposerStatus({
   });
 }
 
-export function ComposerActions({ className, ...props }: ComponentProps<"div">): ReactElement {
+export function ComposerActions({
+  className,
+  ...props
+}: React.ComponentProps<"div">): React.ReactElement {
   return (
     <div
       className={cn(
@@ -407,7 +413,7 @@ export function ComposerActionGroup({
   className,
   align = "start",
   ...props
-}: ComponentProps<"div"> & { align?: "start" | "end" }): ReactElement {
+}: React.ComponentProps<"div"> & { align?: "start" | "end" }): React.ReactElement {
   return (
     <div
       className={cn(
@@ -431,19 +437,19 @@ export function ComposerSubmit({
   render,
   ref,
   ...props
-}: Omit<ComponentProps<typeof ButtonPrimitive>, "type">): ReactElement {
+}: Omit<React.ComponentProps<typeof ButtonPrimitive>, "type">): React.ReactElement {
   const editor = useComposerEditorContext();
   const defaultProps = {
     "data-slot": "composer-submit",
     type: "button" as const,
     disabled: disabled ?? !editor?.canSubmit,
-    onPointerDown: (event: PointerEvent<HTMLButtonElement>): void => {
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>): void => {
       const input = editor?.rootRef.current?.querySelector('[data-slot="composer-input"]');
       if (event.button === 0 && input === event.currentTarget.ownerDocument.activeElement) {
         event.preventDefault();
       }
     },
-    onClick: (event: MouseEvent<HTMLButtonElement>): void => {
+    onClick: (event: React.MouseEvent<HTMLButtonElement>): void => {
       if (event.defaultPrevented || disabled) return;
       event.preventDefault();
       editor?.submit();

@@ -7,8 +7,8 @@ import type {
   CmdKeySurface,
   CmdKeySurfaceAddress,
 } from "@cmdkey/core";
-import { type Accessor, createMemo, createSignal, onCleanup, onMount, useContext } from "solid-js";
-import { isServer } from "solid-js/web";
+import { isServer } from "@solidjs/web";
+import { type Accessor, createMemo, createSignal, onSettled, useContext } from "solid-js";
 
 import { CommandContext, SurfaceContext, useCommandContext } from "./context.js";
 
@@ -23,13 +23,14 @@ function createExternalSnapshot<TData>(
     isServer ? flow.getServerSnapshot() : flow.getSnapshot(),
   );
 
-  onMount(() => {
+  onSettled(() => {
+    if (isServer) return;
     const update = (): void => {
       setSnapshot(() => flow.getSnapshot());
     };
     const unsubscribe = flow.subscribe(update);
     update();
-    onCleanup(unsubscribe);
+    return unsubscribe;
   });
 
   return snapshot;
@@ -49,7 +50,7 @@ export function createCmdKeySelector<Selected, TContext = unknown, TData = unkno
       ? (context.snapshot as Accessor<CmdKeySnapshot<TData>>)
       : createExternalSnapshot(flow as CmdKey<unknown, TData>);
 
-  return createMemo(() => selector(snapshot()), undefined, { equals: equal });
+  return createMemo(() => selector(snapshot()), { equals: equal });
 }
 
 export function frameFor<TData>(
@@ -79,7 +80,6 @@ export function createAddress(surface: Accessor<CmdKeySurface>): Accessor<CmdKey
       surface: surface(),
       frameId: frameFor(snapshot(), surface())?.id ?? "absent",
     }),
-    undefined,
     {
       equals: (left, right) => left.surface === right.surface && left.frameId === right.frameId,
     },

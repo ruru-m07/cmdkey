@@ -1,9 +1,11 @@
-import { type Accessor, createComponent, type JSX, splitProps, useContext } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { type Accessor, createComponent, useContext } from "solid-js";
 
 import { createBoundProps, renderElement } from "../bindings.js";
 import { SurfaceContext, useCommandContext } from "../context.js";
 import type { ElementProps } from "../merge-props.js";
 import { createCmdKeySelector, useCmdKey } from "../selectors.js";
+import { splitProps } from "../split-props.js";
 import type { SurfaceProps } from "./shared.js";
 
 function surfaceAccessor(
@@ -33,7 +35,7 @@ export function Dialog(props: DialogProps): JSX.Element {
 
 export function ActionPanel(props: JSX.HTMLAttributes<HTMLDivElement>): JSX.Element {
   const open = createCmdKeySelector((snapshot) => snapshot.actionFrame !== null);
-  return createComponent(SurfaceContext.Provider, {
+  return createComponent(SurfaceContext, {
     value: "actions",
     get children() {
       return renderElement(

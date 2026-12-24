@@ -5,11 +5,11 @@
 
 Choose the package for the renderer you already use:
 
-| Application | Install |
-| --- | --- |
-| React | `bun add @cmdkey/react` |
-| Solid | `bun add @cmdkey/solid` |
-| Vanilla DOM | `bun add @cmdkey/dom` |
+| Application | Install                                       |
+| ----------- | --------------------------------------------- |
+| React       | `bun add @cmdkey/react`                       |
+| Solid       | `bun add @cmdkey/solid solid-js @solidjs/web` |
+| Vanilla DOM | `bun add @cmdkey/dom`                         |
 
 Each adapter package exposes the core types and factory needed by its consumers. You do not install
 or import another CmdKey package for the basic path.
@@ -66,9 +66,7 @@ export function AppCommands() {
 
       <Command.Dialog aria-label="Application commands">
         <Command.Input aria-label="Search commands" placeholder="Search…" />
-        <Command.List>
-          {(item) => <Command.Item key={item.candidateId} item={item} />}
-        </Command.List>
+        <Command.List>{(item) => <Command.Item key={item.candidateId} item={item} />}</Command.List>
         <Command.Close>Close</Command.Close>
         <Command.Status className="srOnly" />
       </Command.Dialog>
@@ -153,11 +151,7 @@ still imports only `@cmdkey/dom`.
 ```
 
 ```ts
-import {
-  createCmdKey,
-  createDomController,
-  type CmdKeyCommandDefinition,
-} from "@cmdkey/dom";
+import { createCmdKey, createDomController, type CmdKeyCommandDefinition } from "@cmdkey/dom";
 
 const commands = [
   {

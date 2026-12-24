@@ -1,17 +1,28 @@
+import { dynamic, type JSX } from "@solidjs/web";
 import {
+  type Component,
   createComponent,
   createMemo,
   createRenderEffect,
   createSignal,
-  type JSX,
   onCleanup,
-  splitProps,
 } from "solid-js";
-import { Dynamic } from "solid-js/web";
 
 import { type ElementProps, mergeProps } from "./merge-props.js";
+import { splitProps } from "./split-props.js";
 
 export type ElementBinding<Element> = (element: Element) => () => void;
+
+const intrinsics = new Map<keyof JSX.IntrinsicElements, Component<ElementProps>>();
+
+function intrinsic(tag: keyof JSX.IntrinsicElements): Component<ElementProps> {
+  const cached = intrinsics.get(tag);
+  if (cached) return cached;
+
+  const component = dynamic(() => tag, { static: true }) as Component<ElementProps>;
+  intrinsics.set(tag, component);
+  return component;
+}
 
 function callConsumerRef<Element>(ref: unknown, element: Element): (() => void) | undefined {
   if (typeof ref !== "function") return undefined;
@@ -35,10 +46,12 @@ export function createBoundProps<Element extends HTMLElement>(
   });
   const [mountedElement, setMountedElement] = createSignal<Element>();
 
-  createRenderEffect(() => {
-    const element = mountedElement();
-    if (element && binding) onCleanup(binding(element));
-  });
+  createRenderEffect(
+    () => mountedElement(),
+    (element) => {
+      if (element && binding) return binding(element);
+    },
+  );
 
   let consumerCleanup: (() => void) | undefined;
   onCleanup(() => consumerCleanup?.());
@@ -68,17 +81,5 @@ export function renderElement(
   component: keyof JSX.IntrinsicElements,
   props: ElementProps,
 ): JSX.Element {
-  return createComponent(
-    Dynamic,
-    new Proxy(props, {
-      get: (target, key) => (key === "component" ? component : target[key as string]),
-      has: (target, key) => key === "component" || key in target,
-      ownKeys: (target) => [...new Set([...Reflect.ownKeys(target), "component"])],
-      getOwnPropertyDescriptor: (target, key) => ({
-        enumerable: true,
-        configurable: true,
-        get: () => (key === "component" ? component : target[key as string]),
-      }),
-    }) as Parameters<typeof Dynamic>[0],
-  );
+  return createComponent(intrinsic(component), props);
 }

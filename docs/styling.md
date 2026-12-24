@@ -12,12 +12,12 @@ needs a design-system component or different markup.
 
 The adapters expose stable attributes for behavior-owned state:
 
-| Selector | Meaning |
-| --- | --- |
-| `[data-cmdkey-root]` | Boundary for one command interface. |
+| Selector                 | Meaning                                              |
+| ------------------------ | ---------------------------------------------------- |
+| `[data-cmdkey-root]`     | Boundary for one command interface.                  |
 | `[data-cmdkey-part="…"]` | Stable part name such as `input`, `list`, or `item`. |
-| `[data-state="active"]` | The current keyboard or pointer navigation target. |
-| `[data-disabled="true"]` | A discoverable item that cannot be invoked. |
+| `[data-state="active"]`  | The current keyboard or pointer navigation target.   |
+| `[data-disabled="true"]` | A discoverable item that cannot be invoked.          |
 
 Use consumer classes for appearance and data attributes only for state owned by CmdKey.
 
@@ -25,11 +25,9 @@ Use consumer classes for appearance and data attributes only for state owned by 
 <Command.Dialog className="commandDialog" aria-label="Application commands">
   <Command.Input className="commandInput" aria-label="Search commands" />
   <Command.List className="commandList">
-    {(item) => (
-      <Command.Item key={item.candidateId} item={item} className="commandItem" />
-    )}
+    {(item) => <Command.Item key={item.candidateId} item={item} className="commandItem" />}
   </Command.List>
-</Command.Dialog>
+</Command.Dialog>;
 ```
 
 The classes may come from Tailwind, CSS Modules, vanilla CSS, CSS-in-JS, or a component library.
@@ -43,9 +41,7 @@ Use a primitive's `render` contract when the application design system should ow
 keyboard, focus, and ARIA behavior.
 
 ```tsx
-<Command.Trigger render={(props) => <ToolbarButton {...props} />}>
-  Open commands
-</Command.Trigger>
+<Command.Trigger render={(props) => <ToolbarButton {...props} />}>Open commands</Command.Trigger>;
 ```
 
 Form controls are not separate primitives. `useCmdKeyField` binds one field. Spread `inputProps`

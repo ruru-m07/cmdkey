@@ -11,10 +11,7 @@ bun add @cmdkey/core
 ```
 
 ```ts
-import {
-  createCmdKey,
-  type CmdKeyCommandDefinition,
-} from "@cmdkey/core";
+import { createCmdKey, type CmdKeyCommandDefinition } from "@cmdkey/core";
 
 const commands = [
   {
