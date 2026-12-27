@@ -1667,3 +1667,40 @@ describe("query-aware learning", () => {
     expect(commits[0]?.queryKey).toBeUndefined();
   });
 });
+
+describe("sections", () => {
+  const sectioned = (): Command[] => [
+    { id: "a1", title: "Git alpha", section: "A", run: () => undefined },
+    { id: "b1", title: "Git beta", section: "B", run: () => undefined },
+    { id: "a2", title: "Git gamma", section: "A", run: () => undefined },
+    { id: "b2", title: "Git delta", section: "B", run: () => undefined },
+  ];
+
+  test("a section is never split, even when its items rank around another section's", () => {
+    const store = new CommandStore({ commands: sectioned() });
+    store.setQuery("git");
+    const labels = store.sections().map((section) => section.label);
+    expect([...labels].sort()).toEqual(["A", "B"]);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  test("a learned command lifts its whole section and leads it", async () => {
+    const store = new CommandStore({ commands: sectioned() });
+    store.setQuery("git");
+    await store.run("b2");
+    await sleep(5);
+
+    store.setQuery("");
+    store.setQuery("git");
+    const sections = store.sections();
+    expect(sections.map((section) => section.label)).toEqual(["B", "A"]);
+    expect(sections[0]?.items[0]?.id).toBe("b2");
+  });
+
+  test("arrow order follows the order on screen", () => {
+    const store = new CommandStore({ commands: sectioned() });
+    store.setQuery("git");
+    const onScreen = store.sections().flatMap((section) => section.items.map((item) => item.id));
+    expect(store.list().map((item) => item.id)).toEqual(onScreen);
+  });
+});

@@ -181,7 +181,7 @@ export class Ranker {
       query: normalized,
       queryKey,
       profile,
-      ordered,
+      ordered: groupBySection(ordered),
       explanations: ranked.explanations,
     };
     this.#cache = next;
@@ -253,6 +253,24 @@ export class Ranker {
   #assertLive(method: string): void {
     if (this.#destroyed) throw new Error(`Ranker.${method}: the ranker has been destroyed`);
   }
+}
+
+/**
+ * Keeps each section together. Sections appear in the order of their best-ranked
+ * item and items keep their rank inside a section. Without this a section whose
+ * items are split by another section's would render twice, and arrow keys would
+ * not follow the order the screen shows.
+ */
+function groupBySection(ordered: readonly Command[]): readonly Command[] {
+  const groups = new Map<string, Command[]>();
+  for (const command of ordered) {
+    const key = command.section ?? "";
+    const group = groups.get(key);
+    if (group == null) groups.set(key, [command]);
+    else group.push(command);
+  }
+  if (groups.size <= 1) return ordered;
+  return [...groups.values()].flat();
 }
 
 function newSessionId(): string {

@@ -404,11 +404,12 @@ describe("ranking", () => {
     store.setQuery("zzzz");
     store.setQuery("");
     const ranked = store.list();
-    expect(ranked.map((item) => item.id)).toEqual(["settings.open", "inbox.open", "help.open"]);
+    // Settings and Help share the unnamed section, so Help stays with Settings.
+    expect(ranked.map((item) => item.id)).toEqual(["settings.open", "help.open", "inbox.open"]);
     expect(store.activeId()).toBe("settings.open");
 
     store.move("next");
-    expect(store.activeId()).toBe("inbox.open");
+    expect(store.activeId()).toBe("help.open");
     expect(store.list()).toBe(ranked);
   });
 
