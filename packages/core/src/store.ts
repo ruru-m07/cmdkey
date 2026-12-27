@@ -1,14 +1,17 @@
-import { assertCommand } from "./copy.js";
-import { Ranker } from "./ranker.js";
+import { commandFromAction } from "./actions.js";
+import { assertCommand, assertSource } from "./copy.js";
+import { Emitter } from "./emitter.js";
+import { validateForm } from "./form.js";
+import { matchShortcut, nextActive } from "./navigation.js";
+import { footerAction, type PageCache, project, readPage, sameFooter } from "./projection.js";
+import { defaultQueryPolicy, Ranker } from "./ranker.js";
 import { createMemoryRankingStore, matchItem } from "./ranking.js";
-import type { RankingQueryPolicy, RankingScope, RankingStore } from "./ranking-types.js";
 import { Registry } from "./registry.js";
 import { Runner } from "./runner.js";
-import { type PageSpec, preparePage, Session } from "./session.js";
+import { preparePage, Session } from "./session.js";
 import { Sources } from "./sources.js";
 import type {
   Command,
-  CommandAction,
   CommandItem,
   CommandKey,
   CommandPage,
@@ -53,17 +56,6 @@ interface ActionOrder {
   readonly matched: readonly Command[];
 }
 
-interface PageCache {
-  readonly id: string;
-  readonly kind: CommandPage["kind"];
-  readonly title: string;
-  readonly description?: string;
-  readonly renderKey?: string;
-  readonly query: string;
-  readonly canGoBack: boolean;
-  readonly page: CommandPage;
-}
-
 const STAY: Outcome = { type: "stay" };
 const EMPTY_ITEMS: readonly CommandItem[] = Object.freeze([]);
 
@@ -81,11 +73,9 @@ export class CommandStore {
   readonly #sources: Sources;
   readonly #runner = new Runner();
   readonly #ranker: Ranker;
-  readonly #listeners = new Set<() => void>();
+  readonly #emitter = new Emitter();
   readonly #items = new Map<string, CommandItem>();
   readonly #actionItems = new Map<string, CommandItem>();
-  #depth = 0;
-  #dirty = false;
   #destroyed = false;
   #list: ListCache | null = null;
   #actionList: ActionCache | null = null;
@@ -604,32 +594,22 @@ export class CommandStore {
 
   /**
    * Runs `fn` and notifies listeners once, after the outermost batch returns.
-   * A thrown `fn` still notifies, then the error propagates, so listeners see
-   * the edits that already landed.
+   * A thrown `fn` still notifies, then the error propagates.
    */
   batch(fn: () => void): void {
     this.#assertLive("batch");
-    this.#depth += 1;
-    try {
-      fn();
-    } finally {
-      this.#depth -= 1;
-      this.#flush();
-    }
+    this.#emitter.batch(fn);
   }
 
   subscribe(listener: () => void): Dispose {
     this.#assertLive("subscribe");
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
+    return this.#emitter.subscribe(listener);
   }
 
   destroy(): void {
     if (this.#destroyed) return;
     this.#destroyed = true;
-    this.#listeners.clear();
+    this.#emitter.clear();
     this.#sources.destroy();
     this.#runner.destroy();
     this.#ranker.destroy();
@@ -763,271 +743,10 @@ export class CommandStore {
   }
 
   #touch(): void {
-    this.#dirty = true;
-    this.#flush();
-  }
-
-  #flush(): void {
-    if (this.#depth !== 0 || !this.#dirty) return;
-    this.#dirty = false;
-    const listeners = [...this.#listeners];
-    let error: unknown;
-    for (const listener of listeners) {
-      try {
-        listener();
-      } catch (caught) {
-        error ??= caught;
-      }
-    }
-    if (error != null) throw error;
+    this.#emitter.touch();
   }
 
   #assertLive(method: string): void {
     if (this.#destroyed) throw new Error(`CommandStore.${method}: the store has been destroyed`);
   }
-}
-
-function readPage(
-  cache: PageCache | null,
-  spec: PageSpec,
-  query: string,
-  canGoBack: boolean,
-): PageCache {
-  if (
-    cache != null &&
-    cache.id === spec.id &&
-    cache.kind === spec.kind &&
-    cache.title === spec.title &&
-    cache.description === spec.description &&
-    cache.renderKey === spec.renderKey &&
-    cache.query === query &&
-    cache.canGoBack === canGoBack
-  ) {
-    return cache;
-  }
-  const page: CommandPage = {
-    kind: spec.kind,
-    title: spec.title,
-    query,
-    canGoBack,
-    ...(spec.description != null ? { description: spec.description } : {}),
-    ...(spec.renderKey != null ? { renderKey: spec.renderKey } : {}),
-  };
-  return {
-    id: spec.id,
-    kind: spec.kind,
-    title: spec.title,
-    description: spec.description,
-    renderKey: spec.renderKey,
-    query,
-    canGoBack,
-    page,
-  };
-}
-
-function sameFooter(left: Footer, right: Footer): boolean {
-  if (left.more !== right.more || left.actions.length !== right.actions.length) return false;
-  for (let index = 0; index < left.actions.length; index += 1) {
-    const current = left.actions[index];
-    const next = right.actions[index];
-    if (current == null || next == null) return false;
-    if (
-      current.id !== next.id ||
-      current.title !== next.title ||
-      current.shortcut !== next.shortcut ||
-      current.role !== next.role
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function project(
-  commands: readonly Command[],
-  cache: Map<string, CommandItem>,
-): readonly CommandItem[] {
-  const items: CommandItem[] = [];
-  const seen = new Set<string>();
-  for (const command of commands) {
-    seen.add(command.id);
-    const current = cache.get(command.id);
-    const item = current != null && sameItem(current, command) ? current : toItem(command);
-    cache.set(command.id, item);
-    items.push(item);
-  }
-  for (const id of cache.keys()) {
-    if (!seen.has(id)) cache.delete(id);
-  }
-  return items;
-}
-
-function toItem(command: Command): CommandItem {
-  return {
-    id: command.id,
-    title: command.title,
-    subtitle: command.subtitle,
-    section: command.section,
-    shortcut: command.shortcut,
-    disabled: command.disabled === true,
-  };
-}
-
-function sameItem(item: CommandItem, command: Command): boolean {
-  return (
-    item.title === command.title &&
-    item.subtitle === command.subtitle &&
-    item.section === command.section &&
-    item.shortcut === command.shortcut &&
-    item.disabled === (command.disabled === true)
-  );
-}
-
-function nextActive(
-  visible: readonly Command[],
-  activeId: string | null,
-  direction: MoveDirection,
-): string | null | undefined {
-  const enabled = visible.filter((command) => command.disabled !== true);
-  if (enabled.length === 0) return undefined;
-  if (direction === "first") return enabled[0]?.id ?? null;
-  if (direction === "last") return enabled.at(-1)?.id ?? null;
-  const delta = direction === "next" ? 1 : -1;
-  const start = visible.findIndex((command) => command.id === activeId);
-  if (start === -1) return (delta === 1 ? enabled[0] : enabled.at(-1))?.id ?? null;
-  for (let step = 1; step <= visible.length; step += 1) {
-    const command = visible[(start + delta * step + visible.length) % visible.length];
-    if (command != null && command.disabled !== true) return command.id;
-  }
-  return undefined;
-}
-
-function commandFromAction(action: CommandAction): Command {
-  if (action.type === "submenu") {
-    const children = action.actions.map(commandFromAction);
-    return {
-      id: action.id,
-      title: action.title,
-      shortcut: action.shortcut,
-      disabled: action.disabled === true,
-      run: () => ({
-        type: "push",
-        target: "actions",
-        page: { id: action.id, kind: "list", title: action.title, commands: children },
-      }),
-    };
-  }
-  if (action.type === "view") {
-    return {
-      id: action.id,
-      title: action.title,
-      shortcut: action.shortcut,
-      disabled: action.disabled === true,
-      run: () => ({ type: "push", target: "main", page: action.page }),
-    };
-  }
-  return {
-    id: action.id,
-    title: action.title,
-    shortcut: action.shortcut,
-    destructive: action.destructive,
-    disabled: action.disabled === true,
-    run: action.run,
-  };
-}
-
-function footerAction(
-  id: string,
-  title: string,
-  shortcut: string | undefined,
-  role: FooterAction["role"],
-): FooterAction {
-  return shortcut == null ? { id, title, role } : { id, title, shortcut, role };
-}
-
-function assertSource(source: CommandSource): void {
-  if (source == null || typeof source !== "object") {
-    throw new TypeError("CommandStore.registerSource: source must be an object");
-  }
-  if (typeof source.id !== "string" || source.id.trim().length === 0) {
-    throw new TypeError("CommandStore.registerSource: id must be a non-empty string");
-  }
-  if (typeof source.search !== "function") {
-    throw new TypeError("CommandStore.registerSource: search must be a function");
-  }
-  if (source.limit != null && (!Number.isSafeInteger(source.limit) || source.limit < 0)) {
-    throw new TypeError("CommandStore.registerSource: limit must be a non-negative integer");
-  }
-  if (
-    source.minQueryLength != null &&
-    (!Number.isSafeInteger(source.minQueryLength) || source.minQueryLength < 0)
-  ) {
-    throw new TypeError(
-      "CommandStore.registerSource: minQueryLength must be a non-negative integer",
-    );
-  }
-}
-
-function matchShortcut(shortcut: string, event: CommandKey): boolean {
-  const parts = shortcut
-    .toLowerCase()
-    .split("+")
-    .filter((part) => part.length > 0);
-  const key = parts.at(-1);
-  if (key == null) return false;
-  let mod = false;
-  let alt = false;
-  let shift = false;
-  for (const part of parts.slice(0, -1)) {
-    if (part === "mod" || part === "meta" || part === "ctrl") mod = true;
-    else if (part === "alt" || part === "opt") alt = true;
-    else if (part === "shift") shift = true;
-    else return false;
-  }
-  if (event.key.toLowerCase() !== key) return false;
-  if (mod !== (event.metaKey === true || event.ctrlKey === true)) return false;
-  if (alt !== (event.altKey === true)) return false;
-  if (shift !== (event.shiftKey === true)) return false;
-  return true;
-}
-
-async function validateForm(draft: FormDraft): Promise<Record<string, string>> {
-  const errors: Record<string, string> = {};
-  for (const field of draft.fields) {
-    const value = draft.values[field.id];
-    if (field.required === true && isEmpty(field.type, value)) {
-      errors[field.id] = `${field.label} is required`;
-      continue;
-    }
-    if (field.validate == null || value === undefined) continue;
-    const message = await field.validate(value);
-    if (message != null && message.length > 0) errors[field.id] = message;
-  }
-  return errors;
-}
-
-function isEmpty(
-  type: FormDraft["fields"][number]["type"],
-  value: FieldValue | undefined,
-): boolean {
-  if (value == null) return true;
-  if (type === "checkbox") return value === false;
-  if (type === "multi-select") return Array.isArray(value) && value.length === 0;
-  if (type === "number") return false;
-  return value === "";
-}
-
-/** A store that knows its own policy wins. The built-in memory store keys plainly. */
-function defaultQueryPolicy(
-  supplied: RankingStore | undefined,
-  ranking: RankingStore,
-): NonNullable<CommandStoreOptions["queryPolicy"]> {
-  if (supplied == null) return { strategy: "plain" };
-  const withPolicy = ranking as RankingStore & {
-    getQueryPolicy?: (scope: RankingScope) => Promise<RankingQueryPolicy>;
-  };
-  if (typeof withPolicy.getQueryPolicy === "function") {
-    return (scope) => withPolicy.getQueryPolicy?.(scope) ?? Promise.resolve({ strategy: "none" });
-  }
-  return { strategy: "none" };
 }

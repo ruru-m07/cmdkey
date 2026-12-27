@@ -7,7 +7,7 @@ import type {
   RankingScope,
   RankingStore,
 } from "./ranking-types.js";
-import type { Command } from "./types.js";
+import type { Command, CommandStoreOptions } from "./types.js";
 
 interface OrderCache {
   readonly commands: readonly Command[];
@@ -277,4 +277,19 @@ function newSessionId(): string {
   return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+}
+
+/** A store that knows its own policy wins. The built-in memory store keys plainly. */
+export function defaultQueryPolicy(
+  supplied: RankingStore | undefined,
+  ranking: RankingStore,
+): NonNullable<CommandStoreOptions["queryPolicy"]> {
+  if (supplied == null) return { strategy: "plain" };
+  const withPolicy = ranking as RankingStore & {
+    getQueryPolicy?: (scope: RankingScope) => Promise<RankingQueryPolicy>;
+  };
+  if (typeof withPolicy.getQueryPolicy === "function") {
+    return (scope) => withPolicy.getQueryPolicy?.(scope) ?? Promise.resolve({ strategy: "none" });
+  }
+  return { strategy: "none" };
 }

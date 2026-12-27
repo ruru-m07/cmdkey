@@ -1,4 +1,4 @@
-import type { Command, CommandAction, FormField, PageInput } from "./types.js";
+import type { Command, CommandAction, CommandSource, FormField, PageInput } from "./types.js";
 
 const FIELD_TYPES = new Set([
   "text",
@@ -202,4 +202,27 @@ export function copyField(field: FormField): FormField {
     options: field.options?.map((option) => ({ value: option.value, label: option.label })),
     validate: field.validate,
   };
+}
+
+export function assertSource(source: CommandSource): void {
+  if (source == null || typeof source !== "object") {
+    throw new TypeError("CommandStore.registerSource: source must be an object");
+  }
+  if (typeof source.id !== "string" || source.id.trim().length === 0) {
+    throw new TypeError("CommandStore.registerSource: id must be a non-empty string");
+  }
+  if (typeof source.search !== "function") {
+    throw new TypeError("CommandStore.registerSource: search must be a function");
+  }
+  if (source.limit != null && (!Number.isSafeInteger(source.limit) || source.limit < 0)) {
+    throw new TypeError("CommandStore.registerSource: limit must be a non-negative integer");
+  }
+  if (
+    source.minQueryLength != null &&
+    (!Number.isSafeInteger(source.minQueryLength) || source.minQueryLength < 0)
+  ) {
+    throw new TypeError(
+      "CommandStore.registerSource: minQueryLength must be a non-negative integer",
+    );
+  }
 }
