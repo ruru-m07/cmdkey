@@ -186,4 +186,192 @@ describe("CommandPalette", () => {
     expect(document.querySelector("h2")?.textContent).toBe("Item");
     expect(document.querySelector("[data-slot=detail] i")?.textContent).toBe("detail");
   });
+
+  test("Escape peels one layer at a time: query, then the dialog", async () => {
+    const store = make();
+    store.open();
+    render(<CommandPalette store={store} />);
+    fireEvent.change(search(), { target: { value: "alp" } });
+
+    await act(async () => {
+      fireEvent.keyDown(search(), { key: "Escape" });
+    });
+    expect(store.query()).toBe("");
+    expect(store.openState()).toBe("open");
+
+    await act(async () => {
+      fireEvent.keyDown(search(), { key: "Escape" });
+    });
+    expect(store.openState()).toBe("closed");
+  });
+
+  test("Escape closes the actions panel before anything else", async () => {
+    const store = new CommandStore({
+      commands: [
+        {
+          id: "inbox",
+          title: "Inbox",
+          actions: [{ type: "run", id: "archive", title: "Archive", run: () => undefined }],
+          run: () => undefined,
+        },
+      ],
+    });
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    act(() => store.openActions());
+    expect(document.querySelector("[data-slot=action-panel]")).not.toBeNull();
+    expect(document.querySelector("#cmdkey-action-archive")?.getAttribute("role")).toBe("option");
+
+    await act(async () => {
+      fireEvent.keyDown(document.querySelector("[data-slot=action-search]") as Element, {
+        key: "Escape",
+      });
+    });
+    expect(document.querySelector("[data-slot=action-panel]")).toBeNull();
+    expect(store.openState()).toBe("open");
+  });
+
+  test("the modifier+k hotkey toggles the actions panel when one exists", () => {
+    const store = new CommandStore({
+      commands: [
+        {
+          id: "inbox",
+          title: "Inbox",
+          actions: [{ type: "run", id: "archive", title: "Archive", run: () => undefined }],
+          run: () => undefined,
+        },
+      ],
+    });
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    const press = () =>
+      act(() => {
+        fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+        fireEvent.keyDown(window, { key: "k", metaKey: true });
+      });
+    press();
+    expect(store.actionsOpen()).toBe(true);
+    press();
+    expect(store.actionsOpen()).toBe(false);
+    expect(store.openState()).toBe("open");
+  });
+
+  test("a destructive command asks first, as an alert dialog, and cancel keeps the palette", async () => {
+    let ran = false;
+    const store = new CommandStore({
+      commands: [
+        {
+          id: "wipe",
+          title: "Wipe",
+          destructive: true,
+          run: () => {
+            ran = true;
+          },
+        },
+      ],
+    });
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    await act(async () => {
+      void store.run();
+    });
+    const alert = document.querySelector("[role=alertdialog]");
+    expect(alert).not.toBeNull();
+    expect(alert?.textContent).toContain("Wipe");
+    expect(ran).toBe(false);
+
+    await act(async () => {
+      fireEvent.click(
+        [...document.querySelectorAll("[role=alertdialog] button")].find(
+          (button) => button.textContent === "Cancel",
+        ) as Element,
+      );
+    });
+    expect(store.confirmation()).toBeNull();
+    expect(ran).toBe(false);
+    expect(store.openState()).toBe("open");
+  });
+
+  test("confirming a destructive command runs it", async () => {
+    let ran = false;
+    const store = new CommandStore({
+      commands: [
+        {
+          id: "wipe",
+          title: "Wipe",
+          destructive: true,
+          run: () => {
+            ran = true;
+          },
+        },
+      ],
+    });
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    await act(async () => {
+      void store.run();
+    });
+    await act(async () => {
+      fireEvent.click(
+        [...document.querySelectorAll("[role=alertdialog] button")].find(
+          (button) => button.textContent === "Confirm action",
+        ) as Element,
+      );
+    });
+    expect(ran).toBe(true);
+  });
+
+  test("leaving a dirty form asks to discard", async () => {
+    const store = make();
+    store.open();
+    store.push({
+      id: "form",
+      kind: "form",
+      title: "Create",
+      fields: [{ id: "title", label: "Title", type: "text" }],
+      submit: { type: "run", id: "save", title: "Save", run: () => ({ type: "pop" }) },
+    });
+    render(<CommandPalette store={store} />);
+
+    act(() => store.setField("title", "draft"));
+    await act(async () => {
+      store.pop();
+    });
+    expect(document.querySelector("[role=alertdialog]")?.textContent).toContain(
+      "Your unsaved form changes will be discarded.",
+    );
+  });
+
+  test("a select field renders its trigger inside the dialog", () => {
+    const store = make();
+    store.open();
+    store.push({
+      id: "form",
+      kind: "form",
+      title: "Create",
+      fields: [
+        {
+          id: "base",
+          label: "Base",
+          type: "select",
+          defaultValue: "main",
+          options: [
+            { value: "main", label: "main" },
+            { value: "dev", label: "develop" },
+          ],
+        },
+      ],
+      submit: { type: "run", id: "save", title: "Save", run: () => undefined },
+    });
+    render(<CommandPalette store={store} />);
+
+    const dialog = document.querySelector("[role=dialog]");
+    const trigger = dialog?.querySelector("[role=combobox]");
+    expect(trigger).not.toBeNull();
+    expect(trigger?.textContent).toContain("main");
+  });
 });
