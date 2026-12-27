@@ -1,12 +1,12 @@
-# React runtime plan
+# CmdKey plan
 
-CmdKey is a library other React apps install. It owns command registration, session state, and learned ranking. The app owns the pixels: dialog, list markup, fields, focus, and ARIA. Base UI, UI SDK, and the app's own design system already do that work.
+The next implementation is the runtime. The UI package is specified here and waits until the store is real.
 
-This replaces the current four-package design. v0.2 is not published, so the new API does not keep shims for `createCmdKey`, `Command.Root`, or `@cmdkey/dom`.
+Nothing in this document is a compatibility layer. `createCmdKey`, `Command.*`, `@cmdkey/dom`, and `@cmdkey/solid` go away when the demo runs on the new store. The packages in the repo today are the previous implementation.
 
-## What we are building
+## Runtime
 
-A consumer should be able to do this, and nothing else, to get a correct command session:
+`CommandStore` is the object an app holds. It owns registration, the session, sources, execution, and learned ranking. It renders nothing and sets no roles.
 
 ```ts
 import { CommandStore } from "@cmdkey/react/store";
@@ -25,200 +25,101 @@ commands.register({
 
 commands.open();
 commands.setQuery("set");
-
-const items = commands.list();
+commands.list();
 commands.move("next");
 await commands.run();
 ```
 
-React is a subscriber around that same object:
+React subscribes. It does not own the session.
 
 ```tsx
 import { useCommandSelector, useCommandStore } from "@cmdkey/react";
 
-function Palette({ commands }: { commands: CommandStore }) {
-  const store = useCommandStore(commands);
-  const items = useCommandSelector(store, (state) => state.list());
-  const query = useCommandSelector(store, (state) => state.query());
-  const activeId = useCommandSelector(store, (state) => state.activeId());
-
-  return (
-    <div>
-      <input
-        value={query}
-        onChange={(event) => store.setQuery(event.target.value)}
-        onKeyDown={(event) => store.handleKey(event)}
-      />
-      <ul>
-        {items.map((item) => (
-          <li key={item.id} data-active={item.id === activeId || undefined}>
-            {item.title}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+const store = useCommandStore(commands);
+const items = useCommandSelector(store, (state) => state.list());
+const query = useCommandSelector(store, (state) => state.query());
+const activeId = useCommandSelector(store, (state) => state.activeId());
 ```
 
-The app puts that inside its own dialog. The store does not render, does not set roles, and does not trap focus.
+`handleKey` maps arrows, Enter, Escape, Backspace on an empty query, and command shortcuts onto store methods. It returns whether the store handled the event. The app decides where focus sits.
 
-`handleKey` is session behavior, not an accessibility toolkit. It maps arrows, Enter, Escape, Backspace on an empty query, and command shortcuts onto store methods, and it returns whether it handled the event. The app decides where focus sits.
-
-## What we stop building
-
-These go away:
-
-- `@cmdkey/dom`. Focus traps, `inert`, native dialog sync, ARIA prop bags, element registries, and the DOM effect queue are not the product.
-- `@cmdkey/solid`, and any requirement that core stay renderable by a second framework.
-- The headless `Command.*` kit: `Dialog`, `List`, `Item`, `Field`, `Confirmation`, `ActionPanel`, and the rest. They exist to forward those prop bags into React.
-- `getSnapshot()` as the integration API. A full frozen snapshot on every keystroke forces every subscriber to diff the world.
-- The deprecated alias for every public type.
-- `defineCommand`, `defineView`, and the other factory wrappers. A plain object and `register` is the call site. Exported types cover inference.
-- Controlled-mode flags on the store (`controlledOpen`, `controlledQuery`). The store owns its session. The app calls `setOpen` and `setQuery` when something outside changes.
-
-`apps/web` keeps Base UI for the dialog, fields, and confirmation. `components/ui/command.tsx` stays a design-system shell. It stops being a second command engine. The GitHub example becomes the acceptance app: static commands, one async source, and IndexedDB ranking, rendered with the hooks above.
-
-## What Pierre is actually doing
-
-Read against `packages/trees`, `packages/path-store`, and the model half of `packages/diffs`. The useful pattern is small. The file-tree renderer, path-byte encoding, and the 8,000-line editor are not.
-
-Stateful things with a lifetime are classes. Pure calculations stay functions. Records stored by the thousand stay plain objects.
-
-| Pierre | What it does | What we copy |
-| --- | --- | --- |
-| `FileTree` | Public class. Apps construct it and call methods. | `CommandStore` is the only object an app holds. |
-| `FileTreeController` | Private collaborator behind that class. | Registry, session, sources, ranker, and runner stay private fields. |
-| `PathStore.#state` | One mutable state object: maps, sets, counters. Methods read and write it. | The store mutates. It does not deep-freeze a snapshot per edit. |
-| `getVisibleSlice`, `getPathInfo` | Reads are methods over current state. | `list()`, `query()`, `activeId()`, `actions()` return the current slice. |
-| Public path strings, private numeric node ids | Callers never see engine identity. | Command ids are the public key. Frame ids and source generations stay inside. |
-| `prepareInput` / `preparedInput` | Bulk load validates once and notifies once. | `registerAll` applies a set of commands in one transaction. |
-| `beginChildLoad` / `applyChildPatch` / `complete` / `fail` | An attempt object. A stale attempt cannot commit. | A source search is an attempt. A newer query aborts the previous one. |
-| `transactionStack` | Several edits emit one event. | `batch()` and internal multi-step updates notify once. |
-| `useFileTree` | `useState(() => new FileTree(options))`. Later option changes are ignored. Cleanup waits one tick so Strict Mode does not destroy the instance. | `useCommandStore` does the same when it is asked to create the store. |
-| `useFileTreeSelector` | `useSyncExternalStore` plus a cache. An equal selected value keeps the previous reference. | `useCommandSelector` is the only React binding. |
-| `#selectionVersion` separate from path revision | Selection changes do not look like a new tree. | Arrow movement changes `activeId()`. It does not rebuild the item array. |
-| `PathStore` has no renderer and no runtime dependency | The engine package does not import UI. | `@cmdkey/core` imports neither React nor the DOM. |
-
-A command is not a class. `PathStore` keeps nodes as records in tables. The class is the store. Thousands of command instances with methods would cost more and read worse.
-
-Comments follow Pierre's rule: one short note above a function when the invariant is not obvious. No narration of what the next line does.
-
-## Packages
-
-Two public packages. The app installs one.
+### Packages for this phase
 
 ```text
-@cmdkey/core          classes, no React, no DOM
-@cmdkey/react         hooks only, depends on core, peer-depends on React
+@cmdkey/core            CommandStore. No React, no DOM.
+@cmdkey/core/persist    IndexedDBRankingStore
+@cmdkey/react           useCommandStore, useCommandSelector
+@cmdkey/react/store     re-exports the store, so a React app installs one package
+@cmdkey/react/persist   re-exports the IndexedDB store
 ```
 
-Entry points:
+`@cmdkey/react`'s main entry is the hooks. The store entry stays free of React so it can be constructed outside a component.
 
-| Import | Exports |
-| --- | --- |
-| `@cmdkey/core` | `CommandStore`, command and source types, `MemoryRankingStore` |
-| `@cmdkey/core/persist` | `IndexedDBRankingStore` |
-| `@cmdkey/react` | `useCommandStore`, `useCommandSelector` |
-| `@cmdkey/react/store` | re-exports `@cmdkey/core`, so a React app has one package to install |
-| `@cmdkey/react/persist` | re-exports the IndexedDB store |
-
-`@cmdkey/react` does not re-export the store from its main entry. The main entry is a client module because of the hooks. The store entry stays usable from a module that runs outside a component, including during SSR setup.
-
-Delete `@cmdkey/dom` and `@cmdkey/solid` in the same change that deletes their call sites. Tegami's package list loses those two names.
-
-Internal files, all under `packages/core/src`:
+### Files
 
 ```text
-store.ts        CommandStore. Public methods, transaction, subscribe, destroy.
-registry.ts     Commands and sources by id.
-session.ts      Open flag, query, active id, main stack, action stack, form draft.
-sources.ts      Search attempts, abort, patch, load-more.
-ranker.ts       Match, order, cache the current list.
-runner.ts       Invoke, pending guard, confirmation, apply an outcome.
-ranking.ts      Frecency math and MemoryRankingStore.
-persist.ts      IndexedDBRankingStore. Separate entry. Not imported by store.ts.
-types.ts        Public types only.
-react/          packages/react/src. Two hooks and nothing else.
+packages/core/src/store.ts       public class, transaction, subscribe, destroy
+packages/core/src/registry.ts    commands and sources by id
+packages/core/src/session.ts     open, query, active id, main stack, action stack, form draft
+packages/core/src/sources.ts     search attempts
+packages/core/src/ranker.ts      match, order, cached list
+packages/core/src/runner.ts      invoke, pending guard, confirmation, outcomes
+packages/core/src/ranking.ts     frecency math and MemoryRankingStore
+packages/core/src/persist.ts     IndexedDBRankingStore, separate entry
+packages/core/src/types.ts       public types
+packages/react/src/              the two hooks
 ```
 
-That is eight objects with a lifetime, plus pure functions for matching and decay. If a file starts owning a second job, split it. If a class would only hold one function, keep the function.
+Eight classes. A command is a plain object in a map. Pure match and decay functions stay functions. A class that would only wrap one function stays a function.
 
-## CommandStore
+### Store methods
 
-Construct once. Mutate through methods. `subscribe` runs after the outermost transaction, not after every private field write.
-
-```ts
-const commands = new CommandStore({
-  id: "app",
-  commands: initialCommands,
-  sources: initialSources,
-  ranking: new IndexedDBRankingStore({
-    databaseName: "app-commands",
-    queryRetention: "fingerprint",
-  }),
-});
-
-const unsubscribe = commands.subscribe(() => {});
-commands.destroy();
-unsubscribe();
-```
-
-Constructor options are the initial value. Changing them later does nothing. The app calls `register`, `reset`, `setQuery`.
-
-Public methods:
+Constructor options are the initial value. Later changes to those objects do nothing. The app calls methods.
 
 | Method | Behavior |
 | --- | --- |
-| `register(command)` | Add or replace by `id`. Returns `dispose`. |
+| `register(command)` | Add or replace by id. Returns `dispose`. |
 | `registerAll(commands)` | One transaction, one notification. |
-| `registerSource(source)` | Same for an async source. |
-| `open()` / `close()` / `setOpen(open)` | Session visibility. Opening focuses the root page. |
-| `setQuery(query)` | Sets the active page's query and starts source work. |
-| `query()` / `activeId()` / `openState()` | Current scalars. Stable return values when unchanged. |
-| `list()` | Ranked items for the active page. Same array reference until membership or order changes. |
+| `registerSource(source)` | Register an async source. |
+| `open()` / `close()` / `setOpen(open)` | Opening shows the root page. |
+| `setQuery(query)` | Active page query. Starts source work. |
+| `query()` / `activeId()` / `openState()` | Scalars. Same return when unchanged. |
+| `list()` | Ranked items for the active page. Same array until membership or order changes. |
+| `page()` | Kind, title, query, and whether Back applies. |
+| `sections()` | `list()` already grouped. |
+| `listState()` | `ready`, `loading`, `empty`, or `error`. Loading keeps the previous items on screen. |
 | `move(direction)` | `next`, `previous`, `first`, `last`. Changes `activeId` only. |
-| `setActive(id)` | Pointer and keyboard hover share this. |
-| `run(id?)` | Runs the active item, or `id`. Returns the execution result. |
+| `setActive(id)` | Pointer and keyboard share this. |
+| `run(id?)` | Runs the active item, or `id`. |
 | `openActions()` / `closeActions()` / `actions()` | Second stack. Does not replace `list()`. |
-| `push(view)` / `pop()` / `reset()` | Main-stack pages. |
-| `handleKey(event)` | Session keys. Returns `true` when the store handled the event. |
-| `setField` / `submit` / `draft()` | Form page values. The app renders the inputs. |
-| `confirmation()` / `confirm()` / `cancelConfirmation()` | Pending confirm data. The app renders the alert. |
-| `loadMore()` | Asks the active source for the next page. |
-| `batch(fn)` | Runs `fn` and notifies once. |
-| `subscribe(listener)` | Returns `unsubscribe`. |
-| `destroy()` | Aborts source work, drops listeners, releases the ranking store subscription. |
+| `footer()` | Primary action, shortcut actions, form submit, and whether more actions exist. |
+| `push(view)` / `pop()` / `reset()` | Main stack. |
+| `handleKey(event)` | Session keys. Returns `true` when handled. |
+| `setField` / `submit` / `draft()` | Form values. The app renders the inputs. |
+| `confirmation()` / `confirm()` / `cancelConfirmation()` | Pending confirm. The app renders it. |
+| `notice()` | Latest execution error, or nothing. |
+| `loadMore()` | Next page from the active source. |
+| `batch(fn)` | Runs `fn`, notifies once. |
+| `subscribe(listener)` | Returns `unsubscribe`. Fires at the end of the outermost transaction. |
+| `destroy()` | Aborts sources, drops listeners, releases ranking. |
 
-`list()` items are plain objects: `id`, `title`, `subtitle`, `section`, `disabled`, `shortcut`. They do not carry `active`. Rows that need the highlight read `activeId()`.
+A list item is `{ id, title, subtitle, section, disabled, shortcut }`. It does not carry `active`. Arrow keys do not rebuild the array.
 
-An item object is reused when its fields are unchanged, so a React row can bail out on `Object.is`.
+Public item ids are the command id for registered commands, and `${sourceId}/${id}` for source results, so two sources can both emit `"1"`. Frame ids and source generations stay inside the store.
 
-## Session we keep
+### Session
 
-This is the part UI SDK Command does not have, and it stays. It lives on `Session`, not in components.
+This stays, as methods on the store.
 
-A command has a primary `run` and optional contextual `actions`. An action is still one of:
+A command has `run` and optional `actions`. An action is `run`, `submenu`, or `view`. A run returns `stay`, `close`, `pop`, `push`, or `replace`. A page is `list`, `detail`, `form`, or `custom`. `main` and `actions` are separate stacks. Popping restores that stack's query and active id.
 
-- `run`, which may return `stay`, `close`, `pop`, `push`, or `replace`
-- `submenu`, which opens the action stack
-- `view`, which pushes a page
+`search({ query, signal, cursor })` returns a batch or an async iterable of batches. A batch is `replace` or `patch`, plus `done`. A newer query aborts the previous attempt. A late completion is a no-op. `debounceMs`, `minQueryLength`, and `limit` stay on the source.
 
-A page is still `list`, `detail`, `form`, or `custom`.
+Extensions are not a type. A group of commands uses `registerAll`.
 
-- `list` shows registered commands, inline items, or source results.
-- `detail` and `custom` carry the app's data. The app chooses the component from `page().kind`.
-- `form` holds field values on the session. `setField` and `submit` are store methods. Validation errors come back on `draft()`. The app's Base UI fields render them.
+### Ranking
 
-`main` and `actions` stay independent stacks. Opening actions does not destroy the list under them. Popping restores that stack's query and active id.
-
-Source search keeps the current contract, with less type surface: `search({ query, signal, cursor })` returns a batch or an async iterable of batches. Each batch is `replace` or `patch`, plus `done`. The sources object assigns a generation. Completing an old generation is a no-op. `debounceMs`, `minQueryLength`, and `limit` stay on the source because they are registration data, not UI.
-
-Extensions disappear as a type. A caller that has a group of commands calls `registerAll`.
-
-## Ranking
-
-Ranking stays. It is product behavior, and the GitHub example depends on it. It becomes two classes behind one interface.
+`MemoryRankingStore` is the default. `IndexedDBRankingStore` remains optional, with fingerprinted query keys, retention, and cross-tab invalidation. The frecency numbers move as they are. A ranking load that finishes while the user is moving through a result set does not reorder that set. The next query change applies the new order.
 
 ```ts
 interface RankingStore {
@@ -229,94 +130,121 @@ interface RankingStore {
 }
 ```
 
-`MemoryRankingStore` is the default, constructed inside `CommandStore` when the caller passes nothing. `IndexedDBRankingStore` is the optional browser class. Fingerprinted query keys, retention, and cross-tab invalidation stay, because they are the reason the IndexedDB class is 700 lines. They are not part of the public command type.
+`explainRanking` stays on `Ranker` for tests. Version constants and query-key constructors stay unexported.
 
-`Ranker` calls the same scoring functions the current `ranking.ts` uses: NFKC query normalization, tiered match, frecency decay, `recordSuccessfulUse`. A successful `run` commits feedback. A ranking load that finishes while the user is moving through a result set does not reorder that set. The next query change applies the new order. That invariant already exists and it stays.
+### Performance
 
-`explainRanking` is not public. It can remain a method on `Ranker` for tests.
+- A query change recomputes the cached list for the active page. It does not clone the registry.
+- Arrow keys write `activeId` and notify. `list()` returns the cached array.
+- `registerAll` ranks once and notifies once.
+- A source patch replaces that source's items only.
+- The cache key is the page id, the normalized query, the registry revision, and the ranking revision.
+- Listeners run synchronously when the transaction ends.
+- The library does not virtualize. `list()` is the full ranked page.
 
-What gets smaller is the public type surface around ranking: version constants, query-key constructors, and diagnostic string codes are internal.
+### Hooks
 
-## Performance
+`useCommandStore(store)` returns that store and destroys nothing it does not own.
 
-The cost that matters is a keystroke and a registration burst.
+`useCommandStore(options)` constructs `new CommandStore(options)` once. Cleanup waits one tick so React Strict Mode keeps the instance.
 
-- A query change writes the string, bumps the query generation, and recomputes the cached list for the active page. It does not clone the registry.
-- Arrow keys write `activeId` and notify. `list()` returns the cached array. A selector for items does not update. A selector for `activeId` does.
-- `registerAll` of the initial command set builds the maps, ranks once, notifies once.
-- Source patches touch that source's items only. Other commands keep their object identity.
-- Matching runs over the current page's candidates, not over every page that has ever been opened.
-- The ranked-list cache key is the page id, the normalized query, the registry revision, and the ranking revision.
-- `subscribe` listeners run synchronously at the end of the transaction, matching `useSyncExternalStore`. No microtask hop on the keystroke path.
-- `handleKey` does not allocate the list. It reads `activeId` and the cached list.
-- Do not virtualize inside the library. `list()` is the full ranked page. A page that can grow past a few thousand rows gets `listSlice(start, end)` later, on the same cache. The app's virtualizer owns the window. We do not need path-store's byte tables for command-palette sizes.
+`useCommandSelector(store, select, isEqual?)` uses `useSyncExternalStore`. An equal value keeps the previous reference. There is no provider.
 
-The current `immutable()` walk and the 876-line closure in `create-runtime.ts` are the two things this design removes. Do not port either.
+### Tests
 
-## React hooks
-
-`useCommandStore(store)` returns that store and subscribes the component to its lifetime only so cleanup runs. It does not select state.
-
-`useCommandStore(options)` constructs `new CommandStore(options)` once, the way `useFileTree` does, and destroys it after a one-tick delay on unmount so React Strict Mode keeps the instance.
-
-`useCommandSelector(store, select, isEqual?)` is `useSyncExternalStore`. The cache returns the previous value when `Object.is` or `isEqual` says it is unchanged. Selectors close over nothing that changes every render. Callers who need a custom selector pass a stable function.
-
-There is no context provider and no component tree. Two palettes that should share registration share one `CommandStore`. Two palettes that should not, construct two stores.
-
-## Demo
-
-`apps/web` is the proof, not a second library.
-
-- The palette dialog, confirmation, and form fields stay on Base UI components that already live in `components/ui`.
-- The palette reads `list()`, `query()`, `activeId()`, `page()`, `actions()`, and `confirmation()` through selectors.
-- The input's `onKeyDown` calls `handleKey`.
-- The GitHub flow constructs one `CommandStore` with `IndexedDBRankingStore`, the current commands, and `pullRequestSource`.
-- Delete the adapter-level `Command` import from the demo once those selectors cover the screens.
-
-## Tests
-
-The library has no runtime tests today. The new classes do not land without them. Use the repo's existing runner (Bun) and test the store directly, with no DOM.
-
-Required cases:
+Bun tests against the store, with no DOM.
 
 - `register` and `registerAll` notify once per transaction, replace by id, and dispose.
-- Query matching order: exact alias, title, keywords. Empty query keeps registration order before ranking is warm, then learned order once a profile has loaded.
+- Match order: exact alias, then title, then keywords.
 - Arrow movement changes `activeId` and keeps the same `list()` reference.
-- A source generation that finishes late does not replace a newer query.
+- A late source generation does not replace a newer query.
 - `run` applies `stay`, `close`, `pop`, `push`, and `replace`. A second `run` while one is pending does not start another.
-- Opening and closing the action stack restores the main list's query and active id.
-- A ranking commit does not reorder the current result set. The following query change does.
-- `MemoryRankingStore` decay and successful-use math match the current fixed-point functions. Port those assertions rather than rewriting the formula.
-- `useCommandSelector` returns the previous reference when the selected value is unchanged. This one test uses React.
+- The action stack restores the main list's query and active id.
+- A ranking commit does not reorder the current result set. The next query change does.
+- Decay and successful-use math match the current fixed-point functions.
+- `useCommandSelector` returns the previous reference when the selection is unchanged.
 
-IndexedDB tests use `fake-indexeddb`, which is already a dev dependency.
+IndexedDB uses `fake-indexeddb`.
 
-## Order of work
+### Runtime order
 
-Each step leaves the branch buildable. The demo may stay on the old import until step 4.
+Each step leaves the branch buildable. The demo stays on the old import until step 4.
 
-1. **Store skeleton.** Add `CommandStore`, `Registry`, and `Session` beside the old runtime. Cover register, query, active id, and `batch`. Do not export them from the package entry yet.
-2. **Ranking.** Move the frecency functions and `MemoryRankingStore` behind the new interface. Wire `Ranker` to `list()`. Port the numeric tests.
-3. **Sources and runner.** Attempts, abort, outcomes, confirmation, form draft. The GitHub source type should typecheck against `registerSource` without a wrapper layer.
-4. **Hooks and demo.** Add `useCommandStore` and `useCommandSelector`. Point `apps/web` at the store. Keep Base UI as the view.
-5. **Persistence.** Move `IndexedDBRankingStore` to `@cmdkey/core/persist` and re-export it from `@cmdkey/react/persist`. Keep fingerprint retention and cross-tab invalidation.
-6. **Delete the old surface.** Remove `packages/dom`, `packages/solid`, the old runtime closure, the React primitives, and the docs that describe them (`architecture.md`, `api-v0.2.md`, `getting-started.md`, `concepts.md`, `styling.md`). Replace those docs with one getting-started page for the store and the hooks. Update Tegami.
+1. `CommandStore`, `Registry`, and `Session`, with tests for register, query, active id, and `batch`. Not exported yet.
+2. Frecency and `MemoryRankingStore` behind `Ranker`. Port the numeric tests.
+3. Source attempts, outcomes, confirmation, and the form draft.
+4. The two hooks. Point `apps/web` at the store. The existing palette components become temporary callers of `list()`, `page()`, and `footer()` while `@cmdkey/ui` does not exist yet.
+5. Move `IndexedDBRankingStore` to `@cmdkey/core/persist`.
+6. Delete `packages/dom`, `packages/solid`, the old runtime, and the React primitive kit. Update Tegami.
 
-Step 6 is the break. Do not do it before the demo runs on the new store.
+## Code rules
+
+Taken from `FileModel`, `LineMap`, `DiffModel`, and `RowSource` in Pierre's diffs package. The renderer, the editor, and the worker pool are not patterns for this library.
+
+- A class owns one lifetime. `LineMap` maps lines to ids. `FileModel` owns the lines and, while editing, one `LineMap`. `CommandStore` owns its collaborators the same way. It does not become a closure full of `let`.
+- Private fields use `#`. The constructor of a class with more than one way to be built is private. Callers use the public constructor of `CommandStore` only. Collaborators are constructed by the store.
+- A command, a list item, and a ranking record are plain objects. `RowSource` stores rows in maps. It does not make a class per row.
+- A method that changes state returns the small result of that change, the way `FileModel.applyChange` returns the changed lines and the removed ids. `run()` returns the execution result. It does not return a copy of the store.
+- A cache lives on the class and is dropped only when that input changes. `LineMap` rebuilds `lineOf` after an insert or delete, and keeps it when every line stays. `list()` does the same for the ranked array. `RowSource` returns the same row object for an unchanged line. Unchanged items keep their object identity.
+- Reads are methods. `lineText`, `lineId`, and `list()` answer from current fields. There is no frozen snapshot of the whole store on each keystroke.
+- Validate at the boundary. A bad line index in `LineMap.idAt` throws `LineMap.idAt: line N is out of range`. A bad command throws from `register`, with the class and method in the message. Later methods trust the maps.
+- Comments say why a field or a branch exists. `LineMap`'s comment says ids are what rows are keyed by. Skip comments that restate the next line.
+- React does not reach into `#` fields. Hooks call public methods. Diffs' React layer holds the `File` instance and lets the class own the document.
+
+## UI, after the runtime
+
+`@cmdkey/ui` is an unstyled shell. It is not part of the first implementation.
+
+```text
+@cmdkey/ui    peers: react, @base-ui/react, @cmdkey/core
+```
+
+Base UI owns the chrome the store should not reimplement: Dialog, Alert Dialog, and form fields. The store owns the list. The shell does not use Base UI Combobox or Autocomplete, because those keep their own query and highlighted row.
+
+| Piece | Owner |
+| --- | --- |
+| Modal, focus trap, scroll lock, outside press | Base UI Dialog |
+| Confirmation | Base UI Alert Dialog |
+| Text, checkbox, select on a form page | Base UI Field |
+| Search, sections, empty, loading, error, load-more, active row, action stack | Store, rendered by the shell |
+| Escape while a page can pop, a query can clear, or a confirmation is open | Shell cancels the dialog dismiss and calls the store |
+| Outside press and the close button | Dialog closes the store |
+
+The shell includes every mode. The app styles with `classNames` and replaces markup only through a slot.
+
+```tsx
+import { CommandPalette } from "@cmdkey/ui";
+
+<CommandPalette
+  store={commands}
+  renderItem={(item) => (
+    <CommandPalette.Item
+      item={item}
+      className="flex min-h-10 items-center gap-2.5 rounded-md px-2.5 data-active:bg-input/70 data-disabled:opacity-50"
+    >
+      <span className="truncate">{item.title}</span>
+    </CommandPalette.Item>
+  )}
+  classNames={{
+    popup: "max-w-170 overflow-hidden rounded-xl border bg-canvas",
+    search: "w-full bg-transparent px-4 pt-4 pb-3 text-sm outline-none",
+    list: "max-h-[min(45dvh,24rem)] overflow-y-auto",
+    empty: "px-5 py-10 text-center text-sm",
+    footer: "flex justify-end gap-1 border-t px-2 py-2",
+  }}
+/>
+```
+
+`renderItem` is the row. `classNames` covers the other regions. `renderPage` and `renderFooter` are optional. `footer.actions` is already the primary action, the shortcuts, and the form submit. Active, disabled, and page kind are data attributes. The package ships no Tailwind and no colors.
+
+Someone who needs a different layout copies the shell and keeps calling the store.
+
+The UI work starts after runtime step 6. It replaces the temporary wiring in `apps/web` and leaves the GitHub example on `CommandPalette`.
 
 ## Out of scope
 
-- A rendered command palette component. The app, or a later package, can build one on the store.
-- Solid, Vue, vanilla DOM adapters, and a public DOM controller.
-- Virtualization, focus traps, roving tabindex, popovers, and screen-reader live regions.
-- Rebuilding path-store style indexes. Command sets are maps.
+- A styled theme.
+- Solid, Vue, or a vanilla DOM adapter.
+- Virtualization, roving tabindex, and screen-reader live regions inside the store.
 - A compatibility re-export of `Command.Root`.
-- Changing the frecency formula. Move it, test it, leave the numbers alone.
-
-## Done when
-
-- A React app installs `@cmdkey/react` and never imports a dialog, a role, or a styling attribute from us.
-- Registering a few thousand commands and typing a query does one list rebuild per query change, and arrow keys do not rebuild it.
-- The GitHub example still searches, pages, ranks, and remembers that ranking across a reload.
-- `packages/dom` and `packages/solid` are gone.
-- The core public entry has no React import and no DOM import.
+- Changing the frecency formula.

@@ -44,7 +44,6 @@ Use `<Command.Root flow={flow}>` for application-owned lifetime. Solid exposes t
 concepts as React with Solid-native selectors and lifecycle bindings.
 
 Optional learned-ranking persistence is available from `@cmdkey/solid/persistence`; importing the
-entrypoint is safe during server rendering. See [persistence](../../docs/persistence.md).
+entrypoint is safe during server rendering.
 
-See [getting started](../../docs/getting-started.md), [concepts](../../docs/concepts.md), and
-[styling](../../docs/styling.md).
+This package is removed by the repository [plan](../../docs/plan-react-runtime.md).

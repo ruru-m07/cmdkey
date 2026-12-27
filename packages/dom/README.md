@@ -41,5 +41,5 @@ The controller does not render markup or subscribe to the flow. Render a snapsho
 corresponding elements, then call `controller.sync(snapshot)` after those elements commit. Explicit
 surface addresses keep stale frames from receiving events.
 
-The package ships no CSS. The application owns all markup and styling. See
-[getting started](../../docs/getting-started.md) and [styling](../../docs/styling.md).
+The package ships no CSS. This package is removed by the repository
+[plan](../../docs/plan-react-runtime.md).

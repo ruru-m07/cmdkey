@@ -46,5 +46,5 @@ Definitions use explicit discriminated contracts:
 - views are `list`, `detail`, `form`, or `custom` variants;
 - form fields encode their value shape in their field type.
 
-See the repository [concepts](../../docs/concepts.md), [v0.2 API contract](../../docs/api-v0.2.md),
-and [persistence guide](../../docs/persistence.md).
+The replacement for this package is described in the repository
+[plan](../../docs/plan-react-runtime.md).

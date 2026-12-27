@@ -1,18 +1,15 @@
 # Contributing to CmdKey
 
-CmdKey is a Bun workspace with four publishable packages and one Next.js development surface.
+CmdKey is a Bun workspace. The published direction is the store described in
+[docs/plan-react-runtime.md](docs/plan-react-runtime.md). The packages still in the tree are the
+previous implementation and go away as that plan lands.
+
+Until then, the dependency direction of the code in the tree is:
 
 ```text
 @cmdkey/core  <-  @cmdkey/dom  <-  @cmdkey/react
                               \-  @cmdkey/solid
 ```
-
-Keep that dependency direction strict:
-
-- core owns definitions, state, navigation, sources, execution, forms, and ranking;
-- DOM owns browser events, focus, modal behavior, ARIA, and optional CSS;
-- framework adapters own lifecycle, subscriptions, idiomatic composition, and rendering helpers;
-- the web app demonstrates the public adapter API rather than reaching into internals.
 
 ## Local development
 
@@ -37,14 +34,12 @@ configuration package.
 
 - Public entrypoints export deliberate consumer contracts, not implementation barrels.
 - Internal modules import their concrete dependencies rather than package entrypoints.
-- Definitions are normalized and validated where they enter the runtime.
-- Runtime modules own one lifecycle each; orchestration modules coordinate rather than reimplement.
-- DOM prop bindings and delegated native listeners stay separate.
-- Framework primitives present engine state but do not duplicate engine policy.
+- Definitions are validated where they enter the store.
+- Each class owns one lifetime. The store coordinates. It does not reimplement a collaborator.
 - Keep command-palette keyboard interactions immediate. Do not animate opening or navigation.
 
-The current public direction is documented in [docs/api-v0.2.md](docs/api-v0.2.md). Update that
-contract before introducing a competing public concept or naming scheme.
+[docs/plan-react-runtime.md](docs/plan-react-runtime.md) is the contract. Update it before adding a
+public concept it does not name.
 
 ## Changelogs and releases
 

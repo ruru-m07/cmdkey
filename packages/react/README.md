@@ -104,7 +104,7 @@ The adapter also provides state-aware `Group`, `Empty`, `Loading`, `Error`, `Loa
 duplicating core policy.
 
 Optional learned-ranking persistence is available from `@cmdkey/react/persistence`; importing the
-entrypoint is safe during server rendering. See [persistence](../../docs/persistence.md).
+entrypoint is safe during server rendering.
 
-See [getting started](../../docs/getting-started.md), [concepts](../../docs/concepts.md), and
-[styling](../../docs/styling.md).
+The replacement for this package is described in the repository
+[plan](../../docs/plan-react-runtime.md).
