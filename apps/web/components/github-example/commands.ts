@@ -87,7 +87,6 @@ function exampleCommand({
     section,
     keywords: [section.toLowerCase(), kind],
     aliases: [title],
-    personalize: false,
     destructive,
     run,
     actions,
