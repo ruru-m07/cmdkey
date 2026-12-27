@@ -3,7 +3,13 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useCommandSelector } from "@cmdkey/react";
 import type { CommandStore } from "@cmdkey/react/store";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 
 import { ActionPanel } from "./actions.js";
 import type { CommandPaletteClassNames } from "./class-names.js";
@@ -144,6 +150,7 @@ export function CommandPalette({
               finalFocus={() => opener.current}
               style={{ display: "flex", flexDirection: "column", position: "relative" }}
               onKeyDown={(event) => {
+                if (focusSearchForTyping(event)) return;
                 if (event.key === "Escape") return;
                 if (
                   event.key === "Enter" &&
@@ -188,4 +195,29 @@ export function CommandPalette({
       </Dialog.Root>
     </PaletteProvider>
   );
+}
+
+/**
+ * Typing while focus rests on a button or the popup itself moves focus to the
+ * nearest search field, and the keystroke lands there. Returns true when it did.
+ */
+function focusSearchForTyping(event: ReactKeyboardEvent<HTMLElement>): boolean {
+  const target = event.target;
+  if (!(target instanceof HTMLElement) || !event.currentTarget.contains(target)) return false;
+  if (event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return false;
+  if (event.key.length !== 1) return false;
+  if (event.key === " " && target instanceof HTMLButtonElement) return false;
+  if (
+    target.closest(
+      "input, textarea, select, [contenteditable], [role=alertdialog], [data-slot=select-popup]",
+    )
+  ) {
+    return false;
+  }
+  const search =
+    event.currentTarget.querySelector<HTMLElement>('[data-slot="action-search"]') ??
+    event.currentTarget.querySelector<HTMLElement>('[data-slot="search"]');
+  if (search == null) return false;
+  search.focus();
+  return true;
 }

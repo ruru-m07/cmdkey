@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@base-ui/react/scroll-area";
 import { useCommandSelector } from "@cmdkey/react";
 import type { CommandItem } from "@cmdkey/react/store";
 import { useEffect, useId, useRef } from "react";
@@ -112,37 +113,57 @@ export function ListPage() {
       {renderAnnotation?.(page.query)}
 
       {itemCount > 0 ? (
-        <div
-          className={classNames.list}
-          data-slot="list"
-          ref={scrollRef}
-          style={{ overflowY: "auto", overscrollBehavior: "contain" }}
-        >
-          <div
-            aria-label={page.title}
-            id={listId}
-            role="listbox"
-            style={actionsOpen ? { pointerEvents: "none" } : undefined}
+        <ScrollArea.Root className={classNames.scrollArea} data-slot="scroll-area">
+          <ScrollArea.Viewport
+            className={classNames.list}
+            data-slot="list"
+            ref={scrollRef}
+            style={{ overscrollBehavior: "contain", maxHeight: "inherit" }}
+            tabIndex={-1}
           >
-            {sections.map((section) => (
-              // biome-ignore lint/a11y/useSemanticElements: a listbox groups its options with role=group, not a fieldset.
+            <ScrollArea.Content style={{ minWidth: 0 }}>
               <div
-                aria-label={section.label.length > 0 ? section.label : page.title}
-                className={classNames.group}
-                data-slot="group"
-                key={section.items[0]?.id ?? section.label}
-                role="group"
+                aria-label={page.title}
+                id={listId}
+                role="listbox"
+                style={actionsOpen ? { pointerEvents: "none" } : undefined}
               >
-                <div aria-hidden="true" className={classNames.groupLabel} data-slot="group-label">
-                  {section.label.length > 0 ? section.label : page.title}
-                </div>
-                {section.items.map((item) => (
-                  <Row active={!actionsOpen && item.id === activeId} item={item} key={item.id} />
+                {sections.map((section) => (
+                  // biome-ignore lint/a11y/useSemanticElements: a listbox groups its options with role=group, not a fieldset.
+                  <div
+                    aria-label={section.label.length > 0 ? section.label : page.title}
+                    className={classNames.group}
+                    data-slot="group"
+                    key={section.items[0]?.id ?? section.label}
+                    role="group"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className={classNames.groupLabel}
+                      data-slot="group-label"
+                    >
+                      {section.label.length > 0 ? section.label : page.title}
+                    </div>
+                    {section.items.map((item) => (
+                      <Row
+                        active={!actionsOpen && item.id === activeId}
+                        item={item}
+                        key={item.id}
+                      />
+                    ))}
+                  </div>
                 ))}
               </div>
-            ))}
-          </div>
-        </div>
+            </ScrollArea.Content>
+          </ScrollArea.Viewport>
+          <ScrollArea.Scrollbar
+            className={classNames.scrollbar}
+            data-slot="scrollbar"
+            orientation="vertical"
+          >
+            <ScrollArea.Thumb className={classNames.scrollThumb} data-slot="scroll-thumb" />
+          </ScrollArea.Scrollbar>
+        </ScrollArea.Root>
       ) : null}
 
       {listState === "empty" ? (

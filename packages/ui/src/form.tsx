@@ -80,7 +80,7 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
           {portal ? (
             <Select.Portal container={portal}>
               <Select.Positioner alignItemWithTrigger={false} sideOffset={4}>
-                <Select.Popup className={classNames.selectPopup}>
+                <Select.Popup className={classNames.selectPopup} data-slot="select-popup">
                   {options.map((option) => (
                     <Select.Item
                       className={classNames.selectItem}

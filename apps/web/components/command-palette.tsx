@@ -30,7 +30,12 @@ const classNames: CommandPaletteClassNames = {
   back: "ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-sm hover:bg-accent",
   search:
     "min-w-0 flex-1 border-0 bg-transparent px-(--panel-x-inner-gutter) pt-4 pb-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70",
-  list: "max-h-[min(45dvh,24rem)] px-(--panel-x-min-gutter) pb-1.5",
+  scrollArea:
+    "max-h-[min(45dvh,24rem)] **:data-[slot='scrollbar']:data-[orientation=vertical]:w-0.5 **:data-[slot='scrollbar']:hover:data-[orientation=vertical]:w-1.5 **:data-[slot='scrollbar']:hover:data-[orientation=vertical]:transition-all",
+  list: "max-h-[min(45dvh,24rem)] overscroll-contain px-(--panel-x-min-gutter) pb-1.5",
+  scrollbar:
+    "m-1 flex opacity-0 transition-opacity delay-300 data-hovering:opacity-100 data-scrolling:opacity-100 data-hovering:delay-0 data-scrolling:delay-0 data-hovering:duration-100 data-scrolling:duration-100 data-[orientation=vertical]:w-1.5",
+  scrollThumb: "relative flex-1 translate-x-0.5 rounded-full bg-foreground/20",
   groupLabel: "flex h-8 items-center px-(--panel-x-inner-gutter) text-xs text-muted-foreground",
   item: cn(
     "group flex min-h-10 touch-manipulation select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-foreground",

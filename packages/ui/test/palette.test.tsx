@@ -407,3 +407,29 @@ describe("pointer", () => {
     expect(ran).toEqual(["two"]);
   });
 });
+
+describe("type to search", () => {
+  test("typing on a non-input element moves focus to the search field", () => {
+    const store = make();
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    const footer = document.querySelector("[data-slot=footer-action]") as HTMLElement;
+    footer.focus();
+    expect(document.activeElement).toBe(footer);
+    fireEvent.keyDown(footer, { key: "a" });
+    expect(document.activeElement).toBe(search());
+  });
+
+  test("shortcuts and the space key on a button do not steal focus", () => {
+    const store = make();
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    const footer = document.querySelector("[data-slot=footer-action]") as HTMLElement;
+    footer.focus();
+    fireEvent.keyDown(footer, { key: "a", metaKey: true });
+    fireEvent.keyDown(footer, { key: " " });
+    expect(document.activeElement).toBe(footer);
+  });
+});
