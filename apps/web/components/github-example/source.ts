@@ -1,12 +1,10 @@
-import type { CmdKeyResultSource } from "@cmdkey/react";
+import type { CommandSource, CommandStore, SourceBatch, SourceRequest } from "@cmdkey/react/store";
 import { GitPullRequest } from "lucide-react";
-import { github } from "./definitions";
-import { registerActionIcon, registerCommandIcon } from "./icons";
-import type { GithubContext, GithubItemData } from "./types";
+
+import { registerCommandIcon } from "./icons";
 import { createPullRequestDetailView } from "./views";
 
-const pullRequestIcon = registerCommandIcon("pull-request", GitPullRequest);
-const openPullRequestIcon = registerActionIcon("open-pull-request", GitPullRequest);
+registerCommandIcon("pull-request", GitPullRequest);
 
 const pullRequests = [
   "Preserve Search When Navigating Back",
@@ -38,41 +36,43 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-export const pullRequestSource = github.source({
-  id: "pull-requests",
-  debounceMs: 120,
-  search: async ({ rawQuery, cursor, signal }) => {
-    await wait(300, signal);
-    const matches = pullRequests
-      .map((title, index) => ({ title, number: 101 + index }))
-      .filter(({ title }) => title.toLowerCase().includes(rawQuery.toLowerCase()));
-    const start = Number(cursor ?? "0");
-    return {
-      operation: cursor ? "patch" : "replace",
-      done: true,
-      nextCursor: start + 3 < matches.length ? String(start + 3) : undefined,
-      items: matches.slice(start, start + 3).map(({ title, number }, providerRank) => ({
-        id: String(number),
-        title,
-        subtitle: `cmdkey/cmdkey · #${number}`,
-        section: "Pull Requests",
-        providerRank,
-        data: {
-          kind: "pull-request" as const,
-          icon: pullRequestIcon,
-          accessory: "Pull Request",
-          number,
-        },
-        action: {
-          type: "view" as const,
-          id: "open",
-          title: "Open Pull Request",
-          icon: openPullRequestIcon,
-          priority: "primary" as const,
-          target: "main" as const,
-          view: createPullRequestDetailView(title, number),
-        },
-      })),
-    };
-  },
-} satisfies CmdKeyResultSource<GithubContext, GithubItemData>);
+/**
+ * The root page selects every registered source. This demo only wants pull
+ * requests on the pull-request page, so other pages get an empty batch.
+ */
+export function createPullRequestSource(store: CommandStore): CommandSource {
+  return {
+    id: "pull-requests",
+    debounceMs: 120,
+    search(request) {
+      if (store.mainPage().renderKey !== "pull-requests") {
+        return { operation: "replace", items: [], done: true };
+      }
+      return searchPullRequests(request);
+    },
+  };
+}
+
+async function searchPullRequests(request: SourceRequest): Promise<SourceBatch> {
+  await wait(300, request.signal);
+  const matches = pullRequests
+    .map((title, index) => ({ title, number: 101 + index }))
+    .filter(({ title }) => title.toLowerCase().includes(request.query.toLowerCase()));
+  const start = Number(request.cursor ?? "0");
+  return {
+    operation: request.cursor ? "patch" : "replace",
+    done: true,
+    nextCursor: start + 3 < matches.length ? String(start + 3) : undefined,
+    items: matches.slice(start, start + 3).map(({ title, number }) => ({
+      id: String(number),
+      title,
+      subtitle: `cmdkey/cmdkey · #${number}`,
+      section: "Pull Requests",
+      run: () => ({
+        type: "push",
+        target: "main",
+        page: createPullRequestDetailView(title, number),
+      }),
+    })),
+  };
+}

@@ -56,6 +56,7 @@ export type { ElementBinding } from "./bindings.js";
 export { useElementBinding } from "./bindings.js";
 export type { AdvancedRootProps, ManagedRootProps, RootProps } from "./context.js";
 export { Root } from "./context.js";
+export { useCommandSelector, useCommandStore } from "./hooks.js";
 export type { ElementProps } from "./merge-props.js";
 export { composeRefs, mergeProps } from "./merge-props.js";
 export * from "./primitives/index.js";

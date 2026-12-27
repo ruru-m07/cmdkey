@@ -19,11 +19,17 @@
       "types": "./dist/persistence.d.ts",
       "import": "./dist/persistence.js",
       "default": "./dist/persistence.js"
+    },
+    "./store": {
+      "types": "./dist/store.d.ts",
+      "import": "./dist/store.js",
+      "default": "./dist/store.js"
     }
   },
   "scripts": {
     "build": "bun ../../scripts/clean-package-dist.ts && tsc --project tsconfig.json",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit && tsc --noEmit --project tsconfig.test.json",
+    "test": "bun test"
   },
   "publishConfig": {
     "access": "public",

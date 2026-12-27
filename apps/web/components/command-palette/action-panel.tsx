@@ -1,86 +1,129 @@
 "use client";
 
-import {
-  type CmdKeyActionSnapshot,
-  type CmdKeyKeybinding,
-  type CmdKeyResolvedItem,
-  Command,
-} from "@cmdkey/react";
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useCommandSelector } from "@cmdkey/react";
+import type { CommandItem, CommandStore } from "@cmdkey/react/store";
+import { type ReactNode, useEffect, useRef } from "react";
+
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
-export function getShortcutLabel(shortcut: CmdKeyKeybinding): string {
-  return [
-    shortcut.mod ? "Mod" : null,
-    shortcut.ctrl ? "⌃" : null,
-    shortcut.meta ? "⌘" : null,
-    shortcut.alt ? "⌥" : null,
-    shortcut.shift ? "⇧" : null,
-    shortcut.key === "Enter" ? "↵" : shortcut.key === " " ? "Space" : shortcut.key.toUpperCase(),
-  ]
-    .filter(Boolean)
+export function formatShortcut(shortcut: string | undefined): string {
+  if (shortcut == null || shortcut.length === 0) return "↵";
+  return shortcut
+    .split("+")
+    .filter((part) => part.length > 0)
+    .map((part) => {
+      const name = part.toLowerCase();
+      if (name === "mod" || name === "meta") return "⌘";
+      if (name === "ctrl") return "⌃";
+      if (name === "alt" || name === "opt") return "⌥";
+      if (name === "shift") return "⇧";
+      if (name === "enter") return "↵";
+      if (name === "space") return "Space";
+      return part.length === 1 ? part.toUpperCase() : part;
+    })
     .join(" ");
 }
 
 function ActionItem({
+  store,
   item,
+  active,
   renderIcon,
 }: {
-  readonly item: CmdKeyResolvedItem;
-  readonly renderIcon?: (action: CmdKeyActionSnapshot) => ReactNode;
+  readonly store: CommandStore;
+  readonly item: CommandItem;
+  readonly active: boolean;
+  readonly renderIcon?: (item: CommandItem) => ReactNode;
 }) {
-  const action =
-    item.actions.find((candidate) => candidate.priority === "primary") ?? item.actions[0];
-  const icon = action ? renderIcon?.(action) : null;
-
   return (
-    <Button
-      variant="ghost"
+    <button
       className={cn(
-        "w-full justify-between border-none pr-1.5 shadow-none data-[state=active]:bg-accent",
-        action?.destructive
-          ? "text-destructive-foreground hover:bg-destructive/10 data-[state=active]:bg-destructive/10 data-pressed:bg-destructive/20 *:data-[slot=button-loading-indicator]:text-foreground"
-          : undefined,
+        "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm",
+        active ? "bg-accent" : "hover:bg-accent/60",
+        item.disabled ? "cursor-not-allowed opacity-50" : undefined,
       )}
-      render={<Command.Item item={item} />}
+      data-active={active ? "" : undefined}
+      data-item-id={item.id}
+      disabled={item.disabled}
+      type="button"
+      onClick={() => {
+        store.setActive(item.id);
+        void store.run(item.id);
+      }}
+      onMouseMove={() => {
+        if (item.disabled || active) return;
+        store.setActive(item.id);
+      }}
     >
       <span className="flex items-center gap-2">
-        {icon}
+        {renderIcon?.(item)}
         {item.title}
       </span>
-      <span>{action?.shortcut ? <Kbd>{getShortcutLabel(action.shortcut)}</Kbd> : null}</span>
-    </Button>
+      {item.shortcut ? <Kbd>{formatShortcut(item.shortcut)}</Kbd> : null}
+    </button>
   );
 }
 
 export function ActionPanel({
+  store,
   renderActionIcon,
 }: {
-  readonly renderActionIcon?: (action: CmdKeyActionSnapshot) => ReactNode;
+  readonly store: CommandStore;
+  readonly renderActionIcon?: (item: CommandItem) => ReactNode;
 }) {
+  const open = useCommandSelector(store, (state) => state.actionsOpen());
+  const actions = useCommandSelector(store, (state) => state.actions());
+  const query = useCommandSelector(store, (state) => state.query());
+  const activeId = useCommandSelector(store, (state) => state.activeId());
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open || activeId == null) return;
+    const node = listRef.current?.querySelector(`[data-item-id="${CSS.escape(activeId)}"]`);
+    if (node instanceof HTMLElement) node.scrollIntoView({ block: "nearest" });
+  }, [activeId, open]);
+
+  if (!open) return null;
+
   return (
-    <Command.ActionPanel
+    <section
       className={cn(
-        "absolute inset-x-2 bottom-14 z-20 sm:right-3 sm:left-auto sm:w-88 pt-1",
-        "bg-[color-mix(in_oklab,var(--color-black)_3%,var(--color-white))] border rounded-xl",
+        "absolute inset-x-2 bottom-14 z-20 pt-1 sm:right-3 sm:left-auto sm:w-88",
+        "rounded-xl border bg-[color-mix(in_oklab,var(--color-black)_3%,var(--color-white))]",
       )}
       aria-label="Contextual actions"
     >
-      <Input
-        render={<Command.Input />}
+      <input
+        className="w-full border-0 bg-transparent px-3 pt-4 pb-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-0"
+        aria-label="Search actions"
+        autoComplete="off"
+        // biome-ignore lint/a11y/noAutofocus: the palette search is the dialog's entry point.
+        autoFocus
+        data-cmdkey-search="true"
         placeholder="Search actions…"
-        unstyled
-        className="text-sm min-w-0 flex-1 border-0 bg-transparent px-1 pt-4 pb-3 text-foreground placeholder:text-muted-foreground/70"
+        spellCheck={false}
+        value={query}
+        onChange={(event) => store.setQuery(event.target.value)}
       />
-      <Command.List className="max-h-64 overflow-y-auto overscroll-contain bg-popover rounded-xl border p-1">
-        {(item) => <ActionItem key={item.candidateId} item={item} renderIcon={renderActionIcon} />}
-      </Command.List>
-      <Command.Empty className="px-4 py-8 text-center text-xs text-muted-foreground">
-        No actions found
-      </Command.Empty>
-    </Command.ActionPanel>
+      <div
+        className="max-h-64 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1"
+        ref={listRef}
+        role="listbox"
+      >
+        {actions.map((item) => (
+          <ActionItem
+            key={item.id}
+            store={store}
+            item={item}
+            active={item.id === activeId}
+            renderIcon={renderActionIcon}
+          />
+        ))}
+      </div>
+      {actions.length === 0 ? (
+        <div className="px-4 py-8 text-center text-xs text-muted-foreground">No actions found</div>
+      ) : null}
+    </section>
   );
 }

@@ -1,108 +1,72 @@
 "use client";
 
-import {
-  type CmdKeyFrameSnapshot,
-  type CmdKeyResolvedItem,
-  Command,
-  useCmdKey,
-  useCmdKeySelector,
-} from "@cmdkey/react";
-import type { ReactNode } from "react";
+import { useCommandSelector } from "@cmdkey/react";
+import type { CommandItem, CommandStore } from "@cmdkey/react/store";
+import { type ReactNode, useEffect, useRef } from "react";
+
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { ResultItem } from "./result-item";
 import { quietButton } from "./styles";
 
-interface ItemSection<TData> {
-  readonly key: string;
-  readonly label: string;
-  readonly items: readonly CmdKeyResolvedItem<TData>[];
+export interface ListViewProps {
+  readonly store: CommandStore;
+  readonly renderAnnotation?: (query: string) => ReactNode;
+  readonly renderItemIcon?: (item: CommandItem) => ReactNode;
+  readonly renderItemAccessory?: (item: CommandItem) => ReactNode;
 }
 
-interface MutableItemSection<TData> extends Omit<ItemSection<TData>, "items"> {
-  readonly items: CmdKeyResolvedItem<TData>[];
-}
-
-export interface ListViewContext<TData> {
-  readonly frame: CmdKeyFrameSnapshot<TData>;
-  readonly activeItem: CmdKeyResolvedItem<TData> | null;
-}
-
-export interface ListViewProps<TData> {
-  readonly renderAnnotation?: (context: ListViewContext<TData>) => ReactNode;
-  readonly renderItemIcon?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
-  readonly renderItemAccessory?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
-}
-
-function groupItems<TData>(frame: CmdKeyFrameSnapshot<TData>): readonly ItemSection<TData>[] {
-  const groups: MutableItemSection<TData>[] = [];
-  for (const item of frame.items) {
-    const key = item.section ?? "";
-    const current = groups.at(-1);
-    if (current?.key === key) {
-      current.items.push(item);
-      continue;
-    }
-    groups.push({ key, label: key || frame.view.title, items: [item] });
-  }
-  return groups;
-}
-
-function SourceErrors<TData>({ frame }: { readonly frame: CmdKeyFrameSnapshot<TData> }) {
-  const flow = useCmdKey();
-  const errors = frame.sources.flatMap((source) => (source.error ? [source.error] : []));
-  if (errors.length === 0) return null;
-
-  return (
-    <div
-      className="mx-3 mb-3 flex flex-wrap items-center gap-3 rounded-md border border-border-strong border-l-2 border-l-foreground bg-panel-raised p-3 text-xs text-foreground"
-      role="alert"
-    >
-      <span className="min-w-0 flex-1 break-words">{errors.join(" ")}</span>
-      <button
-        className={quietButton}
-        type="button"
-        onClick={() => flow.refresh({ surface: "main", frameId: frame.id })}
-      >
-        Retry
-      </button>
-    </div>
-  );
-}
-
-export function ListView<TData>({
+export function ListView({
+  store,
   renderAnnotation,
   renderItemIcon,
   renderItemAccessory,
-}: ListViewProps<TData>) {
-  const frame = useCmdKeySelector<CmdKeyFrameSnapshot<TData>, unknown, TData>(
-    (snapshot) => snapshot.mainFrame,
-  );
-  const depth = useCmdKeySelector((snapshot) => snapshot.mainFrames.length);
-  const sections = groupItems(frame);
-  const activeItem = frame.items.find((item) => item.candidateId === frame.activeId) ?? null;
-  const annotation = renderAnnotation?.({ frame, activeItem });
+}: ListViewProps) {
+  const page = useCommandSelector(store, (state) => state.mainPage());
+  const sections = useCommandSelector(store, (state) => state.sections());
+  const listState = useCommandSelector(store, (state) => state.listState());
+  const activeId = useCommandSelector(store, (state) => state.activeId());
+  const actionsOpen = useCommandSelector(store, (state) => state.actionsOpen());
+  const listRef = useRef<HTMLDivElement>(null);
+  const itemCount = sections.reduce((count, section) => count + section.items.length, 0);
+  const annotation = renderAnnotation?.(page.query);
+
+  useEffect(() => {
+    if (activeId == null || actionsOpen) return;
+    const node = listRef.current?.querySelector(`[data-item-id="${CSS.escape(activeId)}"]`);
+    if (node instanceof HTMLElement) node.scrollIntoView({ block: "nearest" });
+  }, [activeId, actionsOpen]);
 
   return (
     <>
       <div className="relative flex items-center px-(--panel-x-min-gutter)">
-        {depth > 1 ? (
-          <Command.Back
+        {page.canGoBack ? (
+          <button
             className={`${quietButton} ml-2 shrink-0 border-transparent bg-transparent px-2`}
+            type="button"
+            onClick={() => store.pop()}
           >
             <span aria-hidden="true">←</span>
             <span className="sr-only">Back</span>
-          </Command.Back>
+          </button>
         ) : null}
-        <Command.Input
-          className="text-sm min-w-0 flex-1 border-0 bg-transparent px-(--panel-x-inner-gutter) pt-4 pb-3 text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-0 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
-          aria-label={`Search ${frame.view.title}`}
+        <input
+          className="text-sm min-w-0 flex-1 border-0 bg-transparent px-(--panel-x-inner-gutter) pt-4 pb-3 text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-0"
+          aria-label={`Search ${page.title}`}
+          data-cmdkey-search="true"
           name="cmdkey-search"
           autoComplete="off"
+          // biome-ignore lint/a11y/noAutofocus: the palette search is the dialog's entry point.
+          autoFocus
           spellCheck={false}
+          readOnly={actionsOpen}
           placeholder={
-            depth > 1 ? `Search ${frame.view.title.toLowerCase()}…` : "Type a command or search…"
+            page.canGoBack ? `Search ${page.title.toLowerCase()}…` : "Type a command or search…"
           }
+          value={page.query}
+          onChange={(event) => {
+            if (!actionsOpen) store.setQuery(event.target.value);
+          }}
         />
       </div>
 
@@ -116,47 +80,61 @@ export function ListView<TData>({
         viewportProps={{
           className:
             "max-h-[min(45dvh,24rem)] scroll-py-15 overscroll-contain px-(--panel-x-min-gutter) pb-1.5",
-          render: <Command.List />,
-          // The search input owns the keyboard. A tab stop here would take arrow keys away from it.
           tabIndex: -1,
         }}
       >
-        {sections.map((section) => (
-          <Command.Group
-            key={section.items[0]?.candidateId ?? section.key}
-            label={section.key}
-            forceMount
-          >
-            <div className="flex h-8 items-center justify-between gap-4 px-(--panel-x-inner-gutter) text-xs text-muted-foreground">
-              <span>{section.label}</span>
+        <div
+          aria-label={page.title}
+          className={actionsOpen ? "pointer-events-none" : undefined}
+          ref={listRef}
+          role="listbox"
+        >
+          {sections.map((section) => (
+            <div key={section.items[0]?.id ?? section.label}>
+              <div className="flex h-8 items-center justify-between gap-4 px-(--panel-x-inner-gutter) text-xs text-muted-foreground">
+                <span>{section.label.length > 0 ? section.label : page.title}</span>
+              </div>
+              {section.items.map((item) => (
+                <ResultItem
+                  key={item.id}
+                  store={store}
+                  item={item}
+                  active={!actionsOpen && item.id === activeId}
+                  first={item.id === sections[0]?.items[0]?.id}
+                  renderIcon={renderItemIcon}
+                  renderAccessory={renderItemAccessory}
+                />
+              ))}
             </div>
-            {section.items.map((item) => (
-              <ResultItem
-                key={item.candidateId}
-                item={item}
-                first={item.candidateId === frame.items[0]?.candidateId}
-                renderIcon={renderItemIcon}
-                renderAccessory={renderItemAccessory}
-              />
-            ))}
-          </Command.Group>
-        ))}
+          ))}
+        </div>
       </ScrollArea>
 
-      <Command.Empty className="px-5 py-10 text-center text-sm text-muted-foreground">
-        <strong className="block font-medium text-foreground">No Matches</strong>
-        <span className="mt-1 block">Try a broader search.</span>
-      </Command.Empty>
+      {listState === "empty" ? (
+        <div className="px-5 py-10 text-center text-sm text-muted-foreground">
+          <strong className="block font-medium text-foreground">No Matches</strong>
+          <span className="mt-1 block">Try a broader search.</span>
+        </div>
+      ) : null}
 
-      <Command.Loading className="px-5 py-8 text-center text-sm text-muted-foreground">
-        Loading results…
-      </Command.Loading>
+      {listState === "loading" && itemCount === 0 ? (
+        <div className="px-5 py-8 text-center text-sm text-muted-foreground">Loading results…</div>
+      ) : null}
 
-      <SourceErrors frame={frame} />
+      {listState === "error" ? (
+        <div
+          className="mx-3 mb-3 rounded-md border border-border-strong border-l-2 border-l-foreground bg-panel-raised p-3 text-xs text-foreground"
+          role="alert"
+        >
+          Results could not be loaded.
+        </div>
+      ) : null}
 
-      {frame.sources.length > 0 ? (
+      {page.canGoBack ? (
         <div className="flex items-center justify-end border-t border-border px-3 py-2">
-          <Command.LoadMore className={quietButton}>Load More</Command.LoadMore>
+          <button className={quietButton} type="button" onClick={() => store.loadMore()}>
+            Load More
+          </button>
         </div>
       ) : null}
     </>

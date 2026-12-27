@@ -1,220 +1,210 @@
 "use client";
 
-import {
-  type CmdKeyActionSnapshot,
-  type CmdKeyFrameSnapshot,
-  type CmdKeyResolvedItem,
-  Command,
-  useCmdKey,
-  useCmdKeySelector,
-} from "@cmdkey/react";
+import { useCommandSelector } from "@cmdkey/react";
+import type { CommandItem, CommandStore, FooterAction } from "@cmdkey/react/store";
 import { CircleAlertIcon } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useEffect } from "react";
+
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogPopup } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
-import { ActionPanel, getShortcutLabel } from "./action-panel";
+import { ActionPanel, formatShortcut } from "./action-panel";
 import { Confirmation } from "./confirmation";
 import { DetailView } from "./detail-view";
 import { FormView } from "./form-view";
-import { ListView, type ListViewContext } from "./list-view";
+import { ListView } from "./list-view";
 
-export interface PaletteFooterContext<TData> extends ListViewContext<TData> {
-  readonly primaryAction: CmdKeyActionSnapshot | undefined;
-  readonly rankingReady: boolean;
+export interface CommandPaletteProps {
+  readonly store: CommandStore;
+  readonly renderListAnnotation?: (query: string) => ReactNode;
+  readonly renderItemIcon?: (item: CommandItem) => ReactNode;
+  readonly renderItemAccessory?: (item: CommandItem) => ReactNode;
+  readonly renderActionIcon?: (item: CommandItem) => ReactNode;
 }
 
-export interface CommandPaletteProps<TData = unknown> {
-  readonly renderListAnnotation?: (context: ListViewContext<TData>) => ReactNode;
-  readonly renderItemIcon?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
-  readonly renderItemAccessory?: (item: CmdKeyResolvedItem<TData>) => ReactNode;
-  readonly renderActionIcon?: (action: CmdKeyActionSnapshot) => ReactNode;
-  readonly renderFooter?: (context: PaletteFooterContext<TData>) => ReactNode;
+function isSearchInput(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && target.dataset.cmdkeySearch === "true";
 }
 
-function UnsupportedView({ frame }: { readonly frame: CmdKeyFrameSnapshot }) {
-  return (
-    <div className="p-6 text-sm text-muted-foreground" role="status">
-      No renderer is registered for the “{frame.view.title}” view.
-    </div>
-  );
-}
-
-function ActiveView<TData>({
-  renderListAnnotation,
-  renderItemIcon,
-  renderItemAccessory,
-}: CommandPaletteProps<TData>) {
-  return (
-    <Command.View className="min-w-0">
-      {(frame) => {
-        switch (frame.view.type) {
-          case "list":
-            return (
-              <ListView
-                renderAnnotation={renderListAnnotation}
-                renderItemIcon={renderItemIcon}
-                renderItemAccessory={renderItemAccessory}
-              />
-            );
-          case "form":
-            return <FormView />;
-          case "detail":
-            return <DetailView />;
-          default:
-            return <UnsupportedView frame={frame} />;
-        }
-      }}
-    </Command.View>
-  );
-}
-
-function FooterAction({
-  title,
-  shortcut,
+function FooterButton({
+  action,
   disabled,
   onClick,
 }: {
-  readonly title: string;
-  readonly shortcut: string;
+  readonly action: FooterAction;
   readonly disabled?: boolean;
   readonly onClick: () => void;
 }) {
   return (
-    <Button variant="ghost" size="sm" disabled={disabled} onClick={onClick}>
-      <span className="max-w-40 truncate text-sm text-muted-foreground">{title}</span>
-      <Kbd>{shortcut}</Kbd>
+    <Button variant="ghost" size="sm" disabled={disabled} type="button" onClick={onClick}>
+      <span className="max-w-40 truncate text-sm text-muted-foreground">{action.title}</span>
+      <Kbd>
+        {formatShortcut(
+          action.shortcut ??
+            (action.role === "primary" || action.role === "submit" ? "enter" : undefined),
+        )}
+      </Kbd>
     </Button>
   );
 }
 
-function DefaultFooter({ frame: mainFrame }: { readonly frame: CmdKeyFrameSnapshot }) {
-  const flow = useCmdKey();
-  const actionFrame = useCmdKeySelector((snapshot) => snapshot.actionFrame);
-  const frame = actionFrame ?? mainFrame;
-  const submit = !actionFrame && mainFrame.view.type === "form" ? mainFrame.view.submit : undefined;
-  const activeItem = frame.items.find((item) => item.candidateId === frame.activeId) ?? null;
-  const actions = activeItem?.actions.length ? activeItem.actions : frame.actions;
-  const primary = actions.find((action) => action.priority === "primary") ?? actions[0];
-  const shortcutActions = actionFrame
-    ? []
-    : actions.filter((action) => action.shortcut && action.id !== primary?.id);
-  const hasMoreActions =
-    !actionFrame && actions.some((action) => action.id !== primary?.id && !action.shortcut);
-
-  function run(actionId: string): void {
-    void flow.invoke({
-      address: { surface: frame.surface, frameId: frame.id },
-      candidateId: activeItem?.candidateId,
-      actionId,
-    });
-  }
+function DefaultFooter({ store }: { readonly store: CommandStore }) {
+  const footer = useCommandSelector(store, (state) => state.footer());
+  const draft = useCommandSelector(store, (state) => state.draft());
+  const page = useCommandSelector(store, (state) => state.mainPage());
+  if (page.kind === "detail") return null;
 
   return (
-    <footer className="flex items-center justify-end gap-3 border-t px-(--panel-x-min-gutter) py-2 text-[0.625rem] text-muted-foreground sm:justify-between">
-      <div></div>
-      <div className="flex min-w-0 items-center gap-1">
-        {submit ? (
-          <FooterAction
-            title={frame.form.submitting ? "Submitting…" : submit.title}
-            shortcut="⌘↵"
-            disabled={frame.form.submitting}
-            onClick={() =>
-              void flow.submitForm({
-                surface: frame.surface,
-                frameId: frame.id,
-              })
+    <footer className="flex items-center justify-end gap-1 border-t px-(--panel-x-min-gutter) py-2 text-muted-foreground">
+      {footer.actions.map((action, index) => (
+        <Fragment key={`${action.role}:${action.id}`}>
+          {index > 0 ? <span className="h-4 w-px bg-border" /> : null}
+          <FooterButton
+            action={
+              action.role === "submit" && draft.submitting
+                ? { ...action, title: "Submitting…" }
+                : action
             }
+            disabled={action.role === "submit" && draft.submitting}
+            onClick={() => {
+              if (action.role === "submit") void store.submit();
+              else void store.run(action.id);
+            }}
           />
-        ) : primary ? (
-          <FooterAction
-            title={primary.title}
-            shortcut={getShortcutLabel(primary.shortcut ?? { key: "Enter" })}
-            disabled={primary.disabled}
-            onClick={() => run(primary.id)}
-          />
-        ) : null}
-        {shortcutActions.map((action) => (
-          <Fragment key={action.id}>
-            <Command.Separator className="h-4 w-px bg-border" />
-            <FooterAction
-              title={action.title}
-              shortcut={getShortcutLabel(action.shortcut ?? { key: "Enter" })}
-              disabled={action.disabled}
-              onClick={() => run(action.id)}
-            />
-          </Fragment>
-        ))}
-        {hasMoreActions ? (
-          <>
-            <Command.Separator className="h-4 w-px bg-border" />
-            <Button render={<Command.ActionPanelTrigger />} variant="ghost" size="sm">
-              <span className="text-sm text-muted-foreground">Actions</span>
-              <Kbd>⌘&nbsp;K</Kbd>
-            </Button>
-          </>
-        ) : null}
-      </div>
+        </Fragment>
+      ))}
+      {footer.more ? (
+        <>
+          {footer.actions.length > 0 ? <span className="h-4 w-px bg-border" /> : null}
+          <Button variant="ghost" size="sm" type="button" onClick={() => store.openActions()}>
+            <span className="text-sm text-muted-foreground">Actions</span>
+          </Button>
+        </>
+      ) : null}
     </footer>
   );
 }
 
-export function CommandPalette<TData = unknown>({
+function ActiveView({
+  store,
+  renderListAnnotation,
+  renderItemIcon,
+  renderItemAccessory,
+}: CommandPaletteProps) {
+  const page = useCommandSelector(store, (state) => state.mainPage());
+  if (page.kind === "form") return <FormView store={store} />;
+  if (page.kind === "detail") return <DetailView store={store} />;
+  if (page.kind === "custom") {
+    return (
+      <div className="p-6 text-sm text-muted-foreground" role="status">
+        {page.title}
+      </div>
+    );
+  }
+  return (
+    <ListView
+      store={store}
+      renderAnnotation={renderListAnnotation}
+      renderItemIcon={renderItemIcon}
+      renderItemAccessory={renderItemAccessory}
+    />
+  );
+}
+
+export function CommandPalette({
+  store,
   renderListAnnotation,
   renderItemIcon,
   renderItemAccessory,
   renderActionIcon,
-  renderFooter,
-}: CommandPaletteProps<TData>) {
-  const frame = useCmdKeySelector<CmdKeyFrameSnapshot<TData>, unknown, TData>(
-    (snapshot) => snapshot.mainFrame,
-  );
-  const rankingReady = useCmdKeySelector((snapshot) => snapshot.rankingReady);
-  const executionError = useCmdKeySelector((snapshot) => {
-    const execution = snapshot.executions.at(-1);
-    return execution?.status === "error"
-      ? (execution.error ?? "The action could not be completed.")
-      : null;
-  });
-  const primaryAction = frame.actions.find((action) => action.priority === "primary");
-  const activeItem = frame.items.find((item) => item.candidateId === frame.activeId) ?? null;
-  const footer = renderFooter?.({
-    frame,
-    activeItem,
-    primaryAction,
-    rankingReady,
-  });
+}: CommandPaletteProps) {
+  const open = useCommandSelector(store, (state) => state.openState()) === "open";
+  const notice = useCommandSelector(store, (state) => state.notice());
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey) return;
+      if (!event.metaKey && !event.ctrlKey) return;
+      event.preventDefault();
+      if (store.openState() === "open") store.close();
+      else store.open();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [store]);
 
   return (
-    <Command.Dialog
-      className={cn(
-        "fixed inset-x-0 top-3 my-0 mx-auto shadow-sm max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-0.75rem)] max-w-170 animate-none overflow-visible rounded-xl border border-border bg-canvas p-0 text-left text-foreground transition-none backdrop:animate-none backdrop:bg-foreground/5 backdrop:transition-none sm:top-[10dvh] sm:max-h-[80dvh] sm:w-[calc(100vw-1.75rem)] **:[[hidden]]:hidden",
-        "[--panel-x-min-gutter:--spacing(1.5)]",
-        "[--panel-x-inner-gutter:--spacing(3)]",
-      )}
-      aria-label="Command palette"
+    <Dialog
+      open={open}
+      onOpenChange={(next, details) => {
+        if (!next && details.reason === "escape-key") {
+          const event = details.event;
+          const handled = store.handleKey({
+            key: "Escape",
+            metaKey: "metaKey" in event ? event.metaKey : false,
+            ctrlKey: "ctrlKey" in event ? event.ctrlKey : false,
+            altKey: "altKey" in event ? event.altKey : false,
+            shiftKey: "shiftKey" in event ? event.shiftKey : false,
+          });
+          if (handled) {
+            details.cancel();
+            return;
+          }
+        }
+        if (next) store.open();
+        else store.close();
+      }}
     >
-      <ActiveView
-        renderListAnnotation={renderListAnnotation}
-        renderItemIcon={renderItemIcon}
-        renderItemAccessory={renderItemAccessory}
-      />
-
-      {executionError ? (
-        <div className="p-(--panel-x-min-gutter)">
-          <Alert variant="error">
-            <CircleAlertIcon aria-label="Error" role="img" />
-            <AlertTitle>{executionError}</AlertTitle>
-          </Alert>
-        </div>
-      ) : null}
-
-      {footer ?? <DefaultFooter frame={frame} />}
-
-      <ActionPanel renderActionIcon={renderActionIcon} />
-      <Confirmation />
-      <Command.Status className="sr-only" />
-    </Command.Dialog>
+      <DialogPopup
+        aria-label="Command palette"
+        className={cn(
+          "w-[calc(100vw-0.75rem)] max-w-170 overflow-hidden rounded-xl border-border bg-canvas p-0 text-left text-foreground sm:w-[calc(100vw-1.75rem)]",
+          "[--panel-x-min-gutter:--spacing(1.5)]",
+          "[--panel-x-inner-gutter:--spacing(3)]",
+        )}
+        showCloseButton={false}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") return;
+          if (event.key === "Enter" && event.target instanceof HTMLTextAreaElement) return;
+          if (event.key === "Enter" && event.target instanceof HTMLButtonElement) return;
+          if (
+            (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Backspace") &&
+            !isSearchInput(event.target)
+          ) {
+            return;
+          }
+          const handled = store.handleKey({
+            key: event.key,
+            metaKey: event.metaKey,
+            ctrlKey: event.ctrlKey,
+            altKey: event.altKey,
+            shiftKey: event.shiftKey,
+          });
+          if (!handled) return;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
+        <ActiveView
+          store={store}
+          renderListAnnotation={renderListAnnotation}
+          renderItemIcon={renderItemIcon}
+          renderItemAccessory={renderItemAccessory}
+        />
+        {notice ? (
+          <div className="px-(--panel-x-min-gutter) pb-2">
+            <Alert variant="error">
+              <CircleAlertIcon aria-label="Error" role="img" />
+              <AlertTitle>{notice.message}</AlertTitle>
+            </Alert>
+          </div>
+        ) : null}
+        <DefaultFooter store={store} />
+        <ActionPanel store={store} renderActionIcon={renderActionIcon} />
+        <Confirmation store={store} />
+      </DialogPopup>
+    </Dialog>
   );
 }

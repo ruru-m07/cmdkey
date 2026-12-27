@@ -1,14 +1,15 @@
 "use client";
 
-import { type CmdKey, createCmdKey, defineView } from "@cmdkey/react";
+import { useCommandStore } from "@cmdkey/react";
 import { createIndexedDBRankingStore } from "@cmdkey/react/persistence";
+import { CommandStore } from "@cmdkey/react/store";
 import { useEffect, useRef, useState } from "react";
+
 import { githubCommands } from "./commands";
-import { pullRequestSource } from "./source";
-import type { GithubContext, GithubItemData } from "./types";
+import { createPullRequestSource } from "./source";
 
 interface GithubRuntime {
-  readonly flow: CmdKey<GithubContext, GithubItemData>;
+  readonly store: CommandStore;
   destroy(): void;
 }
 
@@ -17,34 +18,26 @@ function createGithubRuntime(): GithubRuntime {
     databaseName: "cmdkey-github-example-v1",
     queryRetention: "fingerprint",
   });
-  const flow = createCmdKey<GithubContext, GithubItemData>({
+  const store = new CommandStore({
     id: "github-example",
-    root: defineView({
-      id: "commands",
-      type: "list",
-      title: "Commands",
-      sourceIds: [],
-    }),
+    title: "Commands",
     commands: githubCommands,
-    sources: [pullRequestSource],
-    ranking: {
-      store: ranking,
-      scope: { subjectKey: "local-user", surfaceId: "command-palette" },
-      queryPolicy: (scope) => ranking.getQueryPolicy(scope),
-    },
+    ranking,
   });
+  store.registerSource(createPullRequestSource(store));
 
   return {
-    flow,
+    store,
     destroy() {
-      flow.destroy();
+      store.destroy();
       ranking.destroy();
     },
   };
 }
 
-export function useGithubFlow(): CmdKey<GithubContext, GithubItemData> {
+export function useGithubStore(): CommandStore {
   const [runtime] = useState(createGithubRuntime);
+  const store = useCommandStore(runtime.store);
   const leases = useRef(0);
 
   useEffect(() => {
@@ -57,5 +50,5 @@ export function useGithubFlow(): CmdKey<GithubContext, GithubItemData> {
     };
   }, [runtime]);
 
-  return runtime.flow;
+  return store;
 }

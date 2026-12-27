@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 
 const icons = new Map<string, LucideIcon>();
+const accessories = new Map<string, string>();
 const actionIcons = new Map<string, LucideIcon>();
 
 export function registerCommandIcon(id: string, icon: LucideIcon): string {
@@ -10,6 +11,14 @@ export function registerCommandIcon(id: string, icon: LucideIcon): string {
 
 export function commandIcon(id: string | undefined): LucideIcon | undefined {
   return id ? icons.get(id) : undefined;
+}
+
+export function registerCommandAccessory(id: string, accessory: string): void {
+  accessories.set(id, accessory);
+}
+
+export function commandAccessory(id: string | undefined): string | undefined {
+  return id ? accessories.get(id) : undefined;
 }
 
 export function registerActionIcon(id: string, icon: LucideIcon): string {

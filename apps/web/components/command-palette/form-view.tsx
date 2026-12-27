@@ -1,13 +1,9 @@
 "use client";
 
-import {
-  type CmdKeyFieldBinding,
-  type CmdKeyViewSnapshot,
-  Command,
-  useCmdKeyField,
-  useCmdKeySelector,
-} from "@cmdkey/react";
+import { useCommandSelector } from "@cmdkey/react";
+import type { CommandStore, FieldValue, FormField } from "@cmdkey/react/store";
 import { type ReactElement, useState } from "react";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,170 +15,180 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-
-type FormField = CmdKeyViewSnapshot["fields"][number];
-
-function nativeControlProps(
-  props: CmdKeyFieldBinding["inputProps"],
-): Omit<CmdKeyFieldBinding["inputProps"], "aria-label"> {
-  const { "aria-label": _label, ...control } = props;
-  return control;
-}
-
-function SelectOptions({ control }: { readonly control: CmdKeyFieldBinding }) {
-  return control.options.map((option) => (
-    <SelectItem key={option.value} value={option.value}>
-      {option.label}
-    </SelectItem>
-  ));
-}
-
-function SelectField({
-  control,
-  portal,
-}: {
-  readonly control: CmdKeyFieldBinding;
-  readonly portal: HTMLDivElement | null;
-}) {
-  return (
-    <Select
-      id={control.inputProps.id}
-      inputRef={control.inputProps.ref}
-      items={control.options}
-      modal={false}
-      name={control.inputProps.name}
-      onValueChange={(value) => control.setValue(value ?? "")}
-      required={control.inputProps.required}
-      value={typeof control.value === "string" ? control.value : ""}
-    >
-      <SelectTrigger
-        aria-describedby={control.inputProps["aria-describedby"]}
-        aria-invalid={control.inputProps["aria-invalid"]}
-        data-cmdkey-part={control.inputProps["data-cmdkey-part"]}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      {portal ? (
-        <SelectPopup portalProps={{ container: portal }}>
-          <SelectOptions control={control} />
-        </SelectPopup>
-      ) : null}
-    </Select>
-  );
-}
-
-function MultiSelectField({
-  control,
-  portal,
-}: {
-  readonly control: CmdKeyFieldBinding;
-  readonly portal: HTMLDivElement | null;
-}) {
-  return (
-    <Select
-      id={control.inputProps.id}
-      inputRef={control.inputProps.ref}
-      items={control.options}
-      modal={false}
-      multiple
-      name={control.inputProps.name}
-      onValueChange={(value) => control.setValue(value)}
-      required={control.inputProps.required}
-      value={Array.isArray(control.value) ? control.value : []}
-    >
-      <SelectTrigger
-        aria-describedby={control.inputProps["aria-describedby"]}
-        aria-invalid={control.inputProps["aria-invalid"]}
-        data-cmdkey-part={control.inputProps["data-cmdkey-part"]}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      {portal ? (
-        <SelectPopup portalProps={{ container: portal }}>
-          <SelectOptions control={control} />
-        </SelectPopup>
-      ) : null}
-    </Select>
-  );
-}
+import { quietButton } from "./styles";
 
 function FieldControl({
+  store,
   field,
+  value,
+  error,
+  disabled,
   portal,
 }: {
+  readonly store: CommandStore;
   readonly field: FormField;
+  readonly value: FieldValue | undefined;
+  readonly error: string | undefined;
+  readonly disabled: boolean;
   readonly portal: HTMLDivElement | null;
 }) {
-  const control = useCmdKeyField(field.id);
+  const inputId = `cmdkey-field-${field.id}`;
+  const errorId = error ? `${inputId}-error` : undefined;
 
   if (field.type === "checkbox") {
     return (
       <div className="space-y-1.5">
         <div className="flex min-h-10 touch-manipulation items-center gap-2.5 [@media(pointer:coarse)]:min-h-11">
           <Checkbox
-            aria-describedby={control.inputProps["aria-describedby"]}
-            aria-invalid={control.inputProps["aria-invalid"]}
-            checked={control.value === true}
-            data-cmdkey-part={control.inputProps["data-cmdkey-part"]}
-            id={control.inputProps.id}
-            name={control.inputProps.name}
-            onCheckedChange={(checked) => control.setValue(checked)}
-            ref={control.inputProps.ref}
-            required={control.inputProps.required}
+            aria-describedby={errorId}
+            aria-invalid={error ? true : undefined}
+            checked={value === true}
+            disabled={disabled}
+            id={inputId}
+            name={field.id}
+            onCheckedChange={(checked) => store.setField(field.id, checked === true)}
           />
-          <Label htmlFor={control.labelProps.htmlFor}>{field.label}</Label>
+          <Label htmlFor={inputId}>{field.label}</Label>
         </div>
-        <p className="font-medium text-xs leading-5 text-foreground" {...control.errorProps} />
+        {error ? (
+          <p className="font-medium text-xs leading-5 text-foreground" id={errorId}>
+            {error}
+          </p>
+        ) : null}
       </div>
     );
   }
 
   let input: ReactElement;
-  switch (field.type) {
-    case "textarea":
-      input = <Textarea {...nativeControlProps(control.inputProps)} />;
-      break;
-    case "select":
-      input = <SelectField control={control} portal={portal} />;
-      break;
-    case "multi-select":
-      input = <MultiSelectField control={control} portal={portal} />;
-      break;
-    default:
-      input = <Input {...nativeControlProps(control.inputProps)} />;
+  if (field.type === "textarea") {
+    input = (
+      <Textarea
+        aria-describedby={errorId}
+        aria-invalid={error ? true : undefined}
+        disabled={disabled}
+        id={inputId}
+        name={field.id}
+        value={typeof value === "string" ? value : ""}
+        onChange={(event) => store.setField(field.id, event.target.value)}
+      />
+    );
+  } else if (field.type === "select" || field.type === "multi-select") {
+    const multiple = field.type === "multi-select";
+    const options = field.options ?? [];
+    input = (
+      <Select
+        disabled={disabled}
+        id={inputId}
+        items={options}
+        modal={false}
+        multiple={multiple}
+        name={field.id}
+        required={field.required}
+        value={
+          multiple
+            ? Array.isArray(value)
+              ? [...value]
+              : []
+            : typeof value === "string"
+              ? value
+              : ""
+        }
+        onValueChange={(next) => {
+          if (multiple) store.setField(field.id, next ?? []);
+          else store.setField(field.id, next ?? "");
+        }}
+      >
+        <SelectTrigger aria-describedby={errorId} aria-invalid={error ? true : undefined}>
+          <SelectValue />
+        </SelectTrigger>
+        {portal ? (
+          <SelectPopup portalProps={{ container: portal }}>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        ) : null}
+      </Select>
+    );
+  } else {
+    input = (
+      <Input
+        aria-describedby={errorId}
+        aria-invalid={error ? true : undefined}
+        disabled={disabled}
+        id={inputId}
+        name={field.id}
+        required={field.required}
+        type={field.type === "password" || field.type === "email" ? field.type : "text"}
+        value={value == null ? "" : String(value)}
+        onChange={(event) => store.setField(field.id, event.target.value)}
+      />
+    );
   }
 
   return (
     <div className="space-y-1.5">
-      <Label {...control.labelProps} />
+      <Label htmlFor={inputId}>{field.label}</Label>
       {input}
-      <p className="font-medium text-xs leading-5 text-foreground" {...control.errorProps} />
+      {error ? (
+        <p className="font-medium text-xs leading-5 text-foreground" id={errorId}>
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-export function FormView() {
-  const frame = useCmdKeySelector((snapshot) => snapshot.mainFrame);
+export function FormView({ store }: { readonly store: CommandStore }) {
+  const page = useCommandSelector(store, (state) => state.mainPage());
+  const draft = useCommandSelector(store, (state) => state.draft());
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
 
   return (
     <>
-      <Command.Form className="max-h-[min(65dvh,38rem)] space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
+      <div className="flex items-center px-4 pt-4 sm:px-5">
+        {page.canGoBack ? (
+          <button
+            className={`${quietButton} border-transparent bg-transparent px-2`}
+            type="button"
+            onClick={() => store.pop()}
+          >
+            <span aria-hidden="true">←</span>
+            <span className="sr-only">Back</span>
+          </button>
+        ) : null}
+      </div>
+      <form
+        className="max-h-[min(65dvh,38rem)] space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void store.submit();
+        }}
+      >
         <header className="space-y-1.5">
           <h2 className="text-pretty text-xl font-semibold tracking-tight text-foreground">
-            {frame.view.title}
+            {page.title}
           </h2>
-          {frame.view.description ? (
+          {page.description ? (
             <p className="text-pretty text-xs leading-5 text-muted-foreground">
-              {frame.view.description}
+              {page.description}
             </p>
           ) : null}
         </header>
-
-        {frame.view.fields.map((field) => (
-          <FieldControl key={field.id} field={field} portal={portal} />
+        {draft.fields.map((field) => (
+          <FieldControl
+            key={field.id}
+            store={store}
+            field={field}
+            value={draft.values[field.id]}
+            error={draft.errors[field.id]}
+            disabled={draft.submitting}
+            portal={portal}
+          />
         ))}
-      </Command.Form>
+      </form>
       <div ref={setPortal} />
     </>
   );
