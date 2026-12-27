@@ -2,7 +2,7 @@
 
 import { formatShortcut, useCommandActions, useCommandItem } from "@cmdkey/react";
 import type { CommandItem } from "@cmdkey/react/store";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { memo, type ReactNode, type RefObject, useRef } from "react";
 
 import { usePalette } from "./context.js";
 import { type PartProps, useSlot } from "./part.js";
@@ -13,7 +13,14 @@ export interface ActionItemProps extends Omit<PartProps<"div", { active: boolean
 }
 
 /** One row of the actions panel. */
-export function ActionItem({ item, className, render, ref, children, ...rest }: ActionItemProps) {
+export const ActionItem = memo(function ActionItem({
+  item,
+  className,
+  render,
+  ref,
+  children,
+  ...rest
+}: ActionItemProps) {
   const { store, classNames, renderActionItem, id } = usePalette();
   const row = useCommandItem(store, item, { id, actions: true });
   const state = { active: row.active };
@@ -36,10 +43,11 @@ export function ActionItem({ item, className, render, ref, children, ...rest }: 
     fallback: classNames.actionItem,
     render,
     ref: ref as never,
+    state,
     props: { ...row.getItemProps(), children: content },
     rest,
   });
-}
+});
 
 export interface ActionsProps extends Omit<PartProps<"section">, "children"> {
   /** Defaults to a search field, the rows and an empty message. */

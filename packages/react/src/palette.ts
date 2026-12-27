@@ -1,3 +1,5 @@
+"use client";
+
 import type {
   CommandItem,
   CommandPage,
@@ -12,6 +14,7 @@ import {
   type FormEvent,
   type HTMLAttributes,
   type InputHTMLAttributes,
+  type MouseEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
   useCallback,
@@ -58,18 +61,24 @@ function prefixFor(store: CommandStore, id: string | undefined): string {
   return prefix;
 }
 
+/** HTML ids cannot hold whitespace. `%` is escaped too, so two command ids never share a DOM id. */
 function safe(id: string): string {
-  return id.replace(/\s+/g, "_");
+  return id.replace(/[%\s]/g, (char) => `%${char.charCodeAt(0).toString(16)}`);
 }
 
-/** DOM ids for a palette. The same `id` gives the same ids in every hook. */
-export function commandIds(prefix: string) {
+function idsFor(prefix: string) {
   return {
+    search: `${prefix}-search`,
     list: `${prefix}-list`,
     item: (id: string) => `${prefix}-item-${safe(id)}`,
     actions: `${prefix}-actions`,
     action: (id: string) => `${prefix}-action-${safe(id)}`,
   };
+}
+
+/** The DOM ids the hooks emit for this store and `id` option, so you can point your own markup at them. */
+export function commandIds(store: CommandStore, id?: string) {
+  return idsFor(prefixFor(store, id));
 }
 
 export type OptionProps = HTMLAttributes<HTMLElement> & DataAttributes;
@@ -79,6 +88,8 @@ function optionProps(
   domId: string,
   item: CommandItem,
   active: boolean,
+  /** A main-list row ignores clicks while the actions panel floats over it. */
+  main: boolean,
 ): OptionProps {
   return {
     id: domId,
@@ -88,8 +99,10 @@ function optionProps(
     "data-active": active ? "" : undefined,
     "data-disabled": item.disabled ? "" : undefined,
     "data-item-id": item.id,
+    // Options never take focus: the search field keeps it, so keys keep working after a click.
+    onMouseDown: (event) => event.preventDefault(),
     onClick: () => {
-      if (item.disabled) return;
+      if (item.disabled || (main && store.actionsOpen())) return;
       store.setActive(item.id);
       void store.run(item.id);
     },
@@ -105,7 +118,12 @@ export function useRevealActive(
   useEffect(() => {
     const element = container?.current;
     if (!enabled || activeId == null || element == null) return;
-    const node = element.querySelector(`[data-item-id="${CSS.escape(activeId)}"]`);
+    const node =
+      typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? element.querySelector(`[data-item-id="${CSS.escape(activeId)}"]`)
+        : [...element.querySelectorAll("[data-item-id]")].find(
+            (candidate) => (candidate as HTMLElement).dataset.itemId === activeId,
+          );
     if (node instanceof HTMLElement) revealItem(node, element);
   }, [container, activeId, enabled]);
 }
@@ -115,7 +133,10 @@ export type SearchInputProps = InputHTMLAttributes<HTMLInputElement> & DataAttri
 export interface CommandSearch {
   readonly page: CommandPage;
   readonly query: string;
+  /** The active row. While the actions panel is open this is the panel's row. */
   readonly activeId: string | null;
+  /** The command the main list has active, even while the actions panel is open. */
+  readonly mainActiveId: string | null;
   readonly actionsOpen: boolean;
   /** Visible results on the main list. */
   readonly count: number;
@@ -127,9 +148,10 @@ export function useCommandSearch(
   store: CommandStore,
   options: PaletteHookOptions = {},
 ): CommandSearch {
-  const ids = commandIds(prefixFor(store, options.id));
+  const ids = idsFor(prefixFor(store, options.id));
   const page = useCommandSelector(store, (state) => state.mainPage());
   const activeId = useCommandSelector(store, (state) => state.activeId());
+  const mainActiveId = useCommandSelector(store, (state) => state.mainActiveId());
   const actionsOpen = useCommandSelector(store, (state) => state.actionsOpen());
   const count = useCommandSelector(store, (state) => state.list().length);
 
@@ -137,6 +159,7 @@ export function useCommandSearch(
     page,
     query: page.query,
     activeId,
+    mainActiveId,
     actionsOpen,
     count,
     getInputProps: () => ({
@@ -146,6 +169,7 @@ export function useCommandSearch(
       "aria-expanded": count > 0,
       autoComplete: "off",
       "data-cmdkey-search": "list",
+      id: ids.search,
       name: "cmdkey-search",
       readOnly: actionsOpen,
       role: "combobox",
@@ -164,6 +188,8 @@ export interface CommandList {
   readonly count: number;
   readonly state: ListState;
   readonly activeId: string | null;
+  /** The command the main list has active, even while the actions panel is open. */
+  readonly mainActiveId: string | null;
   /** Position of the active row in the flat list, or -1. For virtualizers. */
   readonly activeIndex: number;
   readonly actionsOpen: boolean;
@@ -174,11 +200,12 @@ export interface CommandList {
 }
 
 export function useCommandList(store: CommandStore, options: PaletteHookOptions = {}): CommandList {
-  const ids = commandIds(prefixFor(store, options.id));
+  const ids = idsFor(prefixFor(store, options.id));
   const page = useCommandSelector(store, (state) => state.mainPage());
   const sections = useCommandSelector(store, (state) => state.sections());
   const state = useCommandSelector(store, (state) => state.listState());
   const activeId = useCommandSelector(store, (state) => state.activeId());
+  const mainActiveId = useCommandSelector(store, (state) => state.mainActiveId());
   const activeIndex = useCommandSelector(store, (state) =>
     state.list().findIndex((item) => item.id === state.activeId()),
   );
@@ -193,6 +220,7 @@ export function useCommandList(store: CommandStore, options: PaletteHookOptions 
     count,
     state,
     activeId,
+    mainActiveId,
     activeIndex,
     actionsOpen,
     hasMore,
@@ -204,7 +232,7 @@ export function useCommandList(store: CommandStore, options: PaletteHookOptions 
       style: actionsOpen ? { pointerEvents: "none" } : undefined,
     }),
     getItemProps: (item) =>
-      optionProps(store, ids.item(item.id), item, !actionsOpen && item.id === activeId),
+      optionProps(store, ids.item(item.id), item, !actionsOpen && item.id === activeId, true),
   };
 }
 
@@ -225,14 +253,14 @@ export function useCommandItem(
     readonly actions?: boolean;
   } = {},
 ): CommandItemState {
-  const ids = commandIds(prefixFor(store, options.id));
+  const ids = idsFor(prefixFor(store, options.id));
   const inActions = options.actions === true;
   const active = useCommandSelector(
     store,
     (state) => state.actionsOpen() === inActions && state.activeId() === item.id,
   );
   const domId = inActions ? ids.action(item.id) : ids.item(item.id);
-  return { active, getItemProps: () => optionProps(store, domId, item, active) };
+  return { active, getItemProps: () => optionProps(store, domId, item, active, !inActions) };
 }
 
 export interface CommandActions {
@@ -251,12 +279,26 @@ export function useCommandActions(
   store: CommandStore,
   options: PaletteHookOptions = {},
 ): CommandActions {
-  const ids = commandIds(prefixFor(store, options.id));
+  const ids = idsFor(prefixFor(store, options.id));
   const open = useCommandSelector(store, (state) => state.actionsOpen());
   const items = useCommandSelector(store, (state) => state.actions());
   const query = useCommandSelector(store, (state) => state.query());
   const activeId = useCommandSelector(store, (state) => state.activeId());
   useRevealActive(options.scrollRef, activeId, open);
+
+  // The panel's field unmounts when it closes. Hand focus back to the search field,
+  // or typing and arrow keys go nowhere until the user clicks.
+  const wasOpen = useRef(false);
+  const searchId = ids.search;
+  useEffect(() => {
+    if (wasOpen.current && !open) {
+      const active = document.activeElement;
+      if (active == null || active === document.body || !active.isConnected) {
+        document.getElementById(searchId)?.focus();
+      }
+    }
+    wasOpen.current = open;
+  }, [open, searchId]);
 
   return {
     open,
@@ -270,6 +312,7 @@ export function useCommandActions(
       "aria-controls": ids.actions,
       "aria-expanded": items.length > 0,
       autoComplete: "off",
+      autoFocus: true,
       "data-cmdkey-search": "actions",
       role: "combobox",
       spellCheck: false,
@@ -277,13 +320,15 @@ export function useCommandActions(
       onChange: (event) => store.setQuery(event.target.value),
     }),
     getListProps: () => ({ id: ids.actions, role: "listbox" }),
-    getItemProps: (item) => optionProps(store, ids.action(item.id), item, item.id === activeId),
+    getItemProps: (item) =>
+      optionProps(store, ids.action(item.id), item, item.id === activeId, false),
   };
 }
 
 export interface FooterActionProps extends DataAttributes {
   readonly type: "button";
   readonly disabled: boolean;
+  readonly onMouseDown: (event: MouseEvent<HTMLElement>) => void;
   readonly onClick: () => void;
 }
 
@@ -314,6 +359,7 @@ export function useCommandFooter(store: CommandStore): CommandFooter {
       type: "button",
       "data-role": action.role,
       disabled: action.role === "submit" && submitting,
+      onMouseDown: (event) => event.preventDefault(),
       onClick: () => {
         if (action.role === "submit") void store.submit();
         else void store.run(action.id);
@@ -323,6 +369,7 @@ export function useCommandFooter(store: CommandStore): CommandFooter {
       type: "button",
       "data-role": "more",
       disabled: false,
+      onMouseDown: (event) => event.preventDefault(),
       onClick: () => store.openActions(),
     }),
   };
@@ -411,7 +458,8 @@ export function useCommandKeys(store: CommandStore, options: CommandKeysOptions 
   useEffect(() => {
     if (hotkey === false) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (!matchesHotkey(event, hotkey as string)) return;
+      // Another palette on the page may already have taken this press.
+      if (event.defaultPrevented || !matchesHotkey(event, hotkey as string)) return;
       event.preventDefault();
       if (store.openState() !== "open") {
         store.open();
@@ -429,6 +477,10 @@ export function useCommandKeys(store: CommandStore, options: CommandKeysOptions 
       event: ReactKeyboardEvent<HTMLElement>,
       { escape: peelEscape = true }: KeyHandlerOptions = {},
     ) => {
+      // An IME candidate is being chosen; Enter and arrows belong to it.
+      if (event.nativeEvent.isComposing) return;
+      // Keys inside a popup (a select's list) belong to that popup.
+      if (event.target instanceof HTMLElement && event.target.closest("[role=listbox]")) return;
       if (focusSearchForTyping(event)) return;
       if (event.key === "Escape" && !peelEscape) return;
       if (
@@ -441,7 +493,8 @@ export function useCommandKeys(store: CommandStore, options: CommandKeysOptions 
       if (event.key === "Enter" && event.target instanceof HTMLButtonElement) return;
       if (
         (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Backspace") &&
-        !isSearchInput(event.target)
+        !isSearchInput(event.target) &&
+        event.target !== event.currentTarget
       ) {
         return;
       }
@@ -473,11 +526,11 @@ function focusSearchForTyping(event: ReactKeyboardEvent<HTMLElement>): boolean {
   if (event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return false;
   if (event.key.length !== 1) return false;
   if (event.key === " " && target instanceof HTMLButtonElement) return false;
-  if (
-    target.closest("input, textarea, select, [contenteditable], [role=alertdialog], [role=listbox]")
-  ) {
+  // A read-only search field (the main one, under the actions panel) still redirects.
+  const editable = target.closest("input, textarea, select, [contenteditable]");
+  if (editable != null && !(editable instanceof HTMLInputElement && editable.readOnly))
     return false;
-  }
+  if (target.closest("[role=alertdialog]")) return false;
   const search =
     event.currentTarget.querySelector<HTMLElement>('[data-cmdkey-search="actions"]') ??
     event.currentTarget.querySelector<HTMLElement>('[data-cmdkey-search="list"]');

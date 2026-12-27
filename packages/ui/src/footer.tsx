@@ -7,12 +7,15 @@ import { usePalette } from "./context.js";
 import { type PartProps, useSlot } from "./part.js";
 
 export interface FooterProps extends Omit<PartProps<"footer">, "children"> {
-  /** Defaults to the primary action, shortcut actions, the form submit and the way into the actions panel. */
+  /**
+   * Defaults to the primary action, shortcut actions, the form submit and the way into the
+   * actions panel. A function is always called, with `footer.hidden` telling it there is nothing to show.
+   */
   readonly children?: ReactNode | ((footer: ReturnType<typeof useCommandFooter>) => ReactNode);
 }
 
 export function Footer({ className, render, ref, children, ...rest }: FooterProps) {
-  const { store, classNames, labels } = usePalette();
+  const { store, classNames, labels, hotkey } = usePalette();
   const footer = useCommandFooter(store);
 
   const body =
@@ -58,7 +61,9 @@ export function Footer({ className, render, ref, children, ...rest }: FooterProp
                   {...footer.getMoreProps()}
                 >
                   <span className={classNames.footerTitle}>{labels.actions}</span>
-                  <kbd className={classNames.kbd}>{formatShortcut("mod+k")}</kbd>
+                  {hotkey !== false ? (
+                    <kbd className={classNames.kbd}>{formatShortcut(hotkey)}</kbd>
+                  ) : null}
                 </button>
               </>
             ) : null}
@@ -75,5 +80,6 @@ export function Footer({ className, render, ref, children, ...rest }: FooterProp
     props: { children: body },
     rest,
   });
-  return footer.hidden ? null : element;
+  // A children function decides for itself what an empty footer looks like.
+  return footer.hidden && typeof children !== "function" ? null : element;
 }

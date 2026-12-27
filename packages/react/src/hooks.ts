@@ -1,5 +1,7 @@
 "use client";
 
+"use client";
+
 import { CommandStore, type CommandStoreOptions } from "@cmdkey/core";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
@@ -36,7 +38,8 @@ export function useCommandStore(options?: CommandStore | CommandStoreOptions): C
     };
   }, []);
 
-  return store.current;
+  // A store passed in is returned as given, so a changed argument is honored.
+  return options instanceof CommandStore ? options : store.current;
 }
 
 export function useCommandSelector<Selected>(

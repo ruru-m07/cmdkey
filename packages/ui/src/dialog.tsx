@@ -2,9 +2,9 @@
 
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { useCommandSelector } from "@cmdkey/react";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { usePalette } from "./context.js";
+import { PortalContext, usePalette } from "./context.js";
 
 export interface DialogProps {
   /** The popup. */
@@ -25,6 +25,8 @@ export function Dialog({ className, backdropClassName, viewportClassName, childr
   const { store, classNames, labels, handleKeyDown } = usePalette();
   const open = useCommandSelector(store, (state) => state.openState()) === "open";
   const opener = useRef<HTMLElement | null>(null);
+  // Popups (a select) open into the dialog so using them is not an outside press.
+  const [popup, setPopup] = useState<HTMLElement | null>(null);
 
   // The store opens the dialog without a Base UI trigger, so remember who had focus
   // and hand it back when the palette closes.
@@ -59,10 +61,12 @@ export function Dialog({ className, backdropClassName, viewportClassName, childr
       <BaseDialog.Portal>
         <BaseDialog.Backdrop
           className={backdropClassName ?? classNames.backdrop}
+          data-slot="backdrop"
           style={{ position: "fixed", inset: 0 }}
         />
         <BaseDialog.Viewport
           className={viewportClassName ?? classNames.viewport}
+          data-slot="viewport"
           style={{
             position: "fixed",
             inset: 0,
@@ -76,10 +80,11 @@ export function Dialog({ className, backdropClassName, viewportClassName, childr
             className={className ?? classNames.popup}
             data-slot="popup"
             finalFocus={() => opener.current}
+            ref={setPopup}
             style={{ display: "flex", flexDirection: "column", position: "relative" }}
             onKeyDown={(event) => handleKeyDown(event, { escape: false })}
           >
-            {children}
+            <PortalContext value={popup}>{children}</PortalContext>
           </BaseDialog.Popup>
         </BaseDialog.Viewport>
       </BaseDialog.Portal>

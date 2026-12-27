@@ -3,7 +3,7 @@
 import { ScrollArea } from "@base-ui/react/scroll-area";
 import { useCommandItem, useCommandList, useCommandSelector } from "@cmdkey/react";
 import type { CommandItem, CommandSection } from "@cmdkey/react/store";
-import { type ReactNode, useContext, useRef } from "react";
+import { memo, type ReactNode, useContext, useRef } from "react";
 
 import { ScrollContext, usePalette } from "./context.js";
 import { type PartProps, useSlot } from "./part.js";
@@ -68,7 +68,14 @@ export interface ItemProps extends Omit<PartProps<"div", { active: boolean }>, "
  * One row: the option element with its role, ids and state attributes. It
  * re-renders only when it gains or loses the active state.
  */
-export function Item({ item, className, render, ref, children, ...rest }: ItemProps) {
+export const Item = memo(function Item({
+  item,
+  className,
+  render,
+  ref,
+  children,
+  ...rest
+}: ItemProps) {
   const { store, classNames, renderItem, id } = usePalette();
   const row = useCommandItem(store, item, { id });
   const state = { active: row.active };
@@ -91,10 +98,11 @@ export function Item({ item, className, render, ref, children, ...rest }: ItemPr
     fallback: classNames.item,
     render,
     ref: ref as never,
+    state,
     props: { ...row.getItemProps(), children: content },
     rest,
   });
-}
+});
 
 export interface GroupProps extends Omit<PartProps<"div">, "children"> {
   readonly section: CommandSection;
@@ -103,7 +111,14 @@ export interface GroupProps extends Omit<PartProps<"div">, "children"> {
 }
 
 /** A named section of options. A section with no label shows the page title. */
-export function Group({ section, className, render, ref, children, ...rest }: GroupProps) {
+export const Group = memo(function Group({
+  section,
+  className,
+  render,
+  ref,
+  children,
+  ...rest
+}: GroupProps) {
   const { store, classNames } = usePalette();
   const title = useCommandSelector(store, (state) => state.mainPage().title);
   const label = section.label.length > 0 ? section.label : title;
@@ -128,7 +143,7 @@ export function Group({ section, className, render, ref, children, ...rest }: Gr
     },
     rest,
   });
-}
+});
 
 /** The visible heading of a section. Hidden from assistive tech: the group is already labelled. */
 export function GroupLabel({
@@ -169,9 +184,7 @@ export function Listbox({ className, render, ref, children, ...rest }: ListboxPr
     typeof children === "function"
       ? children(list)
       : (children ??
-        list.sections.map((section) => (
-          <Group key={section.items[0]?.id ?? section.label} section={section} />
-        )));
+        list.sections.map((section) => <Group key={section.label} section={section} />));
   return useSlot({
     tag: "div",
     slot: "listbox",
@@ -187,14 +200,19 @@ export function Listbox({ className, render, ref, children, ...rest }: ListboxPr
 /** Scroll area plus listbox. Renders nothing when there are no results. */
 export function List({
   children,
+  listbox,
   ...scroll
-}: ScrollProps & { readonly children?: ListboxProps["children"] }) {
+}: Omit<ScrollProps, "children"> & {
+  readonly children?: ListboxProps["children"];
+  /** Props for the `Listbox`: `className`, `render`, handlers. */
+  readonly listbox?: Omit<ListboxProps, "children">;
+}) {
   const { store } = usePalette();
   const count = useCommandSelector(store, (state) => state.list().length);
   if (count === 0) return null;
   return (
     <Scroll {...scroll}>
-      <Listbox>{children}</Listbox>
+      <Listbox {...listbox}>{children}</Listbox>
     </Scroll>
   );
 }

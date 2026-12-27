@@ -189,43 +189,35 @@ Taken from `FileModel`, `LineMap`, `DiffModel`, and `RowSource` in Pierre's diff
 
 ## UI
 
-`@cmdkey/ui` is an unstyled shell. It is implemented in `packages/ui` and `apps/web` runs on it.
+`@cmdkey/ui` is implemented in `packages/ui` and `apps/web` runs on it. It is built in layers, each
+made only from the one below, so a design that looks nothing like ours needs no change to a package.
 
 ```text
-@cmdkey/ui    depends on @cmdkey/react. peers: react, @base-ui/react
+@cmdkey/core   CommandStore
+@cmdkey/react  hooks with prop getters: combobox and listbox wiring, ids, keys, focus. No markup.
+@cmdkey/ui     Palette.* parts and CommandPalette on Base UI. No styles.
 ```
 
-Base UI owns the chrome the store should not reimplement: Dialog, Alert Dialog, and form fields. The store owns the list. The shell does not use Base UI Combobox or Autocomplete, because those keep their own query and highlighted row.
+| Level | You change | With |
+| --- | --- | --- |
+| 1 | the look | `<CommandPalette classNames labels renderItem />` |
+| 2 | the layout | `Palette.*` parts in any order, inside any element, with `className` and `render` |
+| 3 | the markup | the hooks in `@cmdkey/react`: `useCommandSearch`, `useCommandList`, `useCommandItem`, `useCommandActions`, `useCommandFooter`, `useCommandForm`, `useCommandKeys` |
 
-| Piece                                                                        | Owner                                                |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Modal, focus trap, scroll lock, outside press                                | Base UI Dialog                                       |
-| Confirmation                                                                 | Base UI Alert Dialog                                 |
-| Text, checkbox, select on a form page                                        | Base UI Field, Checkbox, Select                      |
-| Search, sections, empty, loading, error, load-more, active row, action stack | Store, rendered by the shell                         |
-| Escape while a page can pop, a query can clear, or a confirmation is open    | Shell cancels the dialog dismiss and calls the store |
-| Outside press and the close button                                           | Dialog closes the store                              |
+`CommandPalette` is the parts in one arrangement. Base UI owns Dialog, Alert Dialog, Field,
+Checkbox, Select and the scroll area. It does not own the list: Combobox and Autocomplete keep their
+own query and highlighted row, so the list stays the store's.
 
-The shell includes every mode. The app styles with `classNames` and replaces content through slots.
+The claim is tested, not asserted. Three palettes that share nothing with the preset were built from
+the public exports alone (`apps/web/app/examples`): a Spotlight-style two-pane with a live preview,
+an emoji grid from the hooks only with 2D navigation, and a docked sidebar with the search field at
+the bottom, a popover actions menu and a second palette on the same page. What they could not do
+became API: `store.mainActiveId()`, `usePalette()`, focus return when the actions panel closes,
+options that never take focus, a `Footer` children function that is always called, and a
+`Confirmation` children function.
 
-```tsx
-import { CommandPalette } from "@cmdkey/ui";
-
-<CommandPalette
-  store={commands}
-  renderItem={(item) => <span className="truncate">{item.title}</span>}
-  classNames={{
-    popup: "max-w-170 overflow-hidden rounded-xl border bg-canvas",
-    search: "w-full bg-transparent px-4 pt-4 pb-3 text-sm outline-none",
-    list: "max-h-[min(45dvh,24rem)] px-1.5 pb-1.5",
-    item: "flex min-h-10 items-center gap-2.5 rounded-md px-2.5 data-active:bg-input/70",
-  }}
-/>;
-```
-
-`renderItem` is the content of a row. The row element, its role, and its state attributes stay with the shell, so a custom row cannot break the listbox. `classNames` covers the other regions, `renderActionItem`, `renderAnnotation` and `renderPage` are optional slots, and `labels` overrides the strings. Active, disabled, and page kind are data attributes. The package ships no Tailwind and no colors; the only inline styles are the fixed viewport and the scroll containers.
-
-Someone who needs a different layout copies the shell and keeps calling the store.
+What the API still does not do, on purpose: 2D keyboard navigation (compute the neighbor and call
+`setActive`), hiding rows from navigation without removing them, and matching configuration.
 
 ## Out of scope
 

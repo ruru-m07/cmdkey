@@ -334,7 +334,9 @@ export class Session {
 }
 
 function matchesField(field: FormField, value: FieldValue): boolean {
-  if (field.type === "number") return typeof value === "number" && Number.isFinite(value);
+  // An empty string is a cleared number field.
+  if (field.type === "number")
+    return value === "" || (typeof value === "number" && Number.isFinite(value));
   if (field.type === "checkbox") return typeof value === "boolean";
   if (field.type === "multi-select") {
     return Array.isArray(value) && value.every((entry) => typeof entry === "string");

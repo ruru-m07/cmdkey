@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useRef } from "react";
 
 import {
+  commandIds,
   useCommandActions,
   useCommandFooter,
   useCommandForm,
@@ -207,5 +208,118 @@ describe("useCommandForm", () => {
     });
     expect(document.activeElement).toBe(view.getByLabelText("Title"));
     expect(store.draft().errors.title).toBe("Title is required");
+  });
+});
+
+describe("review fixes", () => {
+  test("options never take focus on mousedown, so keys keep working after a click", () => {
+    const store = make();
+    store.open();
+    const view = render(<Bare store={store} />);
+    const option = view.getByText("Beta");
+    const notPrevented = fireEvent.mouseDown(option);
+    expect(notPrevented).toBe(false);
+  });
+
+  test("clicking a main-list row while the actions panel is open does nothing", async () => {
+    const store = make();
+    store.open();
+    const view = render(<Bare store={store} />);
+    act(() => store.openActions());
+    await act(async () => {
+      fireEvent.click(view.getByText("Gamma"));
+    });
+    expect(store.actionsOpen()).toBe(true);
+    expect(store.activeId()).toBe("archive");
+  });
+
+  test("closing the actions panel hands focus back to the search field", () => {
+    const store = make();
+    store.open();
+    const view = render(<Bare store={store} />);
+    act(() => store.openActions());
+    expect(document.activeElement).toBe(view.getByLabelText("Actions"));
+    act(() => store.closeActions());
+    expect(document.activeElement).toBe(view.getByLabelText("Search"));
+  });
+
+  test("an IME composition keeps Enter and arrows for itself", () => {
+    const store = make();
+    store.open();
+    const view = render(<Bare store={store} />);
+    const input = view.getByLabelText("Search");
+    fireEvent.keyDown(input, { key: "ArrowDown", isComposing: true });
+    expect(store.activeId()).toBe("alpha");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(store.activeId()).toBe("beta");
+  });
+
+  test("keys inside a popup listbox do not reach the store", () => {
+    const store = make();
+    store.open();
+    store.push({ id: "p", kind: "list", title: "Sub", commands: [] });
+    const view = render(<Bare store={store} />);
+    // A popup rendered inside the surface, as a select's list is.
+    const surface = view.getByTestId("surface");
+    const popup = document.createElement("div");
+    popup.setAttribute("role", "listbox");
+    surface.append(popup);
+    fireEvent.keyDown(popup, { key: "Escape" });
+    expect(store.mainPage().canGoBack).toBe(true);
+  });
+
+  test("two palettes bound to the same hotkey react once to one press", () => {
+    const store = make();
+    function Twice() {
+      useCommandKeys(store);
+      useCommandKeys(store);
+      return null;
+    }
+    render(<Twice />);
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(store.openState()).toBe("open");
+    expect(store.actionsOpen()).toBe(false);
+  });
+
+  test("command ids that differ only by whitespace or percent never share a DOM id", () => {
+    const store = new Store({
+      commands: [
+        { id: "a b", title: "One", run: () => undefined },
+        { id: "a_b", title: "Two", run: () => undefined },
+        { id: "a%20b", title: "Three", run: () => undefined },
+      ],
+    });
+    store.open();
+    const view = render(<Bare store={store} />);
+    const ids = [...view.container.querySelectorAll("[role=option]")].map((node) => node.id);
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+    expect(ids.every((id) => !/\s/.test(id))).toBe(true);
+  });
+
+  test("commandIds names the ids the hooks emit", () => {
+    const store = make();
+    store.open();
+    const view = render(<Bare store={store} />);
+    const ids = commandIds(store, "t");
+    expect(view.container.querySelector(`#${ids.list}`)).not.toBeNull();
+    expect(view.container.querySelector(`[id="${ids.item("alpha")}"]`)).not.toBeNull();
+  });
+
+  test("mainActiveId names the command under the open actions panel", () => {
+    const store = make();
+    store.open();
+    function Probe() {
+      const search = useCommandSearch(store, { id: "t" });
+      return (
+        <output data-testid="p">
+          {String(search.mainActiveId)}|{String(search.activeId)}
+        </output>
+      );
+    }
+    const view = render(<Probe />);
+    act(() => store.openActions());
+    expect(view.getByTestId("p").textContent).toBe("alpha|archive");
   });
 });

@@ -104,3 +104,18 @@ describe("useCommandStore", () => {
     expect(() => created?.list()).toThrow();
   });
 });
+
+describe("useCommandStore with a given store", () => {
+  test("follows a changed store argument", () => {
+    const first = make();
+    const second = make();
+    const seen: unknown[] = [];
+    function View({ store }: { store: CommandStore }) {
+      seen.push(useCommandStore(store));
+      return null;
+    }
+    const view = render(<View store={first} />);
+    view.rerender(<View store={second} />);
+    expect(seen).toEqual([first, second]);
+  });
+});

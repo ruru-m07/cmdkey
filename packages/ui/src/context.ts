@@ -29,6 +29,8 @@ export interface PaletteContext extends PaletteSlots {
   /** Prefix for the ids that link the search field and the listbox. */
   readonly id: string;
   /** The keydown handler for the palette's surface. */
+  /** The window hotkey that opens the palette and toggles actions, or `false`. */
+  readonly hotkey: string | false;
   readonly handleKeyDown: (
     event: KeyboardEvent<HTMLElement>,
     options?: { readonly escape?: boolean },

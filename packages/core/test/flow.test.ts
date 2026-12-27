@@ -1704,3 +1704,52 @@ describe("sections", () => {
     expect(store.list().map((item) => item.id)).toEqual(onScreen);
   });
 });
+
+describe("palette support", () => {
+  test("mainActiveId keeps naming the command while the actions panel is open", () => {
+    const store = new CommandStore({
+      commands: [
+        {
+          id: "inbox",
+          title: "Inbox",
+          actions: [{ type: "run", id: "archive", title: "Archive", run: () => undefined }],
+          run: () => undefined,
+        },
+      ],
+    });
+    store.open();
+    store.openActions();
+    expect(store.activeId()).toBe("archive");
+    expect(store.mainActiveId()).toBe("inbox");
+  });
+
+  test("pushing a list page activates its first row", () => {
+    const store = new CommandStore();
+    store.open();
+    store.push({
+      id: "sub",
+      kind: "list",
+      title: "Sub",
+      commands: [{ id: "one", title: "One", run: () => undefined }],
+    });
+    expect(store.activeId()).toBe("one");
+  });
+
+  test("a number field can be cleared and an empty required one is reported", async () => {
+    const store = new CommandStore();
+    store.open();
+    store.push({
+      id: "form",
+      kind: "form",
+      title: "Form",
+      fields: [{ id: "n", label: "Amount", type: "number", required: true, defaultValue: 3 }],
+      submit: { type: "run", id: "go", title: "Go", run: () => undefined },
+    });
+    store.setField("n", "");
+    const report = await store.submit();
+    expect(report.status).toBe("error");
+    expect(store.draft().errors.n).toBe("Amount is required");
+    store.setField("n", 7);
+    expect((await store.submit()).status).toBe("success");
+  });
+});

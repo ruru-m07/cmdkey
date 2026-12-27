@@ -12,7 +12,6 @@ export interface CommandPaletteClassNames {
   readonly header?: string;
   readonly back?: string;
   readonly search?: string;
-  readonly annotation?: string;
   /** Wraps the list and its scrollbar. Set the max height here. */
   readonly scrollArea?: string;
   /** The scrolling viewport of the list. Padding goes here. */

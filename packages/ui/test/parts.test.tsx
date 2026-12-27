@@ -170,3 +170,146 @@ describe("Palette parts", () => {
     );
   });
 });
+
+describe("review fixes", () => {
+  test("a Footer children function is called even when there is nothing to show", () => {
+    const store = new CommandStore({ commands: [] });
+    const view = render(
+      <Palette.Root store={store} hotkey={false}>
+        <Palette.Surface>
+          <Palette.Footer>
+            {(footer) => <span data-testid="f">{String(footer.hidden)}</span>}
+          </Palette.Footer>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect(view.getByTestId("f").textContent).toBe("true");
+  });
+
+  test("the default footer names the palette's own hotkey, and none when unbound", () => {
+    const withActions = () =>
+      new CommandStore({
+        commands: [
+          {
+            id: "a",
+            title: "A",
+            actions: [{ type: "run", id: "x", title: "X", run: () => undefined }],
+            run: () => undefined,
+          },
+        ],
+      });
+    const bound = render(
+      <Palette.Root hotkey="mod+j" store={withActions()}>
+        <Palette.Surface>
+          <Palette.Footer />
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    const more = bound.container.querySelector('[data-role="more"]');
+    expect(more?.textContent).toContain("J");
+    expect(more?.textContent).not.toContain("K");
+    cleanup();
+    const unbound = render(
+      <Palette.Root hotkey={false} store={withActions()}>
+        <Palette.Surface>
+          <Palette.Footer />
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect(unbound.container.querySelector('[data-role="more"] kbd')).toBeNull();
+  });
+
+  test("a render function receives the row state", () => {
+    const store = make();
+    const seen: boolean[] = [];
+    render(
+      <Palette.Root store={store} hotkey={false}>
+        <Palette.Surface>
+          <Palette.Listbox>
+            {(list) =>
+              list.sections.flatMap((section) =>
+                section.items.map((item) => (
+                  <Palette.Item
+                    item={item}
+                    key={item.id}
+                    render={(props, state) => {
+                      if (item.id === "alpha") seen.push(state.active);
+                      return <li {...props} />;
+                    }}
+                  />
+                )),
+              )
+            }
+          </Palette.Listbox>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect(seen[0]).toBe(true);
+  });
+
+  test("List forwards props and a children function to its listbox", () => {
+    const store = make();
+    const view = render(
+      <Palette.Root store={store} hotkey={false}>
+        <Palette.Surface>
+          <Palette.List listbox={{ className: "lb" }}>
+            {(list) => <output data-testid="n">{list.count}</output>}
+          </Palette.List>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect(view.getByTestId("n").textContent).toBe("3");
+    expect(view.getByRole("listbox").className).toBe("lb");
+  });
+
+  test("moving the active row re-renders only the rows that change state", () => {
+    const store = make();
+    const calls: string[] = [];
+    render(
+      <Palette.Root
+        hotkey={false}
+        renderItem={(item) => {
+          calls.push(item.id);
+          return item.title;
+        }}
+        store={store}
+      >
+        <Palette.Surface>
+          <Palette.List />
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    calls.length = 0;
+    act(() => store.move("next"));
+    expect(calls.sort()).toEqual(["alpha", "beta"]);
+  });
+
+  test("a Confirmation children function replaces the popup content", async () => {
+    const store = new CommandStore({
+      commands: [{ id: "w", title: "Wipe", destructive: true, run: () => undefined }],
+    });
+    store.open();
+    render(
+      <Palette.Root store={store} hotkey={false}>
+        <Palette.Dialog>
+          <Palette.Confirmation>
+            {(confirmation, { cancel }) => (
+              <button data-testid="own" type="button" onClick={cancel}>
+                Own {confirmation.title}
+              </button>
+            )}
+          </Palette.Confirmation>
+        </Palette.Dialog>
+      </Palette.Root>,
+    );
+    await act(async () => {
+      void store.run();
+    });
+    const own = document.querySelector('[data-testid="own"]') as HTMLElement;
+    expect(own.textContent).toBe("Own Wipe?");
+    await act(async () => {
+      fireEvent.click(own);
+    });
+    expect(store.confirmation()).toBeNull();
+  });
+});

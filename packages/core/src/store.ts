@@ -214,6 +214,15 @@ export class CommandStore {
     return this.#session.activeId;
   }
 
+  /**
+   * The active id of the main stack. While the actions panel is open, `activeId()`
+   * follows the panel; this still names the command the panel belongs to.
+   */
+  mainActiveId(): string | null {
+    this.#assertLive("mainActiveId");
+    return this.#session.mainActiveId();
+  }
+
   list(): readonly CommandItem[] {
     this.#assertLive("list");
     const ordered = this.#rankedMain();
@@ -410,6 +419,7 @@ export class CommandStore {
     this.#assertLive("push");
     this.batch(() => {
       this.#push(page, "main");
+      this.#syncFocus();
       this.#touch();
     });
   }

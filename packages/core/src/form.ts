@@ -22,6 +22,5 @@ function isEmpty(
   if (value == null) return true;
   if (type === "checkbox") return value === false;
   if (type === "multi-select") return Array.isArray(value) && value.length === 0;
-  if (type === "number") return false;
   return value === "";
 }
