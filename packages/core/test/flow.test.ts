@@ -1587,3 +1587,83 @@ describe("stable reads", () => {
     expectStable(store);
   });
 });
+
+describe("query-aware learning", () => {
+  const tick = () => sleep(5);
+  const commands = (): Command[] => [
+    { id: "alpha", title: "Search alpha", run: () => ({ type: "stay" }) },
+    { id: "beta", title: "Search beta", run: () => ({ type: "stay" }) },
+    { id: "gamma", title: "Other gamma", keywords: ["search"], run: () => ({ type: "stay" }) },
+  ];
+
+  test("a command picked for a query rises for that query only", async () => {
+    const store = new CommandStore({ commands: commands() });
+    store.setQuery("search");
+    await store.run("beta");
+    await tick();
+
+    store.setQuery("");
+    store.setQuery("search");
+    expect(ids(store)[0]).toBe("beta");
+
+    // A different query has no query-specific boost for beta.
+    store.setQuery("gamma");
+    expect(ids(store)[0]).toBe("gamma");
+  });
+
+  test("a fingerprint arrives later and re-ranks the query on screen once", async () => {
+    const policy = {
+      strategy: "fingerprint" as const,
+      fingerprintKeyId: "test",
+      fingerprint: async (input: string) => {
+        await sleep(2);
+        return `fp:${input.length}:${input.slice(-6)}`;
+      },
+    };
+    const ranking = createMemoryRankingStore({ now: Date.now });
+    const first = new CommandStore({ commands: commands(), queryPolicy: policy, ranking });
+    first.setQuery("search");
+    await first.run("beta");
+    await sleep(20);
+
+    // A new page load: nothing is cached, so the key has to be derived.
+    const store = new CommandStore({ commands: commands(), queryPolicy: policy, ranking });
+    await sleep(10);
+    const seen = listen(store);
+    store.setQuery("search");
+    ids(store); // a render reads the list, which asks for the query's key
+    const before = seen.count;
+    await sleep(20);
+    expect(seen.count).toBe(before + 1);
+    expect(ids(store)[0]).toBe("beta");
+  });
+
+  test("the query is learned from before the run's outcome replaces the page", async () => {
+    const commits: FeedbackCommit[] = [];
+    const store = new CommandStore({
+      commands: [
+        {
+          id: "open",
+          title: "Open item",
+          run: () => ({ type: "push", page: { id: "d", kind: "detail", title: "Item" } }),
+        },
+      ],
+      ranking: recordingRanking(commits, 0),
+      queryPolicy: { strategy: "plain" },
+    });
+    store.setQuery("ope");
+    await store.run("open");
+    expect(commits[0]?.queryKey).toEqual({ strategy: "plain", value: "ope" });
+  });
+
+  test("none keeps overall use and never passes a key", async () => {
+    const commits: FeedbackCommit[] = [];
+    const store = new CommandStore({
+      commands: commands(),
+      ranking: recordingRanking(commits, 0),
+    });
+    store.setQuery("search");
+    await store.run("beta");
+    expect(commits[0]?.queryKey).toBeUndefined();
+  });
+});

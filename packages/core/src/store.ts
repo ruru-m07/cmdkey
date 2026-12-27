@@ -1,6 +1,7 @@
 import { assertCommand } from "./copy.js";
 import { Ranker } from "./ranker.js";
 import { createMemoryRankingStore, matchItem } from "./ranking.js";
+import type { RankingQueryPolicy, RankingScope, RankingStore } from "./ranking-types.js";
 import { Registry } from "./registry.js";
 import { Runner } from "./runner.js";
 import { type PageSpec, preparePage, Session } from "./session.js";
@@ -113,10 +114,13 @@ export class CommandStore {
     const now = options.now ?? Date.now;
     this.#session = new Session(options.title ?? "Commands");
     this.#sources = new Sources(() => this.#onSources());
+    const ranking = options.ranking ?? createMemoryRankingStore({ now, allowPlainQueryKeys: true });
     this.#ranker = new Ranker({
-      ranking: options.ranking ?? createMemoryRankingStore({ now }),
+      ranking,
       scope: { subjectKey: "anonymous", surfaceId: options.id ?? "commands" },
       now,
+      queryPolicy: options.queryPolicy ?? defaultQueryPolicy(options.ranking, ranking),
+      onChange: () => this.#touch(),
     });
     if (commands == null || commands.length === 0) return;
     for (const command of commands) this.#registry.register(command);
@@ -357,6 +361,8 @@ export class CommandStore {
       throw new Error(`CommandStore.run: unknown item "${id ?? ""}"`);
     }
     const learned = this.#session.originId() ?? command.id;
+    // Read before the outcome applies: a push or pop replaces the query being learned.
+    const learnedQuery = this.#session.mainQuery();
     const personalize = this.#mainCommands().find((entry) => entry.id === learned)?.personalize;
     const report = await this.#runner.invoke(command.run, {
       title: command.title,
@@ -370,7 +376,7 @@ export class CommandStore {
     }
     this.batch(() => {
       this.#apply(report.outcome);
-      if (personalize !== false) this.#ranker.record(learned);
+      if (personalize !== false) this.#ranker.record(learned, learnedQuery);
       this.#syncFocus();
       this.#touch();
     });
@@ -1009,4 +1015,19 @@ function isEmpty(
   if (type === "multi-select") return Array.isArray(value) && value.length === 0;
   if (type === "number") return false;
   return value === "";
+}
+
+/** A store that knows its own policy wins. The built-in memory store keys plainly. */
+function defaultQueryPolicy(
+  supplied: RankingStore | undefined,
+  ranking: RankingStore,
+): NonNullable<CommandStoreOptions["queryPolicy"]> {
+  if (supplied == null) return { strategy: "plain" };
+  const withPolicy = ranking as RankingStore & {
+    getQueryPolicy?: (scope: RankingScope) => Promise<RankingQueryPolicy>;
+  };
+  if (typeof withPolicy.getQueryPolicy === "function") {
+    return (scope) => withPolicy.getQueryPolicy?.(scope) ?? Promise.resolve({ strategy: "none" });
+  }
+  return { strategy: "none" };
 }

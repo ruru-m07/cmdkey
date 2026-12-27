@@ -1,4 +1,4 @@
-import type { RankingStore } from "./ranking-types.js";
+import type { RankingQueryPolicy, RankingScope, RankingStore } from "./ranking-types.js";
 
 export type FieldValue = string | number | boolean | readonly string[];
 
@@ -212,6 +212,14 @@ export interface CommandStoreOptions {
   readonly commands?: readonly Command[];
   /** Learned ranking. The default is an in-memory store that shares `now`. */
   readonly ranking?: RankingStore;
+  /**
+   * How queries are keyed for learning. The default is `plain` for the built-in
+   * memory store, the store's own `getQueryPolicy` when it has one, and `none`
+   * otherwise. `none` learns overall use only.
+   */
+  readonly queryPolicy?:
+    | RankingQueryPolicy
+    | ((scope: RankingScope) => Promise<RankingQueryPolicy>);
   /** Clock for ranking. Defaults to `Date.now`. */
   readonly now?: () => number;
 }

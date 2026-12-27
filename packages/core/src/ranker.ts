@@ -1,7 +1,9 @@
-import { normalizeQueryV1, rankItems } from "./ranking.js";
+import { deriveRankingQueryKey, normalizeQueryV1, rankItems } from "./ranking.js";
 import type {
   RankExplanation,
   RankingProfile,
+  RankingQueryKey,
+  RankingQueryPolicy,
   RankingScope,
   RankingStore,
 } from "./ranking-types.js";
@@ -10,6 +12,7 @@ import type { Command } from "./types.js";
 interface OrderCache {
   readonly commands: readonly Command[];
   readonly query: string;
+  readonly queryKey: RankingQueryKey | undefined;
   readonly profile: RankingProfile | undefined;
   readonly ordered: readonly Command[];
   readonly explanations: readonly RankExplanation[];
@@ -19,7 +22,15 @@ export interface RankerOptions {
   readonly ranking: RankingStore;
   readonly scope: RankingScope;
   readonly now: () => number;
+  /** Tells the ranker how queries are keyed. `none` learns overall use only. */
+  readonly queryPolicy?:
+    | RankingQueryPolicy
+    | ((scope: RankingScope) => Promise<RankingQueryPolicy>);
+  /** Called when a late query key changes the order of the query on screen. */
+  readonly onChange?: () => void;
 }
+
+const KEY_CACHE_LIMIT = 32;
 
 /**
  * Orders one scope.
@@ -44,11 +55,19 @@ export class Ranker {
   readonly #session = newSessionId();
   #destroyed = false;
   #unsubscribe: (() => void) | undefined;
+  readonly #configured: NonNullable<RankerOptions["queryPolicy"]>;
+  readonly #onChange: () => void;
+  #policy: Promise<RankingQueryPolicy> | undefined;
+  /** Normalized query to its key. `undefined` means the policy keeps no key for it. */
+  readonly #keys = new Map<string, RankingQueryKey | undefined>();
+  readonly #pendingKeys = new Set<string>();
 
   constructor(options: RankerOptions) {
     this.#ranking = options.ranking;
     this.#scope = options.scope;
     this.#now = options.now;
+    this.#configured = options.queryPolicy ?? { strategy: "none" };
+    this.#onChange = options.onChange ?? (() => undefined);
     this.#unsubscribe = this.#ranking.subscribe?.((invalidation) => {
       if (invalidation.namespace !== this.#scope.subjectKey) return;
       this.#refresh();
@@ -65,20 +84,32 @@ export class Ranker {
   }
 
   /** Records a successful use. The current list keeps its order until the query changes. */
-  record(candidateId: string): void {
+  record(candidateId: string, query: string): void {
     if (this.#destroyed || candidateId.length === 0) return;
     this.#uses += 1;
-    void this.#ranking
-      .commit({
-        operationId: `${this.#scope.surfaceId}:${this.#session}:${this.#uses}`,
+    const operationId = `${this.#scope.surfaceId}:${this.#session}:${this.#uses}`;
+    const occurredAt = this.#now();
+    const commit = (queryKey: RankingQueryKey | undefined) =>
+      this.#ranking.commit({
+        operationId,
         candidateId,
         scope: this.#scope,
-        occurredAt: this.#now(),
-      })
-      .then(
-        () => undefined,
-        (error: unknown) => console.error("CmdKey: ranking commit failed", error),
-      );
+        ...(queryKey != null ? { queryKey } : {}),
+        occurredAt,
+      });
+    const normalized = normalizeQueryV1(query);
+    // A plain or absent key is known now, so the commit starts in this turn.
+    const known = this.#syncKey(normalized);
+    void (
+      known.sync
+        ? commit(known.key)
+        : this.#keyFor(normalized)
+            .catch(() => undefined)
+            .then(commit)
+    ).then(
+      () => undefined,
+      (error: unknown) => console.error("CmdKey: ranking commit failed", error),
+    );
   }
 
   /** Drops the store subscription. The ranking store itself stays open. */
@@ -113,11 +144,13 @@ export class Ranker {
       this.#appliedQuery = normalized;
     }
     const profile = this.#applied;
+    const queryKey = this.#resolveKey(normalized);
     const cache = this.#cache;
     if (
       cache != null &&
       cache.commands === commands &&
       cache.query === normalized &&
+      cache.queryKey === queryKey &&
       cache.profile === profile
     ) {
       return cache;
@@ -132,7 +165,7 @@ export class Ranker {
         aliases: command.aliases,
         stableOrder: index,
       })),
-      { query, scope: this.#scope, profile, now: this.#now() },
+      { query, scope: this.#scope, profile, queryKey, now: this.#now() },
     );
     const byId = new Map(commands.map((command) => [command.id, command]));
     const ordered: Command[] = [];
@@ -146,12 +179,75 @@ export class Ranker {
     const next: OrderCache = {
       commands,
       query: normalized,
+      queryKey,
       profile,
       ordered,
       explanations: ranked.explanations,
     };
     this.#cache = next;
     return next;
+  }
+
+  #policyOnce(): Promise<RankingQueryPolicy> {
+    const configured = this.#configured;
+    this.#policy ??=
+      typeof configured === "function" ? configured(this.#scope) : Promise.resolve(configured);
+    return this.#policy;
+  }
+
+  #syncKey(
+    normalized: string,
+  ): { readonly sync: true; readonly key: RankingQueryKey | undefined } | { readonly sync: false } {
+    const configured = this.#configured;
+    if (typeof configured === "function" || configured.strategy === "fingerprint") {
+      return { sync: false };
+    }
+    const key: RankingQueryKey | undefined =
+      configured.strategy === "plain" && normalized.length > 0
+        ? { strategy: "plain", value: normalized }
+        : undefined;
+    return { sync: true, key };
+  }
+
+  #keyFor(query: string): Promise<RankingQueryKey | undefined> {
+    return this.#policyOnce().then((policy) => deriveRankingQueryKey(query, this.#scope, policy));
+  }
+
+  /**
+   * The key for a normalized query, or `undefined` while it is still being
+   * derived. A plain policy is known at once. A fingerprint arrives later and
+   * then re-ranks the query that is on screen, once.
+   */
+  #resolveKey(normalized: string): RankingQueryKey | undefined {
+    if (normalized.length === 0) return undefined;
+    if (this.#keys.has(normalized)) return this.#keys.get(normalized);
+    const known = this.#syncKey(normalized);
+    if (known.sync) {
+      this.#remember(normalized, known.key);
+      return known.key;
+    }
+    if (this.#pendingKeys.has(normalized)) return undefined;
+    this.#pendingKeys.add(normalized);
+    void this.#keyFor(normalized).then(
+      (key) => this.#arrived(normalized, key),
+      () => this.#arrived(normalized, undefined),
+    );
+    return undefined;
+  }
+
+  #arrived(normalized: string, key: RankingQueryKey | undefined): void {
+    this.#pendingKeys.delete(normalized);
+    if (this.#destroyed) return;
+    this.#remember(normalized, key);
+    if (key != null && this.#appliedQuery === normalized) this.#onChange();
+  }
+
+  #remember(normalized: string, key: RankingQueryKey | undefined): void {
+    if (this.#keys.size >= KEY_CACHE_LIMIT) {
+      const oldest = this.#keys.keys().next().value;
+      if (oldest !== undefined) this.#keys.delete(oldest);
+    }
+    this.#keys.set(normalized, key);
   }
 
   #assertLive(method: string): void {
