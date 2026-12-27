@@ -9,18 +9,16 @@ interface ResultItemProps {
   readonly store: CommandStore;
   readonly item: CommandItem;
   readonly active: boolean;
-  readonly first: boolean;
   readonly renderIcon?: (item: CommandItem) => ReactNode;
 }
 
-export function ResultItem({ store, item, active, first, renderIcon }: ResultItemProps) {
+export function ResultItem({ store, item, active, renderIcon }: ResultItemProps) {
   return (
     <div
       className={cn(
         "group flex min-h-10 touch-manipulation select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-foreground",
         "data-disabled:cursor-not-allowed data-disabled:opacity-50 data-active:bg-input/70",
         "forced-colors:data-active:outline forced-colors:data-active:outline-1 [@media(pointer:coarse)]:min-h-11",
-        first ? "scroll-mt-8" : "",
       )}
       data-active={active ? "" : undefined}
       data-disabled={item.disabled ? "" : undefined}

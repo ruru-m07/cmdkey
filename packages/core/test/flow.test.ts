@@ -688,6 +688,21 @@ describe("outcomes", () => {
     expect(store.page().canGoBack).toBe(false);
   });
 
+  test("two page loads never reuse an operation id", async () => {
+    const commits: FeedbackCommit[] = [];
+    const run = async () => {
+      const store = new CommandStore({
+        ranking: recordingRanking(commits, 0),
+        commands: [{ id: "a", title: "A", run: () => ({ type: "stay" }) }],
+      });
+      await store.run("a");
+    };
+    await run();
+    await run();
+    expect(commits).toHaveLength(2);
+    expect(commits[0]?.operationId).not.toBe(commits[1]?.operationId);
+  });
+
   test("a successful run records the origin command without reordering", async () => {
     const now = 1_700_000_000_000;
     const commits: FeedbackCommit[] = [];
@@ -711,7 +726,7 @@ describe("outcomes", () => {
     await store.run("archive");
     expect(store.list()).toBe(listed);
     expect(commits.map((commit) => commit.candidateId)).toEqual(["inbox"]);
-    expect(commits[0]?.operationId).toBe("commands:1");
+    expect(commits[0]?.operationId).toMatch(/^commands:.+:1$/);
     expect(commits[0]?.occurredAt).toBe(now);
     expect(commits[0]?.scope).toEqual({ subjectKey: "anonymous", surfaceId: "commands" });
     expect(commits[0]?.queryKey).toBeUndefined();

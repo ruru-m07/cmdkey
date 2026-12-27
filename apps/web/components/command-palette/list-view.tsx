@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { ResultItem } from "./result-item";
+import { revealItem } from "./reveal";
 import { quietButton } from "./styles";
 
 export interface ListViewProps {
@@ -30,7 +31,7 @@ export function ListView({ store, renderAnnotation, renderItemIcon }: ListViewPr
   useEffect(() => {
     if (activeId == null || actionsOpen) return;
     const node = listRef.current?.querySelector(`[data-item-id="${CSS.escape(activeId)}"]`);
-    if (node instanceof HTMLElement) node.scrollIntoView({ block: "nearest" });
+    if (node instanceof HTMLElement) revealItem(node);
   }, [activeId, actionsOpen]);
 
   return (
@@ -91,7 +92,7 @@ export function ListView({ store, renderAnnotation, renderItemIcon }: ListViewPr
           )}
           viewportProps={{
             className:
-              "max-h-[min(45dvh,24rem)] scroll-py-15 overscroll-contain px-(--panel-x-min-gutter) pb-1.5",
+              "max-h-[min(45dvh,24rem)] overscroll-contain px-(--panel-x-min-gutter) pb-1.5",
             tabIndex: -1,
           }}
         >
@@ -121,7 +122,6 @@ export function ListView({ store, renderAnnotation, renderItemIcon }: ListViewPr
                     store={store}
                     item={item}
                     active={!actionsOpen && item.id === activeId}
-                    first={item.id === sections[0]?.items[0]?.id}
                     renderIcon={renderItemIcon}
                   />
                 ))}

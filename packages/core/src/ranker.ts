@@ -40,6 +40,8 @@ export class Ranker {
   #cache: OrderCache | null = null;
   #generation = 0;
   #uses = 0;
+  /** Operation ids are unique per subject, so a counter alone would collide with an earlier page load. */
+  readonly #session = newSessionId();
   #destroyed = false;
   #unsubscribe: (() => void) | undefined;
 
@@ -68,14 +70,14 @@ export class Ranker {
     this.#uses += 1;
     void this.#ranking
       .commit({
-        operationId: `${this.#scope.surfaceId}:${this.#uses}`,
+        operationId: `${this.#scope.surfaceId}:${this.#session}:${this.#uses}`,
         candidateId,
         scope: this.#scope,
         occurredAt: this.#now(),
       })
       .then(
         () => undefined,
-        () => undefined,
+        (error: unknown) => console.error("CmdKey: ranking commit failed", error),
       );
   }
 
@@ -155,4 +157,10 @@ export class Ranker {
   #assertLive(method: string): void {
     if (this.#destroyed) throw new Error(`Ranker.${method}: the ranker has been destroyed`);
   }
+}
+
+function newSessionId(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }

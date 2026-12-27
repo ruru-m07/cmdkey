@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
+import { revealItem } from "./reveal";
 
 export function formatShortcut(shortcut: string | undefined): string {
   if (shortcut == null || shortcut.length === 0) return "↵";
@@ -87,7 +88,7 @@ export function ActionPanel({
   useEffect(() => {
     if (!open || activeId == null) return;
     const node = listRef.current?.querySelector(`[data-item-id="${CSS.escape(activeId)}"]`);
-    if (node instanceof HTMLElement) node.scrollIntoView({ block: "nearest" });
+    if (node instanceof HTMLElement) revealItem(node);
   }, [activeId, open]);
 
   if (!open) return null;
