@@ -20,6 +20,7 @@ const paper = tegami({
   packages: {
     "@cmdkey/core": { group: "cmdkey" },
     "@cmdkey/react": { group: "cmdkey" },
+    "@cmdkey/ui": { group: "cmdkey" },
   },
   plugins: [
     github({

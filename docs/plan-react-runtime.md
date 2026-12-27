@@ -187,12 +187,12 @@ Taken from `FileModel`, `LineMap`, `DiffModel`, and `RowSource` in Pierre's diff
 - Comments say why a field or a branch exists. `LineMap`'s comment says ids are what rows are keyed by. Skip comments that restate the next line.
 - React does not reach into `#` fields. Hooks call public methods. Diffs' React layer holds the `File` instance and lets the class own the document.
 
-## UI, after the runtime
+## UI
 
-`@cmdkey/ui` is an unstyled shell. It is not part of the first implementation.
+`@cmdkey/ui` is an unstyled shell. It is implemented in `packages/ui` and `apps/web` runs on it.
 
 ```text
-@cmdkey/ui    peers: react, @base-ui/react, @cmdkey/core
+@cmdkey/ui    depends on @cmdkey/react. peers: react, @base-ui/react
 ```
 
 Base UI owns the chrome the store should not reimplement: Dialog, Alert Dialog, and form fields. The store owns the list. The shell does not use Base UI Combobox or Autocomplete, because those keep their own query and highlighted row.
@@ -201,41 +201,31 @@ Base UI owns the chrome the store should not reimplement: Dialog, Alert Dialog, 
 | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Modal, focus trap, scroll lock, outside press                                | Base UI Dialog                                       |
 | Confirmation                                                                 | Base UI Alert Dialog                                 |
-| Text, checkbox, select on a form page                                        | Base UI Field                                        |
+| Text, checkbox, select on a form page                                        | Base UI Field, Checkbox, Select                      |
 | Search, sections, empty, loading, error, load-more, active row, action stack | Store, rendered by the shell                         |
 | Escape while a page can pop, a query can clear, or a confirmation is open    | Shell cancels the dialog dismiss and calls the store |
 | Outside press and the close button                                           | Dialog closes the store                              |
 
-The shell includes every mode. The app styles with `classNames` and replaces markup only through a slot.
+The shell includes every mode. The app styles with `classNames` and replaces content through slots.
 
 ```tsx
 import { CommandPalette } from "@cmdkey/ui";
 
 <CommandPalette
   store={commands}
-  renderItem={(item) => (
-    <CommandPalette.Item
-      item={item}
-      className="flex min-h-10 items-center gap-2.5 rounded-md px-2.5 data-active:bg-input/70 data-disabled:opacity-50"
-    >
-      <span className="truncate">{item.title}</span>
-    </CommandPalette.Item>
-  )}
+  renderItem={(item) => <span className="truncate">{item.title}</span>}
   classNames={{
     popup: "max-w-170 overflow-hidden rounded-xl border bg-canvas",
     search: "w-full bg-transparent px-4 pt-4 pb-3 text-sm outline-none",
-    list: "max-h-[min(45dvh,24rem)] overflow-y-auto",
-    empty: "px-5 py-10 text-center text-sm",
-    footer: "flex justify-end gap-1 border-t px-2 py-2",
+    list: "max-h-[min(45dvh,24rem)] px-1.5 pb-1.5",
+    item: "flex min-h-10 items-center gap-2.5 rounded-md px-2.5 data-active:bg-input/70",
   }}
 />;
 ```
 
-`renderItem` is the row. `classNames` covers the other regions. `renderPage` and `renderFooter` are optional. `footer.actions` is already the primary action, the shortcuts, and the form submit. Active, disabled, and page kind are data attributes. The package ships no Tailwind and no colors.
+`renderItem` is the content of a row. The row element, its role, and its state attributes stay with the shell, so a custom row cannot break the listbox. `classNames` covers the other regions, `renderActionItem`, `renderAnnotation` and `renderPage` are optional slots, and `labels` overrides the strings. Active, disabled, and page kind are data attributes. The package ships no Tailwind and no colors; the only inline styles are the fixed viewport and the scroll containers.
 
 Someone who needs a different layout copies the shell and keeps calling the store.
-
-The UI work starts after runtime step 6. It replaces the temporary wiring in `apps/web` and leaves the GitHub example on `CommandPalette`.
 
 ## Out of scope
 

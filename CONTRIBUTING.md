@@ -3,7 +3,7 @@
 CmdKey is a Bun workspace. The design is in [docs/plan-react-runtime.md](docs/plan-react-runtime.md).
 
 ```text
-@cmdkey/core  <-  @cmdkey/react
+@cmdkey/core  <-  @cmdkey/react  <-  @cmdkey/ui
 ```
 
 ## Local development

@@ -3,7 +3,7 @@
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
-import { CommandPalette } from "../components/command-palette/command-palette";
+import { CommandPalette } from "../components/command-palette";
 import {
   renderGithubActionIcon,
   renderGithubAnnotation,
@@ -23,8 +23,8 @@ export default function Home() {
         </Button>
         <CommandPalette
           store={store}
-          renderListAnnotation={renderGithubAnnotation}
-          renderItemIcon={renderGithubIcon}
+          renderAnnotation={renderGithubAnnotation}
+          renderIcon={renderGithubIcon}
           renderActionIcon={renderGithubActionIcon}
         />
         <ModeToggle />
