@@ -397,6 +397,8 @@ export function rankItems<T extends RankingItem>(
         // Presence is explicit to keep mixed ranked/unranked candidates a total order.
         providerRank === undefined ? 1 : 0,
         providerRank ?? 0,
+        // Registration index. Missing values tie, and the candidate id still breaks that tie.
+        safeInteger(item.stableOrder),
       ],
       explanation,
     });
