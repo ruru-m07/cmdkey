@@ -305,10 +305,10 @@ export class CommandStore {
     this.#assertLive("footer");
     const spec = this.#session.focusSpec();
     if (spec.kind === "form" && spec.submit != null) {
-      return {
+      return this.#cacheFooter({
         actions: [footerAction(spec.submit.id, spec.submit.title, spec.submit.shortcut, "submit")],
         more: false,
-      };
+      });
     }
     const visible = this.#focusCommands();
     const active = visible.find((command) => command.id === this.#session.activeId);
@@ -321,7 +321,11 @@ export class CommandStore {
         continue;
       actions.push(footerAction(command.id, command.title, command.shortcut, "shortcut"));
     }
-    const footer: Footer = { actions, more: (active?.actions?.length ?? 0) > 0 };
+    return this.#cacheFooter({ actions, more: (active?.actions?.length ?? 0) > 0 });
+  }
+
+  /** Every read must return the same reference until its content changes, or React loops. */
+  #cacheFooter(footer: Footer): Footer {
     const cached = this.#footer;
     if (cached != null && sameFooter(cached, footer)) return cached;
     this.#footer = footer;
@@ -574,6 +578,12 @@ export class CommandStore {
   notice(): Notice | null {
     this.#assertLive("notice");
     return this.#runner.notice();
+  }
+
+  /** Whether `loadMore()` would request another page for the main list. */
+  hasMore(): boolean {
+    this.#assertLive("hasMore");
+    return this.#sources.hasMore(this.#session.mainSpec().sourceIds);
   }
 
   loadMore(): void {

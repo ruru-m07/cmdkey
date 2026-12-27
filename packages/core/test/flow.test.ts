@@ -1518,3 +1518,57 @@ describe("keyboard", () => {
     expect(ran).toBe("shift");
   });
 });
+
+describe("stable reads", () => {
+  // useSyncExternalStore loops forever when a read returns a new object for the same state.
+  function reads(store: CommandStore): readonly unknown[] {
+    return [
+      store.list(),
+      store.sections(),
+      store.page(),
+      store.mainPage(),
+      store.footer(),
+      store.draft(),
+      store.actions(),
+      store.confirmation(),
+      store.notice(),
+    ];
+  }
+
+  function expectStable(store: CommandStore): void {
+    const first = reads(store);
+    const second = reads(store);
+    first.forEach((value, index) => {
+      expect(value).toBe(second[index]);
+    });
+  }
+
+  test("a list page", () => {
+    const store = new CommandStore();
+    store.register({ id: "a", title: "A", shortcut: "mod+a", run: () => undefined });
+    store.open();
+    expectStable(store);
+    store.setQuery("a");
+    expectStable(store);
+  });
+
+  test("a form page", () => {
+    const store = new CommandStore();
+    store.push(textForm());
+    expectStable(store);
+    store.setField("title", "hello");
+    expectStable(store);
+  });
+
+  test("a footer read is unchanged by arrow movement", () => {
+    const store = new CommandStore();
+    store.registerAll([
+      { id: "a", title: "A", run: () => undefined },
+      { id: "b", title: "B", run: () => undefined },
+    ]);
+    const list = store.list();
+    store.move("next");
+    expect(store.list()).toBe(list);
+    expectStable(store);
+  });
+});

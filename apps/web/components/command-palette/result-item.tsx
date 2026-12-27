@@ -11,17 +11,9 @@ interface ResultItemProps {
   readonly active: boolean;
   readonly first: boolean;
   readonly renderIcon?: (item: CommandItem) => ReactNode;
-  readonly renderAccessory?: (item: CommandItem) => ReactNode;
 }
 
-export function ResultItem({
-  store,
-  item,
-  active,
-  first,
-  renderIcon,
-  renderAccessory,
-}: ResultItemProps) {
+export function ResultItem({ store, item, active, first, renderIcon }: ResultItemProps) {
   return (
     <div
       className={cn(
@@ -57,13 +49,7 @@ export function ResultItem({
       >
         {renderIcon?.(item) ?? "⌘"}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-sm">{item.title}</span>
-        {item.subtitle ? (
-          <span className="truncate text-xs text-muted-foreground">{item.subtitle}</span>
-        ) : null}
-      </span>
-      {renderAccessory?.(item)}
+      <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>
     </div>
   );
 }

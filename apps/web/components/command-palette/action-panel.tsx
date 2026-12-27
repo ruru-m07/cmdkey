@@ -2,7 +2,7 @@
 
 import { useCommandSelector } from "@cmdkey/react";
 import type { CommandItem, CommandStore } from "@cmdkey/react/store";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
@@ -37,17 +37,22 @@ function ActionItem({
   readonly renderIcon?: (item: CommandItem) => ReactNode;
 }) {
   return (
-    <button
+    // biome-ignore lint/a11y/useFocusableInteractive: the search field keeps focus and points at the active option.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the dialog through the store.
+    <div
+      aria-disabled={item.disabled ? true : undefined}
+      aria-selected={active}
       className={cn(
-        "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm",
-        active ? "bg-accent" : "hover:bg-accent/60",
+        "flex w-full cursor-default items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-sm [&_svg]:size-4 [&_svg]:shrink-0",
+        active ? "bg-accent" : undefined,
         item.disabled ? "cursor-not-allowed opacity-50" : undefined,
       )}
       data-active={active ? "" : undefined}
       data-item-id={item.id}
-      disabled={item.disabled}
-      type="button"
+      id={`cmdkey-action-${item.id}`}
+      role="option"
       onClick={() => {
+        if (item.disabled) return;
         store.setActive(item.id);
         void store.run(item.id);
       }}
@@ -56,12 +61,12 @@ function ActionItem({
         store.setActive(item.id);
       }}
     >
-      <span className="flex items-center gap-2">
+      <span className="flex min-w-0 items-center gap-2">
         {renderIcon?.(item)}
-        {item.title}
+        <span className="truncate">{item.title}</span>
       </span>
       {item.shortcut ? <Kbd>{formatShortcut(item.shortcut)}</Kbd> : null}
-    </button>
+    </div>
   );
 }
 
@@ -77,6 +82,7 @@ export function ActionPanel({
   const query = useCommandSelector(store, (state) => state.query());
   const activeId = useCommandSelector(store, (state) => state.activeId());
   const listRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
 
   useEffect(() => {
     if (!open || activeId == null) return;
@@ -90,13 +96,18 @@ export function ActionPanel({
     <section
       className={cn(
         "absolute inset-x-2 bottom-14 z-20 pt-1 sm:right-3 sm:left-auto sm:w-88",
-        "rounded-xl border bg-[color-mix(in_oklab,var(--color-black)_3%,var(--color-white))]",
+        "rounded-xl border bg-[color-mix(in_oklab,var(--color-foreground)_5%,var(--color-canvas))]",
       )}
       aria-label="Contextual actions"
     >
       <input
         className="w-full border-0 bg-transparent px-3 pt-4 pb-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-0"
         aria-label="Search actions"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={actions.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={activeId != null ? `cmdkey-action-${activeId}` : undefined}
         autoComplete="off"
         // biome-ignore lint/a11y/noAutofocus: the palette search is the dialog's entry point.
         autoFocus
@@ -108,6 +119,8 @@ export function ActionPanel({
       />
       <div
         className="max-h-64 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1"
+        id={listId}
+        aria-label="Contextual actions"
         ref={listRef}
         role="listbox"
       >

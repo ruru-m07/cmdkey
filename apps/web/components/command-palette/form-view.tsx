@@ -2,7 +2,7 @@
 
 import { useCommandSelector } from "@cmdkey/react";
 import type { CommandStore, FieldValue, FormField } from "@cmdkey/react/store";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -145,6 +145,25 @@ export function FormView({ store }: { readonly store: CommandStore }) {
   const page = useCommandSelector(store, (state) => state.mainPage());
   const draft = useCommandSelector(store, (state) => state.draft());
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const titleId = useId();
+  const invalid = Object.keys(draft.errors).join();
+
+  // Opening a form puts the cursor in its first control.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per form page.
+  useEffect(() => {
+    formRef.current
+      ?.querySelector<HTMLElement>(
+        "input:not([disabled]), textarea:not([disabled]), [role=combobox]",
+      )
+      ?.focus();
+  }, [page.renderKey, page.title]);
+
+  // A failed submit moves focus to the first field that needs attention.
+  useEffect(() => {
+    if (invalid.length === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [invalid]);
 
   return (
     <>
@@ -161,6 +180,9 @@ export function FormView({ store }: { readonly store: CommandStore }) {
         ) : null}
       </div>
       <form
+        aria-labelledby={titleId}
+        noValidate
+        ref={formRef}
         className="max-h-[min(65dvh,38rem)] space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5"
         onSubmit={(event) => {
           event.preventDefault();
@@ -168,7 +190,10 @@ export function FormView({ store }: { readonly store: CommandStore }) {
         }}
       >
         <header className="space-y-1.5">
-          <h2 className="text-pretty text-xl font-semibold tracking-tight text-foreground">
+          <h2
+            id={titleId}
+            className="text-pretty text-xl font-semibold tracking-tight text-foreground"
+          >
             {page.title}
           </h2>
           {page.description ? (

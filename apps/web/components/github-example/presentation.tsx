@@ -3,7 +3,7 @@
 import type { CommandItem } from "@cmdkey/react/store";
 import { GitPullRequest } from "lucide-react";
 
-import { actionIcon, commandAccessory, commandIcon } from "./icons";
+import { actionIcon, commandIcon } from "./icons";
 
 function calculate(query: string): { readonly expression: string; readonly result: string } | null {
   const match = query.match(/^\s*(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)\s*$/);
@@ -43,18 +43,6 @@ export function renderGithubActionIcon(item: CommandItem) {
   const Icon = actionIcon(item.id);
   if (!Icon) return null;
   return <Icon />;
-}
-
-export function renderGithubAccessory(item: CommandItem) {
-  const accessory = item.id.startsWith("pull-requests/")
-    ? "Pull Request"
-    : commandAccessory(item.id);
-  if (!accessory) return null;
-  return (
-    <span className="hidden shrink-0 text-[0.6875rem] font-medium text-muted-foreground group-data-active:text-canvas/70 sm:inline">
-      {accessory}
-    </span>
-  );
 }
 
 export function renderGithubAnnotation(query: string) {

@@ -93,6 +93,13 @@ export class Sources {
     return merged;
   }
 
+  /** True while a selected source reports a next page and is not mid-request. */
+  hasMore(sourceIds: readonly string[] | null): boolean {
+    return this.#selected(sourceIds).some(
+      (attempt) => attempt.nextCursor != null && attempt.status !== "loading",
+    );
+  }
+
   /** Loading wins over error, so a retry does not keep the failed state on screen. */
   summary(sourceIds: readonly string[] | null): "idle" | "loading" | "ready" | "error" {
     const selected = this.#selected(sourceIds);
