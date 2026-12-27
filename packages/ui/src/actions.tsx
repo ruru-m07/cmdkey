@@ -1,106 +1,111 @@
 "use client";
 
-import { useCommandSelector } from "@cmdkey/react";
+import { formatShortcut, useCommandActions, useCommandItem } from "@cmdkey/react";
 import type { CommandItem } from "@cmdkey/react/store";
-import { useEffect, useId, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 
 import { usePalette } from "./context.js";
-import { revealItem } from "./reveal.js";
-import { formatShortcut } from "./shortcut.js";
+import { type PartProps, useSlot } from "./part.js";
 
-function ActionRow({ item, active }: { readonly item: CommandItem; readonly active: boolean }) {
-  const { store, classNames, renderActionItem } = usePalette();
-  return (
-    // biome-ignore lint/a11y/useFocusableInteractive: the search field keeps focus and points at the active option.
-    // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the dialog through the store.
-    <div
-      aria-disabled={item.disabled ? true : undefined}
-      aria-selected={active}
-      className={classNames.actionItem}
-      data-active={active ? "" : undefined}
-      data-disabled={item.disabled ? "" : undefined}
-      data-item-id={item.id}
-      data-slot="action-item"
-      id={`cmdkey-action-${item.id}`}
-      role="option"
-      onClick={() => {
-        if (item.disabled) return;
-        store.setActive(item.id);
-        void store.run(item.id);
-      }}
-    >
-      {renderActionItem?.(item, { active }) ?? (
-        <>
-          <span>{item.title}</span>
-          {item.shortcut ? (
-            <kbd className={classNames.kbd}>{formatShortcut(item.shortcut)}</kbd>
-          ) : null}
-        </>
-      )}
-    </div>
-  );
+export interface ActionItemProps extends Omit<PartProps<"div", { active: boolean }>, "children"> {
+  readonly item: CommandItem;
+  readonly children?: ReactNode | ((state: { readonly active: boolean }) => ReactNode);
 }
 
-/** The second stack. It floats over the list and never replaces it. */
-export function ActionPanel() {
-  const { store, classNames, labels } = usePalette();
-  const open = useCommandSelector(store, (state) => state.actionsOpen());
-  const actions = useCommandSelector(store, (state) => state.actions());
-  const query = useCommandSelector(store, (state) => state.query());
-  const activeId = useCommandSelector(store, (state) => state.activeId());
+/** One row of the actions panel. */
+export function ActionItem({ item, className, render, ref, children, ...rest }: ActionItemProps) {
+  const { store, classNames, renderActionItem, id } = usePalette();
+  const row = useCommandItem(store, item, { id, actions: true });
+  const state = { active: row.active };
+  const content =
+    typeof children === "function"
+      ? children(state)
+      : (children ??
+        renderActionItem?.(item, state) ?? (
+          <>
+            <span>{item.title}</span>
+            {item.shortcut ? (
+              <kbd className={classNames.kbd}>{formatShortcut(item.shortcut)}</kbd>
+            ) : null}
+          </>
+        ));
+  return useSlot({
+    tag: "div",
+    slot: "action-item",
+    className,
+    fallback: classNames.actionItem,
+    render,
+    ref: ref as never,
+    props: { ...row.getItemProps(), children: content },
+    rest,
+  });
+}
+
+export interface ActionsProps extends Omit<PartProps<"section">, "children"> {
+  /** Defaults to a search field, the rows and an empty message. */
+  readonly children?:
+    | ReactNode
+    | ((
+        actions: ReturnType<typeof useCommandActions> & {
+          /** Put this on the element that scrolls so the active row stays visible. */
+          readonly listRef: RefObject<HTMLDivElement | null>;
+        },
+      ) => ReactNode);
+}
+
+/**
+ * The second stack: a search field and list over the active command's actions.
+ * It floats over the list and never replaces it. Renders nothing while closed.
+ */
+export function Actions({ className, render, ref, children, ...rest }: ActionsProps) {
+  const { store, classNames, labels, id } = usePalette();
   const listRef = useRef<HTMLDivElement>(null);
-  const listId = useId();
+  const actions = useCommandActions(store, { id, scrollRef: listRef });
 
-  useEffect(() => {
-    if (!open || activeId == null) return;
-    const node = listRef.current?.querySelector(`[data-item-id="${CSS.escape(activeId)}"]`);
-    if (node instanceof HTMLElement) revealItem(node, listRef.current);
-  }, [activeId, open]);
+  const body =
+    typeof children === "function"
+      ? children({ ...actions, listRef })
+      : (children ?? (
+          <>
+            <input
+              aria-label={labels.actionsSearch}
+              className={classNames.actionSearch}
+              data-slot="action-search"
+              // biome-ignore lint/a11y/noAutofocus: opening the panel is a request to type in it.
+              autoFocus
+              placeholder={labels.actionsSearch}
+              {...actions.getSearchProps()}
+            />
+            <div
+              aria-label={labels.actionsPanel}
+              className={classNames.actionList}
+              data-slot="action-list"
+              ref={listRef}
+              role="listbox"
+              style={{ overflowY: "auto", overscrollBehavior: "contain" }}
+              {...actions.getListProps()}
+            >
+              {actions.items.map((item) => (
+                <ActionItem item={item} key={item.id} />
+              ))}
+            </div>
+            {actions.items.length === 0 ? (
+              <div className={classNames.actionEmpty} data-slot="action-empty">
+                {labels.actionsEmpty}
+              </div>
+            ) : null}
+          </>
+        ));
 
-  if (!open) return null;
-
-  return (
-    <section
-      aria-label={labels.actionsPanel}
-      className={classNames.actionPanel}
-      data-slot="action-panel"
-    >
-      <input
-        aria-activedescendant={activeId != null ? `cmdkey-action-${activeId}` : undefined}
-        aria-autocomplete="list"
-        aria-controls={listId}
-        aria-expanded={actions.length > 0}
-        aria-label={labels.actionsSearch}
-        autoComplete="off"
-        className={classNames.actionSearch}
-        data-cmdkey-search="true"
-        data-slot="action-search"
-        // biome-ignore lint/a11y/noAutofocus: opening the panel is a request to type in it.
-        autoFocus
-        placeholder={labels.actionsSearch}
-        role="combobox"
-        spellCheck={false}
-        value={query}
-        onChange={(event) => store.setQuery(event.target.value)}
-      />
-      <div
-        aria-label={labels.actionsPanel}
-        className={classNames.actionList}
-        data-slot="action-list"
-        id={listId}
-        ref={listRef}
-        role="listbox"
-        style={{ overflowY: "auto", overscrollBehavior: "contain" }}
-      >
-        {actions.map((item) => (
-          <ActionRow active={item.id === activeId} item={item} key={item.id} />
-        ))}
-      </div>
-      {actions.length === 0 ? (
-        <div className={classNames.actionEmpty} data-slot="action-empty">
-          {labels.actionsEmpty}
-        </div>
-      ) : null}
-    </section>
-  );
+  const element = useSlot({
+    tag: "section",
+    slot: "action-panel",
+    className,
+    fallback: classNames.actionPanel,
+    render,
+    ref: ref as never,
+    props: { "aria-label": labels.actionsPanel, children: body },
+    rest,
+  });
+  return actions.open ? element : null;
 }

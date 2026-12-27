@@ -16,6 +16,13 @@ function make(extra: Partial<ConstructorParameters<typeof CommandStore>[0]> = {}
   });
 }
 
+/** A list row by command id. Element ids are unique per palette, so tests use the stable data attribute. */
+function row(id: string): HTMLElement {
+  const node = document.querySelector<HTMLElement>(`[data-slot="item"][data-item-id="${id}"]`);
+  if (node == null) throw new Error(`no row for ${id}`);
+  return node;
+}
+
 function search(): HTMLInputElement {
   const input = document.querySelector<HTMLInputElement>("[data-cmdkey-search]");
   if (input == null) throw new Error("the search field is not rendered");
@@ -51,9 +58,9 @@ describe("CommandPalette", () => {
     store.open();
     render(<CommandPalette store={store} />);
 
-    expect(search().getAttribute("aria-activedescendant")).toBe("cmdkey-item-alpha");
+    expect(search().getAttribute("aria-activedescendant")).toBe(row("alpha").id);
     act(() => store.move("next"));
-    expect(search().getAttribute("aria-activedescendant")).toBe("cmdkey-item-beta");
+    expect(search().getAttribute("aria-activedescendant")).toBe(row("beta").id);
     expect(document.querySelector("[data-active]")?.textContent).toBe("Beta");
   });
 
@@ -123,7 +130,7 @@ describe("CommandPalette", () => {
     render(<CommandPalette store={store} />);
 
     await act(async () => {
-      fireEvent.click(document.querySelector("#cmdkey-item-gamma") as Element);
+      fireEvent.click(row("gamma") as Element);
     });
     expect(store.openState()).toBe("closed");
   });
@@ -221,7 +228,11 @@ describe("CommandPalette", () => {
 
     act(() => store.openActions());
     expect(document.querySelector("[data-slot=action-panel]")).not.toBeNull();
-    expect(document.querySelector("#cmdkey-action-archive")?.getAttribute("role")).toBe("option");
+    expect(
+      document
+        .querySelector('[data-slot="action-item"][data-item-id="archive"]')
+        ?.getAttribute("role"),
+    ).toBe("option");
 
     await act(async () => {
       fireEvent.keyDown(document.querySelector("[data-slot=action-search]") as Element, {
@@ -382,7 +393,7 @@ describe("pointer", () => {
     store.open();
     render(<CommandPalette store={store} />);
 
-    const beta = document.querySelector("#cmdkey-item-beta") as Element;
+    const beta = row("beta") as Element;
     fireEvent.mouseMove(beta);
     fireEvent.mouseEnter(beta);
     fireEvent.mouseOver(beta);
@@ -402,7 +413,7 @@ describe("pointer", () => {
     render(<CommandPalette store={store} />);
 
     await act(async () => {
-      fireEvent.click(document.querySelector("#cmdkey-item-two") as Element);
+      fireEvent.click(row("two") as Element);
     });
     expect(ran).toEqual(["two"]);
   });

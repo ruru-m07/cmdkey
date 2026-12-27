@@ -7,6 +7,8 @@ export interface CommandPaletteClassNames {
   /** Positions the popup. Fixed `padding-top` here keeps the search field from moving. */
   readonly viewport?: string;
   readonly popup?: string;
+  /** The surface of an inline palette, in place of the dialog popup. */
+  readonly surface?: string;
   readonly header?: string;
   readonly back?: string;
   readonly search?: string;

@@ -1,26 +1,27 @@
 "use client";
 
 import { Checkbox } from "@base-ui/react/checkbox";
-import { Field } from "@base-ui/react/field";
+import { Field as BaseField } from "@base-ui/react/field";
 import { Select } from "@base-ui/react/select";
-import { useCommandSelector } from "@cmdkey/react";
-import type { CommandStore, FieldValue, FormField } from "@cmdkey/react/store";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCommandForm, useCommandSelector } from "@cmdkey/react";
+import type { FormField } from "@cmdkey/react/store";
+import { useContext, useId, useState } from "react";
 
-import { usePalette } from "./context.js";
+import { PortalContext, usePalette } from "./context.js";
+import { type PartProps, useSlot } from "./part.js";
+import { Back, Header } from "./search.js";
 
-interface ControlProps {
-  readonly store: CommandStore;
-  readonly field: FormField;
-  readonly value: FieldValue | undefined;
-  readonly error: string | undefined;
-  readonly disabled: boolean;
-  /** A node inside the dialog, so a select opening here does not count as an outside press. */
-  readonly portal: HTMLElement | null;
-}
-
-function FieldControl({ store, field, value, error, disabled, portal }: ControlProps) {
-  const { classNames } = usePalette();
+/**
+ * One control of a form page, on Base UI Field, Checkbox or Select. It reads its
+ * own value and error, so typing in one field does not re-render the others.
+ * A select opens into the nearest `FormPage`, so it does not count as an outside press.
+ */
+export function Field({ field }: { readonly field: FormField }) {
+  const { store, classNames } = usePalette();
+  const portal = useContext(PortalContext);
+  const value = useCommandSelector(store, (state) => state.draft().values[field.id]);
+  const error = useCommandSelector(store, (state) => state.draft().errors[field.id]);
+  const disabled = useCommandSelector(store, (state) => state.draft().submitting);
   const common = {
     className: classNames.field,
     "data-slot": "field",
@@ -31,8 +32,8 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
 
   if (field.type === "checkbox") {
     return (
-      <Field.Root {...common}>
-        <Field.Label className={classNames.fieldLabel}>
+      <BaseField.Root {...common}>
+        <BaseField.Label className={classNames.fieldLabel}>
           <Checkbox.Root
             checked={value === true}
             className={classNames.checkbox}
@@ -41,11 +42,11 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
             <Checkbox.Indicator className={classNames.checkboxIndicator} />
           </Checkbox.Root>
           {field.label}
-        </Field.Label>
-        <Field.Error className={classNames.fieldError} match={error != null}>
+        </BaseField.Label>
+        <BaseField.Error className={classNames.fieldError} match={error != null}>
           {error}
-        </Field.Error>
-      </Field.Root>
+        </BaseField.Error>
+      </BaseField.Root>
     );
   }
 
@@ -53,8 +54,8 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
     const multiple = field.type === "multi-select";
     const options = field.options ?? [];
     return (
-      <Field.Root {...common}>
-        <Field.Label className={classNames.fieldLabel}>{field.label}</Field.Label>
+      <BaseField.Root {...common}>
+        <BaseField.Label className={classNames.fieldLabel}>{field.label}</BaseField.Label>
         <Select.Root
           items={options}
           modal={false}
@@ -77,8 +78,8 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
             <Select.Value />
             <Select.Icon className={classNames.selectIcon}>▾</Select.Icon>
           </Select.Trigger>
-          {portal ? (
-            <Select.Portal container={portal}>
+          {
+            <Select.Portal container={portal ?? undefined}>
               <Select.Positioner alignItemWithTrigger={false} sideOffset={4}>
                 <Select.Popup className={classNames.selectPopup} data-slot="select-popup">
                   {options.map((option) => (
@@ -93,18 +94,18 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
                 </Select.Popup>
               </Select.Positioner>
             </Select.Portal>
-          ) : null}
+          }
         </Select.Root>
-        <Field.Error className={classNames.fieldError} match={error != null}>
+        <BaseField.Error className={classNames.fieldError} match={error != null}>
           {error}
-        </Field.Error>
-      </Field.Root>
+        </BaseField.Error>
+      </BaseField.Root>
     );
   }
 
   const control =
     field.type === "textarea" ? (
-      <Field.Control
+      <BaseField.Control
         className={classNames.fieldControl}
         render={<textarea />}
         required={field.required}
@@ -112,7 +113,7 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
         onValueChange={(next) => store.setField(field.id, next)}
       />
     ) : (
-      <Field.Control
+      <BaseField.Control
         className={classNames.fieldControl}
         required={field.required}
         type={field.type === "text" ? "text" : field.type}
@@ -124,89 +125,69 @@ function FieldControl({ store, field, value, error, disabled, portal }: ControlP
     );
 
   return (
-    <Field.Root {...common}>
-      <Field.Label className={classNames.fieldLabel}>{field.label}</Field.Label>
+    <BaseField.Root {...common}>
+      <BaseField.Label className={classNames.fieldLabel}>{field.label}</BaseField.Label>
       {control}
-      <Field.Error className={classNames.fieldError} match={error != null}>
+      <BaseField.Error className={classNames.fieldError} match={error != null}>
         {error}
-      </Field.Error>
-    </Field.Root>
+      </BaseField.Error>
+    </BaseField.Root>
   );
 }
 
-export function FormPage() {
-  const { store, classNames, labels } = usePalette();
-  const page = useCommandSelector(store, (state) => state.mainPage());
-  const draft = useCommandSelector(store, (state) => state.draft());
-  const [portal, setPortal] = useState<HTMLDivElement | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
+export interface FormProps extends Omit<PartProps<"form">, "children"> {
+  /** Defaults to one `Field` per form field. */
+  readonly children?: React.ReactNode;
+}
+
+/** The form element: title, description and fields, wired to submit and to focus. */
+export function Form({ className, render, ref, children, ...rest }: FormProps) {
+  const { store, classNames } = usePalette();
+  const form = useCommandForm(store);
   const titleId = useId();
-  const invalid = Object.keys(draft.errors).join();
+  return useSlot({
+    tag: "form",
+    slot: "form",
+    className,
+    fallback: classNames.form,
+    render,
+    ref: ref as never,
+    props: {
+      ...form.getFormProps(),
+      "aria-labelledby": titleId,
+      style: { overflowY: "auto", overscrollBehavior: "contain" },
+      children: (
+        <>
+          <header className={classNames.formHeader}>
+            <h2 className={classNames.formTitle} id={titleId}>
+              {form.page.title}
+            </h2>
+            {form.page.description ? (
+              <p className={classNames.formDescription}>{form.page.description}</p>
+            ) : null}
+          </header>
+          {children ?? form.draft.fields.map((field) => <Field field={field} key={field.id} />)}
+        </>
+      ),
+    },
+    rest,
+  });
+}
 
-  // Opening a form puts the cursor in its first control.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per form page.
-  useEffect(() => {
-    formRef.current
-      ?.querySelector<HTMLElement>(
-        "input:not([disabled]), textarea:not([disabled]), [role=combobox]",
-      )
-      ?.focus();
-  }, [page.renderKey, page.title]);
-
-  // A failed submit moves focus to the first field that needs attention.
-  useEffect(() => {
-    if (invalid.length === 0) return;
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [invalid]);
-
+/** A form page: Back when there is somewhere to go, the form, and a node for popups to open into. */
+export function FormPage() {
+  const { store } = usePalette();
+  const canGoBack = useCommandSelector(store, (state) => state.mainPage().canGoBack);
+  const [portal, setPortal] = useState<HTMLDivElement | null>(null);
   return (
-    <>
-      {page.canGoBack ? (
-        <div className={classNames.header} data-page="form" data-slot="header">
-          <button
-            aria-label={labels.back}
-            className={classNames.back}
-            data-slot="back"
-            type="button"
-            onClick={() => store.pop()}
-          >
-            <span aria-hidden="true">←</span>
-          </button>
-        </div>
+    <PortalContext value={portal}>
+      {canGoBack ? (
+        <Header>
+          <Back />
+        </Header>
       ) : null}
-      <form
-        aria-labelledby={titleId}
-        className={classNames.form}
-        data-slot="form"
-        noValidate
-        ref={formRef}
-        style={{ overflowY: "auto", overscrollBehavior: "contain" }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void store.submit();
-        }}
-      >
-        <header className={classNames.formHeader}>
-          <h2 className={classNames.formTitle} id={titleId}>
-            {page.title}
-          </h2>
-          {page.description ? (
-            <p className={classNames.formDescription}>{page.description}</p>
-          ) : null}
-        </header>
-        {draft.fields.map((field) => (
-          <FieldControl
-            disabled={draft.submitting}
-            error={draft.errors[field.id]}
-            field={field}
-            key={field.id}
-            portal={portal}
-            store={store}
-            value={draft.values[field.id]}
-          />
-        ))}
-      </form>
+      <Form />
       <div ref={setPortal} />
-    </>
+    </PortalContext>
   );
 }
