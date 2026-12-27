@@ -15,15 +15,15 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./persistence": {
-      "types": "./dist/persistence.d.ts",
-      "import": "./dist/persistence.js",
-      "default": "./dist/persistence.js"
-    },
     "./store": {
       "types": "./dist/store.d.ts",
       "import": "./dist/store.js",
       "default": "./dist/store.js"
+    },
+    "./persist": {
+      "types": "./dist/persist.d.ts",
+      "import": "./dist/persist.js",
+      "default": "./dist/persist.js"
     }
   },
   "scripts": {
@@ -41,8 +41,7 @@
     "directory": "packages/react"
   },
   "dependencies": {
-    "@cmdkey/core": "workspace:*",
-    "@cmdkey/dom": "workspace:*"
+    "@cmdkey/core": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19.3.1"

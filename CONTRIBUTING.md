@@ -1,14 +1,9 @@
 # Contributing to CmdKey
 
-CmdKey is a Bun workspace. The published direction is the store described in
-[docs/plan-react-runtime.md](docs/plan-react-runtime.md). The packages still in the tree are the
-previous implementation and go away as that plan lands.
-
-Until then, the dependency direction of the code in the tree is:
+CmdKey is a Bun workspace. The design is in [docs/plan-react-runtime.md](docs/plan-react-runtime.md).
 
 ```text
-@cmdkey/core  <-  @cmdkey/dom  <-  @cmdkey/react
-                              \-  @cmdkey/solid
+@cmdkey/core  <-  @cmdkey/react
 ```
 
 ## Local development

@@ -1,50 +1,36 @@
 # @cmdkey/core
 
-The framework-neutral CmdKey runtime. Use it directly when an application owns the flow outside a
-React, Solid, or DOM render tree.
-
-> **v0.2 repository API:** This API is implemented in this repository but has not been published
-> yet. The currently published v0.1 package uses the earlier API.
+The CmdKey command runtime. `CommandStore` owns registration, the session, async sources,
+execution, and learned ranking. It renders nothing and has no React or DOM dependency.
 
 ```sh
 bun add @cmdkey/core
 ```
 
 ```ts
-import { createCmdKey, type CmdKeyCommandDefinition } from "@cmdkey/core";
+import { CommandStore } from "@cmdkey/core";
 
-const commands = [
-  {
-    id: "settings.open",
-    title: "Open settings",
-    action: {
-      type: "run",
-      id: "open",
-      title: "Open settings",
-      run: () => window.location.assign("/settings"),
-    },
+const commands = new CommandStore();
+
+commands.register({
+  id: "settings.open",
+  title: "Open settings",
+  keywords: ["preferences"],
+  run: () => {
+    location.assign("/settings");
   },
-] satisfies readonly CmdKeyCommandDefinition[];
+});
 
-const flow = createCmdKey({ commands });
-const unsubscribe = flow.subscribe(() => render(flow.getSnapshot()));
-
-flow.open();
-
-// Host teardown
-unsubscribe();
-flow.destroy();
+commands.open();
+commands.setQuery("set");
+commands.list();
+commands.move("next");
+await commands.run();
 ```
 
-Core owns command registration, immutable snapshots, search, independent navigation surfaces,
-sources, execution, forms, and optional learned ranking. It never imports DOM or framework code.
+Reads are methods (`list()`, `page()`, `footer()`, `activeId()`). Arrow keys change `activeId()`
+only, so `list()` keeps the same array. `subscribe` fires once at the end of each transaction.
 
-Definitions use explicit discriminated contracts:
+Optional browser ranking persistence is in `@cmdkey/core/persist`.
 
-- commands are searchable entries with a primary `action` and contextual `actions`;
-- actions are `run`, `submenu`, or `view` variants;
-- views are `list`, `detail`, `form`, or `custom` variants;
-- form fields encode their value shape in their field type.
-
-The replacement for this package is described in the repository
-[plan](../../docs/plan-react-runtime.md).
+The design is in the repository [plan](../../docs/plan-react-runtime.md).

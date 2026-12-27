@@ -76,32 +76,32 @@ Eight classes. A command is a plain object in a map. Pure match and decay functi
 
 Constructor options are the initial value. Later changes to those objects do nothing. The app calls methods.
 
-| Method | Behavior |
-| --- | --- |
-| `register(command)` | Add or replace by id. Returns `dispose`. |
-| `registerAll(commands)` | One transaction, one notification. |
-| `registerSource(source)` | Register an async source. |
-| `open()` / `close()` / `setOpen(open)` | Opening shows the root page. |
-| `setQuery(query)` | Active page query. Starts source work. |
-| `query()` / `activeId()` / `openState()` | Scalars. Same return when unchanged. |
-| `list()` | Ranked items for the active page. Same array until membership or order changes. |
-| `page()` | Kind, title, query, and whether Back applies. |
-| `sections()` | `list()` already grouped. |
-| `listState()` | `ready`, `loading`, `empty`, or `error`. Loading keeps the previous items on screen. |
-| `move(direction)` | `next`, `previous`, `first`, `last`. Changes `activeId` only. |
-| `setActive(id)` | Pointer and keyboard share this. |
-| `run(id?)` | Runs the active item, or `id`. |
-| `openActions()` / `closeActions()` / `actions()` | Second stack. Does not replace `list()`. |
-| `footer()` | Primary action, shortcut actions, form submit, and whether more actions exist. |
-| `push(view)` / `pop()` / `reset()` | Main stack. |
-| `handleKey(event)` | Session keys. Returns `true` when handled. |
-| `setField` / `submit` / `draft()` | Form values. The app renders the inputs. |
-| `confirmation()` / `confirm()` / `cancelConfirmation()` | Pending confirm. The app renders it. |
-| `notice()` | Latest execution error, or nothing. |
-| `loadMore()` | Next page from the active source. |
-| `batch(fn)` | Runs `fn`, notifies once. |
-| `subscribe(listener)` | Returns `unsubscribe`. Fires at the end of the outermost transaction. |
-| `destroy()` | Aborts sources, drops listeners, releases ranking. |
+| Method                                                  | Behavior                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `register(command)`                                     | Add or replace by id. Returns `dispose`.                                             |
+| `registerAll(commands)`                                 | One transaction, one notification.                                                   |
+| `registerSource(source)`                                | Register an async source.                                                            |
+| `open()` / `close()` / `setOpen(open)`                  | Opening shows the root page.                                                         |
+| `setQuery(query)`                                       | Active page query. Starts source work.                                               |
+| `query()` / `activeId()` / `openState()`                | Scalars. Same return when unchanged.                                                 |
+| `list()`                                                | Ranked items for the active page. Same array until membership or order changes.      |
+| `page()`                                                | Kind, title, query, and whether Back applies.                                        |
+| `sections()`                                            | `list()` already grouped.                                                            |
+| `listState()`                                           | `ready`, `loading`, `empty`, or `error`. Loading keeps the previous items on screen. |
+| `move(direction)`                                       | `next`, `previous`, `first`, `last`. Changes `activeId` only.                        |
+| `setActive(id)`                                         | Pointer and keyboard share this.                                                     |
+| `run(id?)`                                              | Runs the active item, or `id`.                                                       |
+| `openActions()` / `closeActions()` / `actions()`        | Second stack. Does not replace `list()`.                                             |
+| `footer()`                                              | Primary action, shortcut actions, form submit, and whether more actions exist.       |
+| `push(view)` / `pop()` / `reset()`                      | Main stack.                                                                          |
+| `handleKey(event)`                                      | Session keys. Returns `true` when handled.                                           |
+| `setField` / `submit` / `draft()`                       | Form values. The app renders the inputs.                                             |
+| `confirmation()` / `confirm()` / `cancelConfirmation()` | Pending confirm. The app renders it.                                                 |
+| `notice()`                                              | Latest execution error, or nothing.                                                  |
+| `loadMore()`                                            | Next page from the active source.                                                    |
+| `batch(fn)`                                             | Runs `fn`, notifies once.                                                            |
+| `subscribe(listener)`                                   | Returns `unsubscribe`. Fires at the end of the outermost transaction.                |
+| `destroy()`                                             | Aborts sources, drops listeners, releases ranking.                                   |
 
 A list item is `{ id, title, subtitle, section, disabled, shortcut }`. It does not carry `active`. Arrow keys do not rebuild the array.
 
@@ -168,14 +168,10 @@ IndexedDB uses `fake-indexeddb`.
 
 ### Runtime order
 
-Each step leaves the branch buildable. The demo stays on the old import until step 4.
-
-1. `CommandStore`, `Registry`, and `Session`, with tests for register, query, active id, and `batch`. Not exported yet.
-2. Frecency and `MemoryRankingStore` behind `Ranker`. Port the numeric tests.
-3. Source attempts, outcomes, confirmation, and the form draft.
-4. The two hooks. Point `apps/web` at the store. The existing palette components become temporary callers of `list()`, `page()`, and `footer()` while `@cmdkey/ui` does not exist yet.
-5. Move `IndexedDBRankingStore` to `@cmdkey/core/persist`.
-6. Delete `packages/dom`, `packages/solid`, the old runtime, and the React primitive kit. Update Tegami.
+All six steps are done: the store, ranker, sources and outcomes, the hooks with the demo on the
+store, `@cmdkey/core/persist`, and the removal of `packages/dom`, `packages/solid`, the old runtime
+and the React primitive kit. `bun packages/core/benchmarks/navigation.ts` measures `move()` and
+query cost; at 10,000 commands a query takes about 15ms and an arrow key about 0.06ms.
 
 ## Code rules
 
@@ -201,14 +197,14 @@ Taken from `FileModel`, `LineMap`, `DiffModel`, and `RowSource` in Pierre's diff
 
 Base UI owns the chrome the store should not reimplement: Dialog, Alert Dialog, and form fields. The store owns the list. The shell does not use Base UI Combobox or Autocomplete, because those keep their own query and highlighted row.
 
-| Piece | Owner |
-| --- | --- |
-| Modal, focus trap, scroll lock, outside press | Base UI Dialog |
-| Confirmation | Base UI Alert Dialog |
-| Text, checkbox, select on a form page | Base UI Field |
-| Search, sections, empty, loading, error, load-more, active row, action stack | Store, rendered by the shell |
-| Escape while a page can pop, a query can clear, or a confirmation is open | Shell cancels the dialog dismiss and calls the store |
-| Outside press and the close button | Dialog closes the store |
+| Piece                                                                        | Owner                                                |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Modal, focus trap, scroll lock, outside press                                | Base UI Dialog                                       |
+| Confirmation                                                                 | Base UI Alert Dialog                                 |
+| Text, checkbox, select on a form page                                        | Base UI Field                                        |
+| Search, sections, empty, loading, error, load-more, active row, action stack | Store, rendered by the shell                         |
+| Escape while a page can pop, a query can clear, or a confirmation is open    | Shell cancels the dialog dismiss and calls the store |
+| Outside press and the close button                                           | Dialog closes the store                              |
 
 The shell includes every mode. The app styles with `classNames` and replaces markup only through a slot.
 
@@ -232,7 +228,7 @@ import { CommandPalette } from "@cmdkey/ui";
     empty: "px-5 py-10 text-center text-sm",
     footer: "flex justify-end gap-1 border-t px-2 py-2",
   }}
-/>
+/>;
 ```
 
 `renderItem` is the row. `classNames` covers the other regions. `renderPage` and `renderFooter` are optional. `footer.actions` is already the primary action, the shortcuts, and the form submit. Active, disabled, and page kind are data attributes. The package ships no Tailwind and no colors.

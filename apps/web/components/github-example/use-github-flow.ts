@@ -1,7 +1,7 @@
 "use client";
 
 import { useCommandStore } from "@cmdkey/react";
-import { createIndexedDBRankingStore } from "@cmdkey/react/persistence";
+import { createIndexedDBRankingStore } from "@cmdkey/react/persist";
 import { CommandStore } from "@cmdkey/react/store";
 import { useEffect, useRef, useState } from "react";
 

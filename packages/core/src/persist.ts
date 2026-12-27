@@ -1,3 +1,13 @@
+import {
+  createMemoryRankingStore,
+  DAY_MS,
+  FUTURE_SKEW_MS,
+  matchesRankingReset,
+  RETENTION_DAYS,
+  rankingRecordKeyV1,
+  recordSuccessfulUseV1,
+  sanitizeRankingRecord,
+} from "./ranking.js";
 import type {
   FeedbackCommit,
   RankingInvalidation,
@@ -9,17 +19,7 @@ import type {
   RankingResetSelector,
   RankingScope,
   RankingStore,
-} from "@cmdkey/core";
-import {
-  createMemoryRankingStore,
-  DAY_MS,
-  FUTURE_SKEW_MS,
-  matchesRankingReset,
-  RETENTION_DAYS,
-  rankingRecordKeyV1,
-  recordSuccessfulUseV1,
-  sanitizeRankingRecord,
-} from "@cmdkey/core";
+} from "./ranking-types.js";
 
 export interface RankingChannel {
   postMessage(message: RankingInvalidation): void;

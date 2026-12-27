@@ -1,6 +1,6 @@
 "use client";
 
-import { CommandStore, type CommandStoreOptions } from "@cmdkey/core/store";
+import { CommandStore, type CommandStoreOptions } from "@cmdkey/core";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { readSelection, type SelectionCache } from "./selection.js";
