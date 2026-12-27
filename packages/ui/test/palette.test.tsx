@@ -375,3 +375,35 @@ describe("CommandPalette", () => {
     expect(trigger?.textContent).toContain("main");
   });
 });
+
+describe("pointer", () => {
+  test("moving over a row never changes the active row", () => {
+    const store = make();
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    const beta = document.querySelector("#cmdkey-item-beta") as Element;
+    fireEvent.mouseMove(beta);
+    fireEvent.mouseEnter(beta);
+    fireEvent.mouseOver(beta);
+    expect(store.activeId()).toBe("alpha");
+    expect(document.querySelector("[data-active]")?.textContent).toBe("Alpha");
+  });
+
+  test("a click runs the clicked row and leaves the rest alone", async () => {
+    const ran: string[] = [];
+    const store = new CommandStore({
+      commands: [
+        { id: "one", title: "One", run: () => void ran.push("one") },
+        { id: "two", title: "Two", run: () => void ran.push("two") },
+      ],
+    });
+    store.open();
+    render(<CommandPalette store={store} />);
+
+    await act(async () => {
+      fireEvent.click(document.querySelector("#cmdkey-item-two") as Element);
+    });
+    expect(ran).toEqual(["two"]);
+  });
+});

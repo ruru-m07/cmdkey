@@ -27,10 +27,6 @@ function Row({ item, active }: { readonly item: CommandItem; readonly active: bo
         store.setActive(item.id);
         void store.run(item.id);
       }}
-      onMouseMove={() => {
-        if (item.disabled || active) return;
-        store.setActive(item.id);
-      }}
     >
       {renderItem?.(item, { active }) ?? (
         <>

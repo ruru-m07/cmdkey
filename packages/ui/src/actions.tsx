@@ -28,10 +28,6 @@ function ActionRow({ item, active }: { readonly item: CommandItem; readonly acti
         store.setActive(item.id);
         void store.run(item.id);
       }}
-      onMouseMove={() => {
-        if (item.disabled || active) return;
-        store.setActive(item.id);
-      }}
     >
       {renderActionItem?.(item, { active }) ?? (
         <>

@@ -34,7 +34,7 @@ const classNames: CommandPaletteClassNames = {
   groupLabel: "flex h-8 items-center px-(--panel-x-inner-gutter) text-xs text-muted-foreground",
   item: cn(
     "group flex min-h-10 touch-manipulation select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-foreground",
-    "data-active:bg-input/70 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+    "data-active:bg-input/70 not-data-active:not-data-disabled:hover:bg-input/35 data-disabled:cursor-not-allowed data-disabled:opacity-50",
     "forced-colors:data-active:outline forced-colors:data-active:outline-1 [@media(pointer:coarse)]:min-h-11",
   ),
   empty: "px-5 py-10 text-center text-sm text-muted-foreground",
@@ -61,7 +61,7 @@ const classNames: CommandPaletteClassNames = {
   actionList: "max-h-64 rounded-xl border bg-popover p-1",
   actionItem: cn(
     "flex w-full cursor-default items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-sm [&_svg]:size-4 [&_svg]:shrink-0",
-    "data-active:bg-accent data-disabled:cursor-not-allowed data-disabled:opacity-50",
+    "data-active:bg-accent not-data-active:not-data-disabled:hover:bg-accent/50 data-disabled:cursor-not-allowed data-disabled:opacity-50",
   ),
   actionEmpty: "px-4 py-8 text-center text-xs text-muted-foreground",
   form: "max-h-[min(65dvh,38rem)] space-y-4 px-4 pb-4 sm:px-5",

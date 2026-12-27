@@ -56,6 +56,10 @@ Only layout the library cannot work without is inline: the dialog viewport is `p
 and scroll containers are `overflow-y: auto`. Put the palette's top offset in `classNames.viewport`
 and its height in `classNames.list`, `form` and `actionList`.
 
+The pointer never moves the active row, as in Raycast: arrow keys own the selection, a click runs the
+row under the pointer, and hovering is only a `:hover` style. Style `data-active` strongly and
+`:hover` lightly.
+
 Keep the top edge fixed (`padding-top` on the viewport). A centered popup moves the search field
 every time the list changes height.
 
