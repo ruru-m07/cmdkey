@@ -34,7 +34,7 @@ const classNames: CommandPaletteClassNames = {
   groupLabel: "flex h-8 items-center px-(--panel-x-inner-gutter) text-xs text-muted-foreground",
   item: cn(
     "group flex min-h-10 touch-manipulation select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-foreground",
-    "data-active:bg-input/70 not-data-active:not-data-disabled:hover:bg-input/35 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+    "data-active:bg-input/70 not-data-active:not-data-disabled:hover:bg-input/45 data-disabled:cursor-not-allowed data-disabled:opacity-50",
     "forced-colors:data-active:outline forced-colors:data-active:outline-1 [@media(pointer:coarse)]:min-h-11",
   ),
   empty: "px-5 py-10 text-center text-sm text-muted-foreground",
