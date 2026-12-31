@@ -1,11 +1,10 @@
-import type { CmdKeyActionDefinition, CmdKeyCommandDefinition } from "@cmdkey/react";
+import type { Command, CommandAction } from "@cmdkey/react/store";
 import {
   Bell,
   BookOpen,
   CircleDot,
   Clipboard,
   Copy,
-  CornerDownLeft,
   FolderGit2,
   GitPullRequestArrow,
   GitPullRequestCreateArrow,
@@ -16,61 +15,55 @@ import {
   Smile,
   Trash,
 } from "lucide-react";
-import { github } from "./definitions";
-import { registerActionIcon, registerCommandIcon } from "./icons";
-import type { GithubContext, GithubItemData, GithubItemKind } from "./types";
-import { createPullRequestView, pullRequestListView } from "./views";
 
-type GithubCommand = CmdKeyCommandDefinition<GithubContext, GithubItemData>;
+import { registerActionIcon, registerCommandAccessory, registerCommandIcon } from "./icons";
+import { createPullRequestView, pullRequestListView } from "./views";
 
 interface ExampleCommand {
   readonly id: string;
   readonly title: string;
   readonly subtitle: string;
   readonly section: string;
-  readonly kind?: Exclude<GithubItemKind, "pull-request">;
-  readonly icon?: string | LucideIcon;
-  readonly primary?: CmdKeyActionDefinition<GithubContext, GithubItemData>;
-  readonly actions?: readonly CmdKeyActionDefinition<GithubContext, GithubItemData>[];
+  readonly kind?: "application" | "command" | "quicklink";
+  readonly icon?: LucideIcon;
+  readonly run: Command["run"];
+  readonly actions?: readonly CommandAction[];
+  readonly destructive?: boolean;
 }
 
-function copyUrl(id: string): CmdKeyActionDefinition<GithubContext, GithubItemData> {
+function copyUrl(id: string): CommandAction {
+  registerActionIcon("copy-url", Copy);
   return {
     type: "run",
     id: "copy-url",
     title: "Copy URL",
-    icon: registerActionIcon("copy-url", Copy),
-    priority: "secondary",
-    shortcut: { key: "c", shift: true },
-    learn: false,
+    shortcut: "shift+c",
     run: async () => {
       if (!navigator.clipboard) throw new Error("Clipboard access is unavailable.");
       await navigator.clipboard.writeText(`https://github.com/cmdkey/${id}`);
-      return { type: "close", target: "actions" };
+      return { type: "pop" };
     },
   };
 }
 
-function createRelated(): CmdKeyActionDefinition<GithubContext, GithubItemData> {
+function createRelated(): CommandAction {
+  registerActionIcon("create-related", GitPullRequestCreateArrow);
   return {
     type: "view",
     id: "create-related",
     title: "Create Related Pull Request",
-    icon: registerActionIcon("create-related", GitPullRequestCreateArrow),
-    target: "main",
-    view: createPullRequestView,
+    page: createPullRequestView,
   };
 }
 
-function removeAction(): CmdKeyActionDefinition<GithubContext, GithubItemData> {
+function removeAction(): CommandAction {
+  registerActionIcon("remove", Trash);
   return {
     type: "run",
     id: "remove",
     title: "Remove",
-    icon: registerActionIcon("remove", Trash),
     destructive: true,
-    learn: false,
-    run: () => ({ type: "close", target: "actions" }),
+    run: () => ({ type: "pop" }),
   };
 }
 
@@ -80,26 +73,13 @@ function exampleCommand({
   subtitle,
   section,
   kind = "command",
-  icon = "⌘",
-  primary,
-  actions = [],
-}: ExampleCommand): GithubCommand {
-  const action =
-    primary ??
-    ({
-      type: "run",
-      id: "open",
-      title:
-        kind === "application"
-          ? "Open Application"
-          : kind === "quicklink"
-            ? "Open Link"
-            : "Open Command",
-      icon: registerActionIcon("open", CornerDownLeft),
-      priority: "primary",
-      run: () => ({ type: "close" }),
-    } satisfies CmdKeyActionDefinition<GithubContext, GithubItemData>);
-
+  icon,
+  run,
+  actions,
+  destructive,
+}: ExampleCommand): Command {
+  if (icon) registerCommandIcon(id, icon);
+  registerCommandAccessory(id, kind === "quicklink" ? "Quicklink" : kind);
   return {
     id,
     title,
@@ -107,23 +87,20 @@ function exampleCommand({
     section,
     keywords: [section.toLowerCase(), kind],
     aliases: [title],
-    data: {
-      kind,
-      icon: typeof icon === "string" ? icon : registerCommandIcon(id, icon),
-      accessory: kind === "quicklink" ? "Quicklink" : kind,
-    },
-    action,
+    destructive,
+    run,
     actions,
   };
 }
 
-const commandDefinitions = [
+export const githubCommands = [
   exampleCommand({
     id: "paste-screenshot",
     title: "Paste Recent Screenshot",
     subtitle: "Screenshots",
     section: "Favorites",
     icon: Clipboard,
+    run: () => ({ type: "close" }),
   }),
   exampleCommand({
     id: "toggle-appearance",
@@ -131,6 +108,7 @@ const commandDefinitions = [
     subtitle: "System",
     section: "Favorites",
     icon: Moon,
+    run: () => ({ type: "close" }),
   }),
   exampleCommand({
     id: "shut-down",
@@ -138,15 +116,8 @@ const commandDefinitions = [
     subtitle: "System",
     section: "Suggestions",
     icon: Power,
-    primary: {
-      type: "run",
-      id: "shut-down",
-      title: "Shut Down",
-      icon: registerActionIcon("shut-down", Power),
-      priority: "primary",
-      destructive: true,
-      run: () => ({ type: "close" }),
-    },
+    destructive: true,
+    run: () => ({ type: "close" }),
   }),
   exampleCommand({
     id: "whatsapp",
@@ -155,6 +126,7 @@ const commandDefinitions = [
     section: "Suggestions",
     kind: "application",
     icon: MessageCircle,
+    run: () => ({ type: "close" }),
   }),
   exampleCommand({
     id: "emoji",
@@ -162,6 +134,7 @@ const commandDefinitions = [
     subtitle: "Raycast",
     section: "Suggestions",
     icon: Smile,
+    run: () => ({ type: "close" }),
   }),
   exampleCommand({
     id: "create",
@@ -169,15 +142,7 @@ const commandDefinitions = [
     subtitle: "GitHub",
     section: "Suggestions",
     icon: GitPullRequestCreateArrow,
-    primary: {
-      type: "view",
-      id: "open",
-      title: "Create Pull Request",
-      icon: registerActionIcon("create-pull-request", GitPullRequestCreateArrow),
-      priority: "primary",
-      target: "main",
-      view: createPullRequestView,
-    },
+    run: () => ({ type: "push", target: "main", page: createPullRequestView }),
   }),
   exampleCommand({
     id: "pulls",
@@ -185,15 +150,7 @@ const commandDefinitions = [
     subtitle: "Browse Pull Requests",
     section: "GitHub",
     icon: GitPullRequestArrow,
-    primary: {
-      type: "view",
-      id: "open",
-      title: "Browse Pull Requests",
-      icon: registerActionIcon("browse-pull-requests", GitPullRequestArrow),
-      priority: "primary",
-      target: "main",
-      view: pullRequestListView,
-    },
+    run: () => ({ type: "push", target: "main", page: pullRequestListView }),
     actions: [copyUrl("pulls"), createRelated()],
   }),
   exampleCommand({
@@ -202,6 +159,7 @@ const commandDefinitions = [
     subtitle: "Assigned to You",
     section: "GitHub",
     icon: CircleDot,
+    run: () => ({ type: "close" }),
     actions: [copyUrl("issues"), removeAction()],
   }),
   exampleCommand({
@@ -210,6 +168,7 @@ const commandDefinitions = [
     subtitle: "Recent Activity",
     section: "GitHub",
     icon: Bell,
+    run: () => ({ type: "close" }),
     actions: [copyUrl("notifications")],
   }),
   exampleCommand({
@@ -219,6 +178,7 @@ const commandDefinitions = [
     section: "Quicklinks",
     kind: "quicklink",
     icon: BookOpen,
+    run: () => ({ type: "close" }),
     actions: [copyUrl("docs")],
   }),
   exampleCommand({
@@ -228,14 +188,7 @@ const commandDefinitions = [
     section: "Quicklinks",
     kind: "quicklink",
     icon: FolderGit2,
+    run: () => ({ type: "close" }),
     actions: [copyUrl("repos"), removeAction()],
   }),
-] satisfies readonly GithubCommand[];
-
-export const githubCommands = github.commands(
-  commandDefinitions.map((command, providerRank) => ({
-    ...command,
-    providerRank,
-    personalize: false,
-  })),
-);
+] satisfies readonly Command[];

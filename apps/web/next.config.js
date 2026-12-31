@@ -2,6 +2,9 @@
 const nextConfig = {
   agentRules: false,
   output: "export",
+  experimental: {
+    agentUpgrade: "latest",
+  },
 };
 
 export default nextConfig;

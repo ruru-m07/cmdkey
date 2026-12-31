@@ -1,0 +1,455 @@
+/*
+ * Optional default look for @cmdkey/ui.
+ *
+ * Import it once: `import "@cmdkey/ui/styles.css"`. Every rule uses :where(), so it adds no
+ * specificity, and sits in the `components` layer, so any class you write (Tailwind
+ * utilities included) wins no matter the import order. Change colors and sizes with the
+ * `--cmdkey-*` variables below, on any ancestor or on the popup itself.
+ * Without this file the parts are unstyled and keep only the layout they cannot work without.
+ */
+@layer components {
+  :where(
+    [data-slot="popup"],
+    [data-slot="surface"],
+    [data-slot="confirm"],
+    [data-slot="backdrop"],
+    [data-slot="confirm-backdrop"]
+  ) {
+    color-scheme: light dark;
+    --cmdkey-bg: light-dark(#fff, #161616);
+    --cmdkey-fg: light-dark(#171717, #ededed);
+    --cmdkey-muted: light-dark(#737373, #a3a3a3);
+    --cmdkey-border: light-dark(#e5e5e5, #2a2a2a);
+    --cmdkey-active: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1));
+    --cmdkey-hover: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+    --cmdkey-danger: light-dark(#dc2626, #f87171);
+    --cmdkey-backdrop: light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.55));
+    --cmdkey-shadow: 0 16px 48px -12px rgb(0 0 0 / 0.25);
+    --cmdkey-radius: 0.875rem;
+    --cmdkey-width: 42rem;
+    --cmdkey-list-height: min(45dvh, 24rem);
+  }
+
+  :where([data-slot="backdrop"], [data-slot="confirm-backdrop"]) {
+    background: var(--cmdkey-backdrop);
+  }
+  :where([data-slot="viewport"]) {
+    padding: 0.75rem 0.75rem 0;
+  }
+  @media (min-width: 640px) {
+    :where([data-slot="viewport"]) {
+      padding-top: 10dvh;
+    }
+  }
+
+  :where([data-slot="popup"], [data-slot="surface"]) {
+    box-sizing: border-box;
+    width: min(var(--cmdkey-width), 100%);
+    max-height: calc(100dvh - 1.5rem);
+    overflow: hidden;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: var(--cmdkey-radius);
+    background: var(--cmdkey-bg);
+    color: var(--cmdkey-fg);
+    box-shadow: var(--cmdkey-shadow);
+    font-size: 0.875rem;
+    text-align: left;
+    outline: none;
+  }
+
+  /* Header and search */
+  :where([data-slot="header"]) {
+    display: flex;
+    align-items: center;
+    padding-inline: 0.375rem;
+  }
+  :where([data-slot="back"]) {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin-inline-start: 0.5rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  :where([data-slot="back"]:hover) {
+    background: var(--cmdkey-hover);
+  }
+  :where([data-slot="search"], [data-slot="action-search"]) {
+    box-sizing: border-box;
+    min-width: 0;
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 1rem 0.75rem 0.75rem;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+  :where([data-slot="search"]::placeholder, [data-slot="action-search"]::placeholder) {
+    color: var(--cmdkey-muted);
+    opacity: 0.8;
+  }
+
+  /* List */
+  :where([data-slot="scroll-area"]) {
+    max-height: var(--cmdkey-list-height);
+  }
+  :where([data-slot="list"]) {
+    padding: 0 0.375rem 0.375rem;
+    outline: none;
+  }
+  :where([data-slot="scrollbar"]) {
+    display: flex;
+    width: 0.375rem;
+    margin: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.2s 0.3s;
+  }
+  :where([data-slot="scrollbar"][data-hovering], [data-slot="scrollbar"][data-scrolling]) {
+    opacity: 1;
+    transition-delay: 0s;
+    transition-duration: 0.1s;
+  }
+  :where([data-slot="scroll-thumb"]) {
+    flex: 1;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--cmdkey-fg) 22%, transparent);
+  }
+  :where([data-slot="group-label"]) {
+    display: flex;
+    align-items: center;
+    height: 2rem;
+    padding-inline: 0.75rem;
+    color: var(--cmdkey-muted);
+    font-size: 0.75rem;
+  }
+  :where([data-slot="item"], [data-slot="action-item"]) {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.375rem;
+    cursor: default;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  :where([data-slot="action-item"]) {
+    justify-content: space-between;
+    min-height: 2rem;
+  }
+  :where([data-slot="item"]:hover, [data-slot="action-item"]:hover) {
+    background: var(--cmdkey-hover);
+  }
+  :where([data-slot="item"][data-active], [data-slot="action-item"][data-active]) {
+    background: var(--cmdkey-active);
+  }
+  :where([data-slot="item"][data-disabled], [data-slot="action-item"][data-disabled]) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  :where([data-slot="item-title"], [data-slot="action-title"]) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :where([data-slot="item-subtitle"]) {
+    margin-inline-start: auto;
+    color: var(--cmdkey-muted);
+    font-size: 0.75rem;
+  }
+  @media (pointer: coarse) {
+    :where([data-slot="item"]) {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* States */
+  :where([data-slot="empty"], [data-slot="loading"], [data-slot="action-empty"]) {
+    padding: 2.5rem 1.25rem;
+    color: var(--cmdkey-muted);
+    text-align: center;
+  }
+  :where([data-slot="empty-title"]) {
+    display: block;
+    color: var(--cmdkey-fg);
+    font-weight: 500;
+  }
+  :where([data-slot="empty-hint"]) {
+    display: block;
+    margin-top: 0.25rem;
+  }
+  :where([data-slot="error"], [data-slot="notice"]) {
+    margin: 0 0.75rem 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid color-mix(in oklab, var(--cmdkey-danger) 35%, transparent);
+    border-radius: 0.5rem;
+    background: color-mix(in oklab, var(--cmdkey-danger) 8%, transparent);
+    color: var(--cmdkey-danger);
+    font-size: 0.8125rem;
+  }
+  :where([data-slot="load-more"]) {
+    align-self: flex-end;
+    margin: 0.5rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: 0.375rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  /* Footer */
+  :where([data-slot="footer"]) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    padding: 0.5rem 0.375rem;
+    border-top: 1px solid var(--cmdkey-border);
+  }
+  :where([data-slot="footer-action"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2rem;
+    padding-inline: 0.625rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--cmdkey-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  :where([data-slot="footer-action"]:hover:not(:disabled)) {
+    background: var(--cmdkey-hover);
+  }
+  :where([data-slot="footer-title"]) {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :where([data-slot="kbd"]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--cmdkey-active);
+    color: var(--cmdkey-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  /* Actions panel */
+  :where([data-slot="action-panel"]) {
+    position: absolute;
+    inset-inline: 0.5rem;
+    bottom: 3.5rem;
+    z-index: 20;
+    overflow: hidden;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: 0.75rem;
+    background: var(--cmdkey-bg);
+    box-shadow: var(--cmdkey-shadow);
+  }
+  @media (min-width: 640px) {
+    :where([data-slot="action-panel"]) {
+      inset-inline-start: auto;
+      inset-inline-end: 0.75rem;
+      width: 22rem;
+    }
+  }
+  :where([data-slot="action-list"]) {
+    max-height: 16rem;
+    padding: 0.25rem;
+  }
+
+  /* Form */
+  :where([data-slot="form"]) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: min(65dvh, 38rem);
+    padding: 0 1rem 1rem;
+  }
+  :where([data-slot="form-header"]) {
+    display: grid;
+    gap: 0.375rem;
+    padding-top: 0.25rem;
+  }
+  :where([data-slot="form-title"], [data-slot="detail-title"]) {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  :where([data-slot="form-description"], [data-slot="detail-description"]) {
+    margin: 0;
+    color: var(--cmdkey-muted);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+  }
+  :where([data-slot="field"]) {
+    display: grid;
+    gap: 0.375rem;
+  }
+  :where([data-slot="field-label"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+  }
+  :where([data-slot="field-control"]:not([role="checkbox"])) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    outline: none;
+  }
+  :where(textarea[data-slot="field-control"]) {
+    min-height: 4.5rem;
+    padding-block: 0.5rem;
+  }
+  :where([data-slot="field-control"]:focus-visible) {
+    border-color: var(--cmdkey-fg);
+  }
+  :where(
+    [data-slot="field-control"][aria-invalid="true"],
+    [data-slot="field-control"][data-invalid]
+  ) {
+    border-color: var(--cmdkey-danger);
+  }
+  :where([data-slot="field-control"][role="checkbox"]) {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--cmdkey-bg);
+  }
+  :where([data-slot="field-control"][role="checkbox"][data-checked]) {
+    border-color: var(--cmdkey-fg);
+    background: var(--cmdkey-fg);
+  }
+  :where([data-slot="field-indicator"]::before) {
+    content: "✓";
+    font-size: 0.625rem;
+    line-height: 1;
+  }
+  :where([data-slot="field-error"]) {
+    color: var(--cmdkey-danger);
+    font-size: 0.75rem;
+  }
+  :where([data-slot="select-popup"]) {
+    z-index: 50;
+    min-width: var(--anchor-width);
+    padding: 0.25rem;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: 0.5rem;
+    background: var(--cmdkey-bg);
+    color: var(--cmdkey-fg);
+    box-shadow: var(--cmdkey-shadow);
+    outline: none;
+  }
+  :where([data-slot="select-popup"] [role="option"]) {
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    padding-inline: 0.625rem;
+    border-radius: 0.375rem;
+    cursor: default;
+    outline: none;
+  }
+  :where([data-slot="select-popup"] [role="option"][data-highlighted]) {
+    background: var(--cmdkey-active);
+  }
+
+  /* Detail */
+  :where([data-slot="detail"]) {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1.25rem;
+  }
+
+  /* Confirmation */
+  :where([data-slot="confirm-viewport"]) {
+    padding: 1rem;
+  }
+  :where([data-slot="confirm"]) {
+    box-sizing: border-box;
+    display: grid;
+    gap: 0.5rem;
+    width: min(24rem, 100%);
+    padding: 1.5rem;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: 1rem;
+    background: var(--cmdkey-bg);
+    color: var(--cmdkey-fg);
+    box-shadow: var(--cmdkey-shadow);
+  }
+  :where([data-slot="confirm-title"]) {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  :where([data-slot="confirm-description"]) {
+    margin: 0;
+    color: var(--cmdkey-muted);
+  }
+  :where([data-slot="confirm-actions"]) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+  }
+  :where([data-slot="confirm-cancel"], [data-slot="confirm-accept"]) {
+    height: 2.25rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--cmdkey-border);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  :where([data-slot="confirm-accept"]) {
+    border-color: var(--cmdkey-fg);
+    background: var(--cmdkey-fg);
+    color: var(--cmdkey-bg);
+  }
+  :where([data-slot="confirm-accept"][data-kind="destructive"]) {
+    border-color: var(--cmdkey-danger);
+    background: var(--cmdkey-danger);
+    color: #fff;
+  }
+}

@@ -15,15 +15,21 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./persistence": {
-      "types": "./dist/persistence.d.ts",
-      "import": "./dist/persistence.js",
-      "default": "./dist/persistence.js"
+    "./store": {
+      "types": "./dist/store.d.ts",
+      "import": "./dist/store.js",
+      "default": "./dist/store.js"
+    },
+    "./persist": {
+      "types": "./dist/persist.d.ts",
+      "import": "./dist/persist.js",
+      "default": "./dist/persist.js"
     }
   },
   "scripts": {
     "build": "bun ../../scripts/clean-package-dist.ts && tsc --project tsconfig.json",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit && tsc --noEmit --project tsconfig.test.json",
+    "test": "bun test"
   },
   "publishConfig": {
     "access": "public",
@@ -35,17 +41,19 @@
     "directory": "packages/react"
   },
   "dependencies": {
-    "@cmdkey/core": "workspace:*",
-    "@cmdkey/dom": "workspace:*"
+    "@cmdkey/core": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19.3.1"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "19.3.4",
-    "@types/react-dom": "19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "7.1.2"
   }
 }

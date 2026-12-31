@@ -1,21 +1,17 @@
-import type { CmdKeyViewDefinition } from "@cmdkey/react";
-import { Check, GitPullRequestCreateArrow } from "lucide-react";
-import { github } from "./definitions";
-import { registerActionIcon } from "./icons";
-import type { GithubContext, GithubItemData } from "./types";
+import type { PageInput } from "@cmdkey/react/store";
 
-export const pullRequestListView = github.view({
+export const pullRequestListView = {
   id: "pull-requests",
-  type: "list",
+  kind: "list",
   title: "Pull Requests",
   description: "Local async results",
+  renderKey: "pull-requests",
   sourceIds: ["pull-requests"],
-  rankingContextKey: "pull-requests",
-} satisfies CmdKeyViewDefinition<GithubContext, GithubItemData>);
+} satisfies PageInput;
 
-export const createPullRequestView = github.form({
+export const createPullRequestView = {
   id: "create-pr",
-  type: "form",
+  kind: "form",
   title: "Create Pull Request",
   description: "Complete the pull request details.",
   fields: [
@@ -24,7 +20,10 @@ export const createPullRequestView = github.form({
       type: "text",
       label: "Title",
       required: true,
-      validate: (value) => (value.trim().length < 5 ? "Use at least five characters." : undefined),
+      validate: (value) =>
+        typeof value === "string" && value.trim().length < 5
+          ? "Use at least five characters."
+          : undefined,
     },
     { id: "body", label: "Description", type: "textarea", defaultValue: "" },
     {
@@ -43,32 +42,19 @@ export const createPullRequestView = github.form({
     type: "run",
     id: "create",
     title: "Create Pull Request",
-    icon: registerActionIcon("create", GitPullRequestCreateArrow),
-    run: ({ values }) => {
-      if (!values.title.trim()) return { type: "stay" };
-      return { type: "pop-view", target: "main" };
+    run: (values) => {
+      const title = values?.title;
+      if (typeof title !== "string" || title.trim().length === 0) return { type: "stay" };
+      return { type: "pop" };
     },
   },
-});
+} satisfies PageInput;
 
-export function createPullRequestDetailView(
-  title: string,
-  number: number,
-): CmdKeyViewDefinition<GithubContext, GithubItemData> {
-  return github.view({
+export function createPullRequestDetailView(title: string, number: number): PageInput {
+  return {
     id: `pull-request-${number}`,
-    type: "detail",
+    kind: "detail",
     title,
     description: `cmdkey/cmdkey · #${number}`,
-    actions: [
-      {
-        type: "run",
-        id: "review",
-        title: "Mark Reviewed",
-        icon: registerActionIcon("review", Check),
-        priority: "primary",
-        run: () => ({ type: "pop-view", target: "main" }),
-      },
-    ],
-  });
+  };
 }

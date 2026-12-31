@@ -1,110 +1,95 @@
 # @cmdkey/react
 
-Headless React primitives for CmdKey. The common path owns its runtime and requires one package.
-
-> **v0.2 repository API:** This API is implemented in this repository but has not been published
-> yet. The currently published v0.1 package uses the earlier API.
+React bindings for the CmdKey store. There is no provider and no markup.
 
 ```sh
 bun add @cmdkey/react
 ```
 
 ```tsx
-import { Command, type CmdKeyCommandDefinition } from "@cmdkey/react";
+import { useCommandSelector, useCommandStore } from "@cmdkey/react";
+import { CommandStore } from "@cmdkey/react/store";
 
-const commands = [
-  {
-    id: "settings.open",
-    title: "Open settings",
-    action: {
-      type: "run",
-      id: "open",
-      title: "Open settings",
-      run: () => window.location.assign("/settings"),
-    },
-  },
-] satisfies readonly CmdKeyCommandDefinition[];
+const commands = new CommandStore();
 
-export function CommandPalette() {
+function Palette() {
+  const store = useCommandStore(commands);
+  const items = useCommandSelector(store, (state) => state.list());
+  const activeId = useCommandSelector(store, (state) => state.activeId());
+  // render items, call store.setQuery, store.run, store.handleKey
+}
+```
+
+- `useCommandStore(store)` returns the store it was given and destroys nothing.
+- `useCommandStore(options)` constructs one store and destroys it on unmount. Strict Mode safe.
+- `useCommandSelector(store, select, isEqual?)` uses `useSyncExternalStore` and keeps the previous
+  reference when the selection is equal.
+
+`@cmdkey/react/store` re-exports the store so a React app installs one package.
+`@cmdkey/react/persist` re-exports the IndexedDB ranking store and is safe to import during SSR.
+
+## Palette hooks
+
+For a palette with your own markup. Each hook subscribes to what its region shows and returns prop
+getters: the combobox and listbox wiring, ids, key handling and data attributes. You bring the
+elements, the strings and the look. Nothing here depends on a component library.
+
+```tsx
+import { useCommandKeys, useCommandList, useCommandSearch } from "@cmdkey/react";
+
+function Palette({ store }) {
+  const search = useCommandSearch(store);
+  const list = useCommandList(store);
+  const keys = useCommandKeys(store);
   return (
-    <Command.Root commands={commands}>
-      <Command.Trigger>Open commands</Command.Trigger>
-      <Command.Dialog aria-label="Application commands">
-        <Command.Input placeholder="Search commands…" />
-        <Command.List>{(item) => <Command.Item key={item.candidateId} item={item} />}</Command.List>
-        <Command.Empty>No commands found</Command.Empty>
-      </Command.Dialog>
-    </Command.Root>
+    <div onKeyDown={(event) => keys.handleKeyDown(event)}>
+      <input aria-label="Search" placeholder="Search…" {...search.getInputProps()} />
+      <ul {...list.getListProps()}>
+        {list.sections.flatMap((section) =>
+          section.items.map((item) => (
+            <li key={item.id} {...list.getItemProps(item)}>
+              {item.title}
+            </li>
+          )),
+        )}
+      </ul>
+    </div>
   );
 }
 ```
 
-## Managed state
+| Hook                                      | Returns                                                                                                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useCommandSearch(store)`                 | `getInputProps()`, `page`, `query`, `activeId`, `mainActiveId`, `count`                                                                                   |
+| `useCommandList(store, { scrollRef })`    | `sections`, `count`, `state`, `activeId`, `mainActiveId`, `activeIndex`, `hasMore`, `loadMore()`, `getListProps()`, `getItemProps(item)`                  |
+| `useCommandItem(store, item)`             | `active`, `getItemProps()`. Re-renders only when this row gains or loses the active state                                                                 |
+| `useCommandActions(store, { scrollRef })` | `open`, `items`, `query`, `getSearchProps()`, `getListProps()`, `getItemProps(item)`, `close()`                                                           |
+| `useCommandFooter(store)`                 | `actions`, `more`, `submitting`, `hidden`, `getActionProps(action)`, `getMoreProps()`                                                                     |
+| `useCommandForm(store)`                   | `page`, `draft`, `setField()`, `submit()`, `getFormProps()`. Focuses the first control, and the first invalid one after a failed submit                   |
+| `useCommandKeys(store, { hotkey })`       | `handleKeyDown(event)`. Arrows, Enter, Escape layering, Backspace, shortcuts, and typing anywhere to focus search. Also binds the window hotkey (`mod+k`) |
+| `useRevealActive(ref, activeId)`          | Keeps the active row visible in a scroll container. `useCommandList` calls it when given `scrollRef`                                                      |
 
-`commands` is stable initialization input. The managed root reads it when it creates the flow and
-does not reconcile later prop changes. Use an application-owned `flow` when commands must be
-registered or removed during the root's lifetime.
+Also exported: `commandIds(store, id?)` (the DOM ids the hooks emit), `formatShortcut`,
+`matchesHotkey` and `revealItem`.
 
-| State              | Uncontrolled initial value | Controlled value | Change request  |
-| ------------------ | -------------------------- | ---------------- | --------------- |
-| Dialog visibility  | `defaultOpen`              | `open`           | `onOpenChange`  |
-| Main-surface query | `defaultQuery`             | `query`          | `onQueryChange` |
+Things to know:
 
-```tsx
-import { useState } from "react";
+- **Strings are yours.** Add `aria-label` and `placeholder` to the search field yourself.
+- **Options never take focus.** `getItemProps` stops `mousedown`, so the search field keeps focus
+  after a click and the arrow keys keep working.
+- **2D layouts.** `store.move` is linear. For a grid, compute the neighbor and call
+  `store.setActive(id)`, then let `handleKeyDown` handle everything else.
+- **While the actions panel is open**, `activeId` is the panel's row. `mainActiveId` is still the
+  command the panel belongs to, which is what a preview pane wants.
+- **Server rendering.** Pass `{ id: useId() }` to the hooks. Without an `id` each store gets a
+  counter-based prefix that differs between server and client.
+- **Virtualizing.** Skip `scrollRef`, render only the window, and call your virtualizer with
+  `list.activeIndex`.
 
-export function ControlledCommandPalette() {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
+## Windowing
 
-  return (
-    <Command.Root
-      commands={commands}
-      open={open}
-      onOpenChange={setOpen}
-      query={query}
-      onQueryChange={setQuery}
-    >
-      {/* headless parts */}
-    </Command.Root>
-  );
-}
-```
-
-`defaultOpen` and `defaultQuery` are read once. A controlled callback reports the requested change;
-the next `open` or `query` prop commits it. Action-panel query state remains flow-owned. These state
-props are exclusive to the managed `commands` path; an advanced `flow` owner updates its runtime
-directly.
-
-## Compose rendered elements
-
-`Command.Dialog`, `Command.List`, `Command.Item`, `Command.Trigger`, and `Command.Field` support
-function-based element composition:
-
-```tsx
-<Command.Trigger render={(props) => <ToolbarButton {...props} />}>Open commands</Command.Trigger>;
-```
-
-The supplied props include CmdKey's ref, event handlers, roles, ARIA relationships, and state
-attributes, so the rendered component must forward all native props and the ref. `PrimitiveRender`
-is exported for typing reusable render helpers. The function replaces the primitive's default
-element; CmdKey does not clone a child or rely on implicit prop forwarding.
-
-Use `<Command.Root flow={flow}>` when the application owns registration, sources, ranking services,
-or runtime lifetime. Advanced consumers can compose with `useCmdKey`, `useCmdKeySelector`,
-`useCommandFrame`, and the prop hooks.
-
-`useCmdKeyField(fieldId)` is the form binding. `inputProps` drives a native input, textarea, or
-select. Popup widgets, including a design-system select, read `value` and `options` and write
-through `setValue`. `Command.Field` remains a native `<input>` with a `render` prop. CmdKey does
-not ship textarea or select widgets.
-
-The adapter also provides state-aware `Group`, `Empty`, `Loading`, `Error`, `LoadMore`, `View`,
-`ActionPanel`, form, selection, and confirmation primitives. They present core state without
-duplicating core policy.
-
-Optional learned-ranking persistence is available from `@cmdkey/react/persistence`; importing the
-entrypoint is safe during server rendering. See [persistence](../../docs/persistence.md).
-
-See [getting started](../../docs/getting-started.md), [concepts](../../docs/concepts.md), and
-[styling](../../docs/styling.md).
+`useVirtualWindow({ scrollRef, listRef, layout })` is the headless half of `Palette.VirtualItems`.
+`createRowLayout(count, heightAt)` builds row offsets, `computeWindow(layout, scrollTop, viewport)`
+is a pure function, and the hook returns the rows to mount, the window's `offsetTop` and `height`,
+the sticky `inset` for both edges, and `scrollToIndex`. Render `layout.total` px of height, a spacer
+of `offsetTop`, then a `position: sticky` element with `top` and `bottom` set to `inset`.

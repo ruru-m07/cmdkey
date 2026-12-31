@@ -127,6 +127,11 @@ export interface RankingItem extends MatchableItem {
   readonly providerRank?: number;
   readonly allowFallback?: boolean;
   readonly personalize?: boolean;
+  /**
+   * Caller position. Lower sorts first when every other feature ties.
+   * Omitted values are equal, so the candidate id still breaks that tie.
+   */
+  readonly stableOrder?: number;
 }
 
 export interface RankOptions {

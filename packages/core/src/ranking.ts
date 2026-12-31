@@ -123,85 +123,178 @@ function ratio(numerator: number, denominator: number): number {
   return Math.floor((numerator * 100) / Math.max(1, denominator));
 }
 
-function prefixQuality(query: string, text: string): number {
-  return 900 + ratio(Array.from(query).length, Array.from(text).length);
+const ASCII = {
+  test(text: string): boolean {
+    for (let index = 0; index < text.length; index += 1) {
+      if (text.charCodeAt(index) > 127) return false;
+    }
+    return true;
+  },
+};
+
+/** Counts code points, which is what the quality bands measure. */
+function codePointLength(text: string): number {
+  return ASCII.test(text) ? text.length : Array.from(text).length;
 }
 
-function fuzzyQuality(query: string, text: string): number | null {
-  const needle = Array.from(query);
-  const haystack = Array.from(text);
-  let cursor = 0;
+function prefixQuality(query: string, text: string): number {
+  return 900 + ratio(codePointLength(query), codePointLength(text));
+}
+
+/**
+ * A query, normalized and split once. Matching tens of thousands of items against
+ * it then costs a few string operations each.
+ */
+export interface PreparedQuery {
+  readonly text: string;
+  readonly ascii: boolean;
+  readonly chars: readonly string[];
+  readonly words: readonly string[];
+  readonly length: number;
+}
+
+export function prepareQuery(raw: string): PreparedQuery {
+  const text = normalizeQueryV1(raw);
+  const chars = Array.from(text);
+  return { text, ascii: ASCII.test(text), chars, words: words(text), length: chars.length };
+}
+
+/**
+ * Everything about an item that does not depend on the query, derived once. A command
+ * list keeps these between keystrokes, so typing re-derives nothing per item.
+ */
+export interface PreparedMatchable {
+  readonly title: string;
+  readonly ascii: boolean;
+  readonly length: number;
+  readonly words: readonly string[];
+  readonly acronym: string;
+  readonly aliases: readonly string[];
+  readonly metadata: readonly string[];
+  chars: readonly string[] | undefined;
+}
+
+export function prepareMatchable(item: MatchableItem): PreparedMatchable {
+  const title = normalizeQueryV1(item.title);
+  const titleWords = words(title);
+  const ascii = ASCII.test(title);
+  return {
+    title,
+    ascii,
+    length: ascii ? title.length : Array.from(title).length,
+    words: titleWords,
+    acronym: titleWords.map((word) => Array.from(word)[0] ?? "").join(""),
+    aliases: item.aliases?.map(normalizeQueryV1) ?? [],
+    metadata: [...(item.keywords ?? []), item.subtitle ?? ""].map(normalizeQueryV1),
+    chars: undefined,
+  };
+}
+
+function fuzzyPrepared(query: PreparedQuery, item: PreparedMatchable): number | null {
   let first = -1;
   let last = -1;
-  for (const character of needle) {
-    const at = haystack.indexOf(character, cursor);
-    if (at < 0) return null;
-    if (first === -1) first = at;
-    last = at;
-    cursor = at + 1;
+  let cursor = 0;
+  if (query.ascii && item.ascii) {
+    // Same walk as the array version, on the string itself.
+    for (let index = 0; index < query.chars.length; index += 1) {
+      const at = item.title.indexOf(query.chars[index] as string, cursor);
+      if (at < 0) return null;
+      if (first === -1) first = at;
+      last = at;
+      cursor = at + 1;
+    }
+  } else {
+    const haystack = item.chars ?? Array.from(item.title);
+    item.chars = haystack;
+    for (const character of query.chars) {
+      const at = haystack.indexOf(character, cursor);
+      if (at < 0) return null;
+      if (first === -1) first = at;
+      last = at;
+      cursor = at + 1;
+    }
   }
   if (first < 0) return 0;
-  const compactness = ratio(needle.length, last - first + 1);
-  const coverage = ratio(needle.length, haystack.length);
-  const start = ratio(haystack.length - first, haystack.length);
+  const compactness = ratio(query.length, last - first + 1);
+  const coverage = ratio(query.length, item.length);
+  const start = ratio(item.length - first, item.length);
   return compactness * 6 + coverage * 3 + start;
 }
 
-function tokenPrefixMatch(query: string, title: string): boolean {
-  const queryWords = words(query);
-  const titleWords = words(title);
-  if (queryWords.length === 0) return false;
+function fuzzyText(query: PreparedQuery, text: string): number | null {
+  return fuzzyPrepared(query, {
+    title: text,
+    ascii: ASCII.test(text),
+    length: codePointLength(text),
+    words: [],
+    acronym: "",
+    aliases: [],
+    metadata: [],
+    chars: undefined,
+  });
+}
+
+function tokenPrefixPrepared(query: PreparedQuery, titleWords: readonly string[]): boolean {
+  if (query.words.length === 0) return false;
   let cursor = 0;
-  for (const word of queryWords) {
-    const index = titleWords.findIndex(
-      (candidate, at) => at >= cursor && candidate.startsWith(word),
-    );
-    if (index < 0) return false;
-    cursor = index + 1;
+  for (const word of query.words) {
+    let found = -1;
+    for (let at = cursor; at < titleWords.length; at += 1) {
+      if ((titleWords[at] as string).startsWith(word)) {
+        found = at;
+        break;
+      }
+    }
+    if (found < 0) return false;
+    cursor = found + 1;
   }
   return true;
 }
 
-/** The fixed v1 tiers and 100-point quality bands are part of the ranking contract. */
-export function matchItem(rawQuery: string, item: MatchableItem): MatchResult | null {
-  const query = normalizeQueryV1(rawQuery);
-  if (!query) return { tier: 0, quality: 0 };
-  const title = normalizeQueryV1(item.title);
-  const aliases = item.aliases?.map(normalizeQueryV1) ?? [];
-  if (aliases.includes(query)) return { tier: 0, quality: 1_000 };
-  const aliasPrefixes = aliases.filter((alias) => alias.startsWith(query));
-  if (aliasPrefixes.length > 0) {
-    return {
-      tier: 1,
-      quality: Math.max(...aliasPrefixes.map((alias) => prefixQuality(query, alias))),
-    };
+/** The fixed v1 tiers and 100-point quality bands, on a prepared query and item. */
+export function matchPrepared(query: PreparedQuery, item: PreparedMatchable): MatchResult | null {
+  const text = query.text;
+  if (!text) return { tier: 0, quality: 0 };
+  const { aliases, title } = item;
+  if (aliases.length > 0) {
+    if (aliases.includes(text)) return { tier: 0, quality: 1_000 };
+    const aliasPrefixes = aliases.filter((alias) => alias.startsWith(text));
+    if (aliasPrefixes.length > 0) {
+      return {
+        tier: 1,
+        quality: Math.max(...aliasPrefixes.map((alias) => prefixQuality(text, alias))),
+      };
+    }
   }
-  if (title === query) return { tier: 2, quality: 1_000 };
-  if (title.startsWith(query)) return { tier: 3, quality: prefixQuality(query, title) };
-  const acronym = words(title)
-    .map((word) => Array.from(word)[0] ?? "")
-    .join("");
-  if (acronym.startsWith(query))
-    return { tier: 3, quality: 850 + ratio(query.length, acronym.length) };
-  if (tokenPrefixMatch(query, title)) {
-    return { tier: 3, quality: 800 + ratio(Array.from(query).length, Array.from(title).length) };
+  if (title === text) return { tier: 2, quality: 1_000 };
+  if (title.startsWith(text)) return { tier: 3, quality: prefixQuality(text, title) };
+  if (item.acronym.startsWith(text)) {
+    return { tier: 3, quality: 850 + ratio(text.length, item.acronym.length) };
   }
-  const titleQuality = fuzzyQuality(query, title);
+  if (tokenPrefixPrepared(query, item.words)) {
+    return { tier: 3, quality: 800 + ratio(query.length, item.length) };
+  }
+  const titleQuality = fuzzyPrepared(query, item);
   if (titleQuality !== null) return { tier: 4, quality: titleQuality };
-  const metadata = [...(item.keywords ?? []), item.subtitle ?? ""].map(normalizeQueryV1);
-  if (metadata.includes(query)) return { tier: 5, quality: 1_000 };
-  const metadataPrefixes = metadata.filter((text) => text.startsWith(query));
+  const metadata = item.metadata;
+  if (metadata.includes(text)) return { tier: 5, quality: 1_000 };
+  const metadataPrefixes = metadata.filter((entry) => entry.startsWith(text));
   if (metadataPrefixes.length > 0) {
     return {
       tier: 5,
-      quality: Math.max(...metadataPrefixes.map((text) => prefixQuality(query, text))),
+      quality: Math.max(...metadataPrefixes.map((entry) => prefixQuality(text, entry))),
     };
   }
   const metadataMatches = metadata
-    .map((text) => fuzzyQuality(query, text))
+    .map((entry) => fuzzyText(query, entry))
     .filter((quality): quality is number => quality !== null);
   if (metadataMatches.length > 0) return { tier: 6, quality: Math.max(...metadataMatches) };
   return null;
+}
+
+/** The fixed v1 tiers and 100-point quality bands are part of the ranking contract. */
+export function matchItem(rawQuery: string, item: MatchableItem): MatchResult | null {
+  return matchPrepared(prepareQuery(rawQuery), prepareMatchable(item));
 }
 
 function codeUnitOrder(a: string, b: string): number {
@@ -329,92 +422,176 @@ function affinities(options: RankOptions): Map<string, Affinity> {
   return result;
 }
 
+/** A ranking item that carries its query-independent match data, derived once by the caller. */
+export interface PreparedRankingItem extends RankingItem {
+  readonly prepared: PreparedMatchable;
+}
+
+interface Entry<T extends RankingItem> {
+  readonly item: T;
+  readonly match: MatchResult;
+  readonly values: Affinities | undefined;
+  readonly favorite: number | undefined;
+  readonly contextTier: number;
+  readonly sourcePriority: number;
+  readonly providerRank: number | undefined;
+}
+
+/** `compareRankingKeysV1` features per candidate: see `featuresOf`. */
+const FEATURES = 14;
+
+type Affinities = ReturnType<typeof affinities> extends Map<string, infer V> ? V : never;
+
 export function rankItems<T extends RankingItem>(
   items: readonly T[],
   options: RankOptions,
 ): RankedItems<T> {
   requireNow(options.now);
-  const query = normalizeQueryV1(options.query);
+  const query = prepareQuery(options.query);
   const learned = affinities(options);
-  const excluded: RankExplanation[] = [];
-  const ranked: { item: T; key: number[]; explanation: RankExplanation }[] = [];
+  const entries: Entry<T>[] = [];
+  let table = new Float64Array(FEATURES * 64);
+  const unmatched: T[] = [];
   for (const item of items) {
-    const match = matchItem(query, item) ?? (item.allowFallback ? { tier: 7, quality: 0 } : null);
-    const sourcePriority = safeInteger(item.sourcePriority);
-    const providerRank = ordinal(item.providerRank);
+    const prepared = (item as Partial<PreparedRankingItem>).prepared ?? prepareMatchable(item);
+    const match =
+      matchPrepared(query, prepared) ?? (item.allowFallback ? { tier: 7, quality: 0 } : null);
     if (!match) {
-      excluded.push({
-        candidateId: item.candidateId,
-        eligible: false,
-        policyTier: "excluded",
-        relevanceBand: "unmatched",
-        lexicalScoreFixed: 0,
-        exactContextAffinityFixed: 0,
-        exactSurfaceAffinityFixed: 0,
-        contextFrecencyFixed: 0,
-        globalFrecencyFixed: 0,
-        sourcePriority,
-        providerRank,
-        reason: "No lexical match and provider fallback is disabled.",
-        finalOrder: -1,
-      });
+      unmatched.push(item);
       continue;
     }
+    const sourcePriority = safeInteger(item.sourcePriority);
+    const providerRank = ordinal(item.providerRank);
     const values = item.personalize === false ? undefined : learned.get(item.candidateId);
-    const favorite = query.length === 0 ? ordinal(item.favoriteOrder ?? item.favorite) : undefined;
+    const favorite =
+      query.text.length === 0 ? ordinal(item.favoriteOrder ?? item.favorite) : undefined;
     const contextTier = Math.max(0, Math.min(15, safeInteger(item.contextTier)));
     const qualityBand = Math.floor(match.quality / 100);
-    const policyTier = favorite === undefined ? "default" : `favorite:${favorite}`;
-    const explanation: RankExplanation = {
-      candidateId: item.candidateId,
+    const at = entries.length * FEATURES;
+    if (at + FEATURES > table.length) {
+      const grown = new Float64Array(Math.max(FEATURES * 64, table.length * 2));
+      grown.set(table);
+      table = grown;
+    }
+    table[at] = favorite === undefined ? 1 : 0;
+    table[at + 1] = favorite ?? 0;
+    table[at + 2] = match.tier;
+    table[at + 3] = -qualityBand;
+    table[at + 4] = contextTier;
+    table[at + 5] = -(values?.contextQuery ?? 0);
+    table[at + 6] = -(values?.surfaceQuery ?? 0);
+    table[at + 7] = -(values?.contextItem ?? 0);
+    table[at + 8] = -(values?.surfaceItem ?? 0);
+    table[at + 9] = -match.quality;
+    table[at + 10] = sourcePriority;
+    // Presence is explicit to keep mixed ranked/unranked candidates a total order.
+    table[at + 11] = providerRank === undefined ? 1 : 0;
+    table[at + 12] = providerRank ?? 0;
+    // Registration index. Missing values tie, and the candidate id still breaks that tie.
+    table[at + 13] = safeInteger(item.stableOrder);
+    entries.push({
+      item,
+      match,
+      values,
+      favorite,
+      contextTier,
+      sourcePriority,
+      providerRank,
+    });
+  }
+  const order = sortedOrder(entries, table);
+  const sorted = order.map((index) => entries[index] as Entry<T>);
+  let explanations: readonly RankExplanation[] | undefined;
+  return {
+    items: sorted.map(({ item }) => item),
+    // Explaining 50,000 candidates costs as much as ranking them. Only callers that ask pay.
+    get explanations() {
+      explanations ??= explain(sorted, unmatched);
+      return explanations;
+    },
+  };
+}
+
+/**
+ * The indexes of `entries` in ranking order: ascending features, then candidate id.
+ * It is `compareRankingKeysV1` without building two objects per comparison, and it
+ * skips the features that do not differ across this run (most of the 14, most of the time).
+ */
+function sortedOrder<T extends RankingItem>(
+  entries: readonly Entry<T>[],
+  table: Float64Array,
+): number[] {
+  const count = entries.length;
+  const order = Array.from({ length: count }, (_, index) => index);
+  if (count < 2) return order;
+  const varying: number[] = [];
+  for (let feature = 0; feature < FEATURES; feature += 1) {
+    const first = table[feature] as number;
+    for (let row = 1; row < count; row += 1) {
+      if ((table[row * FEATURES + feature] as number) !== first) {
+        varying.push(feature);
+        break;
+      }
+    }
+  }
+  const columns = varying.length;
+  order.sort((left, right) => {
+    const a = left * FEATURES;
+    const b = right * FEATURES;
+    for (let column = 0; column < columns; column += 1) {
+      const feature = varying[column] as number;
+      const x = table[a + feature] as number;
+      const y = table[b + feature] as number;
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return codeUnitOrder(
+      (entries[left] as Entry<T>).item.candidateId,
+      (entries[right] as Entry<T>).item.candidateId,
+    );
+  });
+  return order;
+}
+
+function explain<T extends RankingItem>(
+  entries: readonly Entry<T>[],
+  unmatched: readonly T[],
+): readonly RankExplanation[] {
+  const excluded: RankExplanation[] = unmatched.map((item) => ({
+    candidateId: item.candidateId,
+    eligible: false,
+    policyTier: "excluded",
+    relevanceBand: "unmatched",
+    lexicalScoreFixed: 0,
+    exactContextAffinityFixed: 0,
+    exactSurfaceAffinityFixed: 0,
+    contextFrecencyFixed: 0,
+    globalFrecencyFixed: 0,
+    sourcePriority: safeInteger(item.sourcePriority),
+    providerRank: ordinal(item.providerRank),
+    reason: "No lexical match and provider fallback is disabled.",
+    finalOrder: -1,
+  }));
+  excluded.sort((a, b) => codeUnitOrder(a.candidateId, b.candidateId));
+  const ranked = entries.map((entry, finalOrder): RankExplanation => {
+    const { match, values, favorite, contextTier } = entry;
+    const qualityBand = Math.floor(match.quality / 100);
+    return {
+      candidateId: entry.item.candidateId,
       eligible: true,
-      policyTier,
+      policyTier: favorite === undefined ? "default" : `favorite:${favorite}`,
       relevanceBand: `${match.tier}:${qualityBand}:${contextTier}`,
       lexicalScoreFixed: match.quality,
       exactContextAffinityFixed: values?.contextQuery ?? 0,
       exactSurfaceAffinityFixed: values?.surfaceQuery ?? 0,
       contextFrecencyFixed: values?.contextItem ?? 0,
       globalFrecencyFixed: values?.surfaceItem ?? 0,
-      sourcePriority,
-      providerRank,
+      sourcePriority: entry.sourcePriority,
+      providerRank: entry.providerRank,
       reason: `Match tier ${match.tier}, quality band ${qualityBand}, context tier ${contextTier}; personalization is bounded by this band.`,
-      finalOrder: -1,
+      finalOrder,
     };
-    ranked.push({
-      item,
-      key: [
-        favorite === undefined ? 1 : 0,
-        favorite ?? 0,
-        match.tier,
-        -qualityBand,
-        contextTier,
-        -(values?.contextQuery ?? 0),
-        -(values?.surfaceQuery ?? 0),
-        -(values?.contextItem ?? 0),
-        -(values?.surfaceItem ?? 0),
-        -match.quality,
-        sourcePriority,
-        // Presence is explicit to keep mixed ranked/unranked candidates a total order.
-        providerRank === undefined ? 1 : 0,
-        providerRank ?? 0,
-      ],
-      explanation,
-    });
-  }
-  ranked.sort((a, b) =>
-    compareRankingKeysV1(
-      { features: a.key, candidateId: a.item.candidateId },
-      { features: b.key, candidateId: b.item.candidateId },
-    ),
-  );
-  excluded.sort((a, b) => codeUnitOrder(a.candidateId, b.candidateId));
-  return {
-    items: ranked.map(({ item }) => item),
-    explanations: [
-      ...ranked.map(({ explanation }, finalOrder) => ({ ...explanation, finalOrder })),
-      ...excluded,
-    ],
-  };
+  });
+  return [...ranked, ...excluded];
 }
 
 function frozenProfile(revision: number, records: readonly RankingRecord[]): RankingProfile {

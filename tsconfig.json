@@ -18,9 +18,8 @@
   "references": [
     { "path": "./apps/web" },
     { "path": "./packages/core" },
-    { "path": "./packages/dom" },
     { "path": "./packages/react" },
-    { "path": "./packages/solid" },
+    { "path": "./packages/ui" },
     { "path": "./scripts" }
   ]
 }
