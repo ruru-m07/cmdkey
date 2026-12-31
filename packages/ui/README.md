@@ -149,6 +149,9 @@ Without `styles.css` nothing is styled. State is on data attributes: `data-activ
   viewport.
 - Keep the top edge fixed (`padding-top` on `viewport`). A centered popup moves the search field
   every time the list changes height.
+- Keyboard: `↑`/`↓` move one row and wrap. `⌥↑`/`⌥↓` move five rows, and `⌘↑`/`⌘↓` (or `Ctrl`) jump to
+  the first row of the previous or next section. Both stop at the ends instead of wrapping.
+  The same keys work from the search field and from the list, and over windowed rows.
 - The pointer never moves the active row, as in Raycast. Arrow keys own the selection, a click runs
   the row, and hover is a `:hover` style. Style `data-active` strongly and `:hover` lightly.
 

@@ -192,7 +192,23 @@ export interface CommandSource {
 
 export type ListState = "ready" | "loading" | "empty" | "error";
 
-export type MoveDirection = "next" | "previous" | "first" | "last";
+/**
+ * Where the active row goes. `next` and `previous` wrap at the ends. The rest clamp:
+ * `forward` and `backward` jump {@link JUMP_STEP} rows, and the section moves land on the
+ * first row of the next or previous section (the first or last row when there is none).
+ */
+export type MoveDirection =
+  | "next"
+  | "previous"
+  | "first"
+  | "last"
+  | "forward"
+  | "backward"
+  | "nextSection"
+  | "previousSection";
+
+/** How many rows `forward` and `backward` move. */
+export const JUMP_STEP = 5;
 
 export type OpenState = "open" | "closed";
 

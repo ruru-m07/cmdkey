@@ -485,12 +485,16 @@ export class CommandStore {
 
   handleKey(event: CommandKey): boolean {
     this.#assertLive("handleKey");
-    if (event.key === "ArrowDown") {
-      this.move("next");
-      return true;
-    }
-    if (event.key === "ArrowUp") {
-      this.move("previous");
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const down = event.key === "ArrowDown";
+      // Cmd/Ctrl jumps by section, Option/Alt by a few rows; neither wraps.
+      if (event.metaKey === true || event.ctrlKey === true) {
+        this.move(down ? "nextSection" : "previousSection");
+      } else if (event.altKey === true) {
+        this.move(down ? "forward" : "backward");
+      } else {
+        this.move(down ? "next" : "previous");
+      }
       return true;
     }
     if (event.key === "Enter") {
