@@ -1,6 +1,5 @@
 export { formatShortcut } from "@cmdkey/react";
-export type { CommandPaletteClassNames } from "./class-names.js";
-export type { ItemState, PaletteContext, PaletteSlots } from "./context.js";
+export type { ItemState, PaletteContext } from "./context.js";
 export { usePalette } from "./context.js";
 export type { CommandPaletteLabels } from "./labels.js";
 export { defaultLabels } from "./labels.js";

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { CommandStore } from "@cmdkey/react/store";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 
-import { CommandPalette } from "../src/index.js";
+import { CommandPalette, Palette } from "../src/index.js";
 
 function make(extra: Partial<ConstructorParameters<typeof CommandStore>[0]> = {}): CommandStore {
   return new CommandStore({
@@ -85,31 +85,55 @@ describe("CommandPalette", () => {
     expect(document.querySelector("[role=listbox]")).toBeNull();
   });
 
-  test("classNames land on their regions and state is on data attributes", () => {
+  test("className goes on the element it is written on, and state is on data attributes", () => {
     const store = make();
     store.open();
     render(
-      <CommandPalette
-        classNames={{ item: "row", popup: "box", groupLabel: "label" }}
-        store={store}
-      />,
+      <Palette.Root store={store}>
+        <Palette.Dialog className="box">
+          <Palette.Search className="field" />
+          <Palette.List>
+            <Palette.Groups>
+              <Palette.Group>
+                <Palette.GroupLabel className="label" />
+                <Palette.Items>
+                  <Palette.Item className="row" />
+                </Palette.Items>
+              </Palette.Group>
+            </Palette.Groups>
+          </Palette.List>
+        </Palette.Dialog>
+      </Palette.Root>,
     );
 
     expect(document.querySelector("[data-slot=popup]")?.className).toContain("box");
+    expect(document.querySelector("input")?.className).toBe("field");
     const rows = document.querySelectorAll(".row");
     expect(rows.length).toBe(3);
     expect(rows[0]?.hasAttribute("data-active")).toBe(true);
     expect(document.querySelectorAll(".label").length).toBe(2);
   });
 
-  test("renderItem replaces the row content and keeps the row element", () => {
+  test("an Item child function writes the row and keeps the row element", () => {
     const store = make();
     store.open();
     render(
-      <CommandPalette
-        renderItem={(item, { active }) => <b>{`${item.title}${active ? "*" : ""}`}</b>}
-        store={store}
-      />,
+      <Palette.Root store={store}>
+        <Palette.Dialog>
+          <Palette.Search />
+          <Palette.List>
+            <Palette.Groups>
+              <Palette.Group>
+                <Palette.Items>
+                  <Palette.Item>
+                    {(item, { active }) => <b>{`${item.title}${active ? "*" : ""}`}</b>}
+                  </Palette.Item>
+                </Palette.Items>
+              </Palette.Group>
+            </Palette.Groups>
+          </Palette.List>
+        </Palette.Dialog>
+      </Palette.Root>,
     );
 
     const first = document.querySelector("[role=option]");
@@ -184,14 +208,29 @@ describe("CommandPalette", () => {
     expect(document.querySelector("[data-slot=form]")?.textContent).toContain("Title");
   });
 
-  test("a detail page shows its title and the renderPage slot", () => {
+  test("a detail page shows its title, description and your own body", () => {
     const store = make();
     store.open();
     store.push({ id: "d", kind: "detail", title: "Item", description: "About" });
-    render(<CommandPalette renderPage={(page) => <i>{page.kind}</i>} store={store} />);
+    render(
+      <Palette.Root store={store}>
+        <Palette.Dialog>
+          <Palette.Page
+            detail={
+              <Palette.DetailPage>
+                <Palette.DetailTitle />
+                <Palette.DetailDescription />
+                <i>body</i>
+              </Palette.DetailPage>
+            }
+          />
+        </Palette.Dialog>
+      </Palette.Root>,
+    );
 
     expect(document.querySelector("h2")?.textContent).toBe("Item");
-    expect(document.querySelector("[data-slot=detail] i")?.textContent).toBe("detail");
+    expect(document.querySelector("[data-slot=detail-description]")?.textContent).toBe("About");
+    expect(document.querySelector("[data-slot=detail] i")?.textContent).toBe("body");
   });
 
   test("Escape peels one layer at a time: query, then the dialog", async () => {

@@ -200,8 +200,8 @@ made only from the one below, so a design that looks nothing like ours needs no 
 
 | Level | You change | With |
 | --- | --- | --- |
-| 1 | the look | `<CommandPalette classNames labels renderItem />` |
-| 2 | the layout | `Palette.*` parts in any order, inside any element, with `className` and `render` |
+| 1 | the look | `<CommandPalette />` with `@cmdkey/ui/styles.css`, or `className` on parts you compose |
+| 2 | the layout | `Palette.*` parts as JSX: `className` sits on each element, templates (`Groups`, `Items`, `Fields`) repeat their children per entry |
 | 3 | the markup | the hooks in `@cmdkey/react`: `useCommandSearch`, `useCommandList`, `useCommandItem`, `useCommandActions`, `useCommandFooter`, `useCommandForm`, `useCommandKeys` |
 
 `CommandPalette` is the parts in one arrangement. Base UI owns Dialog, Alert Dialog, Field,
@@ -221,7 +221,7 @@ What the API still does not do, on purpose: 2D keyboard navigation (compute the 
 
 ## Out of scope
 
-- A styled theme.
+- A theme object. `classNames` was removed: classes go on the elements they style. The optional `styles.css` is the only default look.
 - Solid, Vue, or a vanilla DOM adapter.
 - Virtualization, roving tabindex, and screen-reader live regions inside the store.
 - A compatibility re-export of `Command.Root`.

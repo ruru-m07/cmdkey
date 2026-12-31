@@ -2,80 +2,133 @@
 
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { useCommandSelector } from "@cmdkey/react";
-import type { Confirmation as ConfirmationState } from "@cmdkey/react/store";
 import type { ReactNode } from "react";
 
 import { usePalette } from "./context.js";
+import { type PartProps, useSlot } from "./part.js";
+
+/** The confirmation's title, such as the command that asked. */
+export function ConfirmationTitle({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children?: ReactNode;
+}) {
+  const { store } = usePalette();
+  const confirmation = useCommandSelector(store, (state) => state.confirmation());
+  return (
+    <AlertDialog.Title className={className} data-slot="confirm-title">
+      {children ?? confirmation?.title}
+    </AlertDialog.Title>
+  );
+}
+
+export function ConfirmationDescription({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children?: ReactNode;
+}) {
+  const { store, labels } = usePalette();
+  const confirmation = useCommandSelector(store, (state) => state.confirmation());
+  return (
+    <AlertDialog.Description className={className} data-slot="confirm-description">
+      {children ??
+        (confirmation?.kind === "discard"
+          ? labels.discardDescription
+          : labels.destructiveDescription)}
+    </AlertDialog.Description>
+  );
+}
+
+/** Holds the two buttons. */
+export function ConfirmationActions({ render, ref, ...rest }: PartProps<"div">) {
+  return useSlot({ tag: "div", slot: "confirm-actions", render, ref: ref as never, rest });
+}
+
+/** Cancels. Base UI puts focus here first, so Enter never confirms by accident. */
+export function ConfirmationCancel({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children?: ReactNode;
+}) {
+  const { store, labels } = usePalette();
+  const confirmation = useCommandSelector(store, (state) => state.confirmation());
+  return (
+    <AlertDialog.Close className={className} data-slot="confirm-cancel" type="button">
+      {children ?? (confirmation?.kind === "discard" ? labels.keepEditing : labels.cancel)}
+    </AlertDialog.Close>
+  );
+}
+
+/** Confirms: runs the command, or discards the form. */
+export function ConfirmationAccept({ render, ref, children, ...rest }: PartProps<"button">) {
+  const { store, labels } = usePalette();
+  const confirmation = useCommandSelector(store, (state) => state.confirmation());
+  return useSlot({
+    tag: "button",
+    slot: "confirm-accept",
+    render,
+    ref: ref as never,
+    props: {
+      type: "button",
+      "data-kind": confirmation?.kind,
+      children: children ?? (confirmation?.kind === "discard" ? labels.discard : labels.confirm),
+      onClick: () => void store.confirm(),
+    },
+    rest,
+  });
+}
 
 export interface ConfirmationProps {
   /** The popup. */
   readonly className?: string;
   readonly backdropClassName?: string;
   readonly viewportClassName?: string;
-  /**
-   * Replaces the popup's content. The popup, focus trap and Escape handling
-   * stay. Focus goes to the first button you render.
-   */
-  readonly children?: (
-    confirmation: ConfirmationState,
-    actions: { readonly confirm: () => void; readonly cancel: () => void },
-  ) => ReactNode;
+  /** Defaults to the title, description, and a cancel and accept button. */
+  readonly children?: ReactNode;
 }
 
-/** Discard and destructive confirmations. Base UI traps focus and puts it on Cancel first. */
+/** Discard and destructive confirmations on Base UI Alert Dialog. Focus starts on Cancel. */
 export function Confirmation({
   className,
   backdropClassName,
   viewportClassName,
   children,
 }: ConfirmationProps) {
-  const { store, classNames, labels } = usePalette();
-  const confirmation = useCommandSelector(store, (state) => state.confirmation());
-  const isDiscard = confirmation?.kind === "discard";
-
+  const { store } = usePalette();
+  const open = useCommandSelector(store, (state) => state.confirmation() != null);
   return (
     <AlertDialog.Root
-      open={confirmation != null}
-      onOpenChange={(open) => {
-        if (!open) store.cancelConfirmation();
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) store.cancelConfirmation();
       }}
     >
       <AlertDialog.Portal>
         <AlertDialog.Backdrop
-          className={backdropClassName ?? classNames.confirmBackdrop}
+          className={backdropClassName}
+          data-slot="confirm-backdrop"
           style={{ position: "fixed", inset: 0 }}
         />
         <AlertDialog.Viewport
-          className={viewportClassName ?? classNames.confirmViewport}
+          className={viewportClassName}
+          data-slot="confirm-viewport"
           style={{ position: "fixed", inset: 0, display: "grid", placeItems: "center" }}
         >
-          <AlertDialog.Popup className={className ?? classNames.confirmPopup} data-slot="confirm">
-            {children != null && confirmation != null ? (
-              children(confirmation, {
-                confirm: () => void store.confirm(),
-                cancel: () => store.cancelConfirmation(),
-              })
-            ) : (
+          <AlertDialog.Popup className={className} data-slot="confirm">
+            {children ?? (
               <>
-                <AlertDialog.Title className={classNames.confirmTitle}>
-                  {confirmation?.title}
-                </AlertDialog.Title>
-                <AlertDialog.Description className={classNames.confirmDescription}>
-                  {isDiscard ? labels.discardDescription : labels.destructiveDescription}
-                </AlertDialog.Description>
-                <div className={classNames.confirmActions}>
-                  <AlertDialog.Close className={classNames.confirmCancel} type="button">
-                    {isDiscard ? labels.keepEditing : labels.cancel}
-                  </AlertDialog.Close>
-                  <button
-                    className={classNames.confirmAccept}
-                    data-kind={confirmation?.kind}
-                    type="button"
-                    onClick={() => void store.confirm()}
-                  >
-                    {isDiscard ? labels.discard : labels.confirm}
-                  </button>
-                </div>
+                <ConfirmationTitle />
+                <ConfirmationDescription />
+                <ConfirmationActions>
+                  <ConfirmationCancel />
+                  <ConfirmationAccept />
+                </ConfirmationActions>
               </>
             )}
           </AlertDialog.Popup>

@@ -6,14 +6,12 @@ import { usePalette } from "./context.js";
 import { type PartProps, SR_ONLY, useSlot } from "./part.js";
 
 /** Holds the Back button and the search field. */
-export function Header({ className, render, ref, ...rest }: PartProps<"div">) {
-  const { store, classNames } = usePalette();
+export function Header({ render, ref, ...rest }: PartProps<"div">) {
+  const { store } = usePalette();
   const kind = useCommandSelector(store, (state) => state.mainPage().kind);
   return useSlot({
     tag: "div",
     slot: "header",
-    className,
-    fallback: classNames.header,
     render,
     ref: ref as never,
     props: { "data-page": kind },
@@ -22,14 +20,12 @@ export function Header({ className, render, ref, ...rest }: PartProps<"div">) {
 }
 
 /** Pops the page. Renders nothing on the root page. */
-export function Back({ className, render, ref, children, ...rest }: PartProps<"button">) {
-  const { store, classNames, labels } = usePalette();
+export function Back({ render, ref, children, ...rest }: PartProps<"button">) {
+  const { store, labels } = usePalette();
   const canGoBack = useCommandSelector(store, (state) => state.mainPage().canGoBack);
   const element = useSlot({
     tag: "button",
     slot: "back",
-    className,
-    fallback: classNames.back,
     render,
     ref: ref as never,
     props: {
@@ -44,15 +40,13 @@ export function Back({ className, render, ref, children, ...rest }: PartProps<"b
 }
 
 /** The search field: a combobox over the main list that takes focus when it mounts. */
-export function Search({ className, render, ref, ...rest }: PartProps<"input">) {
-  const { store, classNames, labels, id } = usePalette();
+export function Search({ render, ref, ...rest }: PartProps<"input">) {
+  const { store, labels, id } = usePalette();
   const search = useCommandSearch(store, { id });
   const { page } = search;
   return useSlot({
     tag: "input",
     slot: "search",
-    className,
-    fallback: classNames.search,
     render,
     ref: ref as never,
     props: {
@@ -68,7 +62,7 @@ export function Search({ className, render, ref, ...rest }: PartProps<"input">) 
 }
 
 /** A polite live region that announces the result count. */
-export function Status({ className, render, ref, ...rest }: PartProps<"p">) {
+export function Status({ render, ref, ...rest }: PartProps<"p">) {
   const { store, labels } = usePalette();
   const state = useCommandSelector(store, (current) => current.listState());
   const count = useCommandSelector(store, (current) => current.list().length);
@@ -81,8 +75,6 @@ export function Status({ className, render, ref, ...rest }: PartProps<"p">) {
   return useSlot({
     tag: "p",
     slot: "status",
-    className,
-    fallback: undefined,
     render,
     ref: ref as never,
     props: { "aria-live": "polite", role: "status", style: SR_ONLY, children: text },

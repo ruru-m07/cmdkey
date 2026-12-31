@@ -83,8 +83,8 @@ export function Results({ store }: { store: CommandStore }) {
     <div className="min-h-0 min-w-0 border-slate-100 md:border-r">
       {count > 0 ? (
         <Palette.Scroll
-          className="h-full px-3 pb-3"
-          rootClassName="h-full"
+          className="h-full"
+          viewportClassName="h-full px-3 pb-3"
           scrollbarClassName="m-1 flex w-1.5 opacity-0 transition-opacity delay-300 data-hovering:opacity-100 data-hovering:delay-0 data-scrolling:opacity-100 data-scrolling:delay-0"
           thumbClassName="flex-1 rounded-full bg-violet-200"
         >
@@ -133,7 +133,7 @@ function Row({ item }: { item: CommandItem }) {
       render={<li />}
       {...keepFocus}
     >
-      {({ active }) => (
+      {(_, { active }) => (
         <>
           <Tile id={item.id} size="sm" />
           <span className="min-w-0 flex-1">

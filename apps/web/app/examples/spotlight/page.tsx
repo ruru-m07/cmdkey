@@ -1,7 +1,7 @@
 "use client";
 
 import { useCommandStore } from "@cmdkey/react";
-import { type CommandPaletteClassNames, Palette } from "@cmdkey/ui";
+import { Palette } from "@cmdkey/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { createCommands, type RunEvent } from "./commands";
@@ -14,24 +14,6 @@ import {
   SpotlightFooter,
   useRefocusSearch,
 } from "./panes";
-
-/**
- * `Palette.Confirmation` renders in a portal and takes no `className`, so its look comes
- * from the theme object on `Palette.Root`. Every other part is styled where it is used.
- */
-const THEME: CommandPaletteClassNames = {
-  confirmBackdrop: "z-60 bg-violet-950/20 backdrop-blur-sm",
-  confirmViewport: "z-60 p-4",
-  confirmPopup:
-    "w-full max-w-sm space-y-2 rounded-3xl bg-white p-6 text-slate-900 shadow-2xl ring-1 ring-slate-900/10",
-  confirmTitle: "font-semibold text-xl tracking-tight",
-  confirmDescription: "text-pretty text-slate-500 text-sm",
-  confirmActions: "flex justify-end gap-2 pt-4",
-  confirmCancel:
-    "h-10 rounded-full px-4 font-medium text-slate-600 text-sm hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-violet-500",
-  confirmAccept:
-    "h-10 rounded-full bg-rose-600 px-4 font-semibold text-sm text-white shadow-md shadow-rose-600/25 hover:bg-rose-700",
-};
 
 /**
  * Acceptance build: a Spotlight-style launcher that shares nothing with the
@@ -72,7 +54,7 @@ export default function SpotlightPage() {
           </p>
         </header>
 
-        <Palette.Root classNames={THEME} store={store}>
+        <Palette.Root store={store}>
           <Palette.Surface
             className="overflow-hidden rounded-3xl bg-white text-left shadow-[0_40px_100px_-30px_rgba(91,33,182,0.35),0_8px_24px_-12px_rgba(15,23,42,0.18)] outline-none ring-1 ring-slate-900/5"
             render={<section aria-label="Spotlight" />}
@@ -96,7 +78,18 @@ export default function SpotlightPage() {
             <SpotlightFooter />
             <SpotlightActions />
           </Palette.Surface>
-          <Palette.Confirmation />
+          <Palette.Confirmation
+            backdropClassName="z-60 bg-violet-950/20 backdrop-blur-sm"
+            className="w-full max-w-sm space-y-2 rounded-3xl bg-white p-6 text-slate-900 shadow-2xl ring-1 ring-slate-900/10"
+            viewportClassName="z-60 p-4"
+          >
+            <Palette.ConfirmationTitle className="font-semibold text-xl tracking-tight" />
+            <Palette.ConfirmationDescription className="text-pretty text-slate-500 text-sm" />
+            <Palette.ConfirmationActions className="flex justify-end gap-2 pt-4">
+              <Palette.ConfirmationCancel className="h-10 rounded-full px-4 font-medium text-slate-600 text-sm hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-violet-500" />
+              <Palette.ConfirmationAccept className="h-10 rounded-full bg-rose-600 px-4 font-semibold text-sm text-white shadow-md shadow-rose-600/25 hover:bg-rose-700" />
+            </Palette.ConfirmationActions>
+          </Palette.Confirmation>
         </Palette.Root>
 
         <section aria-label="Activity" className="mt-8 text-center text-slate-500 text-sm">

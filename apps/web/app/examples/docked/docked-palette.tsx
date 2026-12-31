@@ -7,7 +7,7 @@ import {
   useCommandSelector,
 } from "@cmdkey/react";
 import type { CommandItem, CommandSection, CommandStore } from "@cmdkey/react/store";
-import { type CommandPaletteClassNames, Palette } from "@cmdkey/ui";
+import { Palette } from "@cmdkey/ui";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -31,37 +31,6 @@ import { useCollapsibleSections } from "./use-collapsible-sections";
 
 const field =
   "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 data-invalid:border-destructive/50 disabled:opacity-60";
-
-/** Only the regions the form page needs: `Field` and `FormPage` take their classes from the theme. */
-const formTheme: CommandPaletteClassNames = {
-  header: "flex items-center gap-1 border-b px-2 py-2",
-  back: "inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40",
-  form: "min-h-0 flex-1 space-y-4 px-4 py-4",
-  formHeader: "space-y-1",
-  formTitle: "text-base font-semibold tracking-tight",
-  formDescription: "text-xs leading-5 text-muted-foreground",
-  field: "space-y-1.5",
-  fieldLabel: "inline-flex items-center gap-2 text-xs font-medium text-muted-foreground",
-  fieldControl: cn(field, "min-h-20 py-2 [&:not(textarea)]:min-h-9 [&:not(textarea)]:py-0"),
-  fieldError: "text-xs font-medium text-destructive-foreground",
-  checkbox:
-    "flex size-4 shrink-0 items-center justify-center rounded border border-input bg-background data-checked:border-foreground data-checked:bg-foreground data-checked:text-background",
-  checkboxIndicator: "text-[0.625rem] leading-none before:content-['✓']",
-  selectTrigger: cn(field, "flex items-center justify-between text-left"),
-  selectIcon: "text-xs text-muted-foreground",
-  selectPopup:
-    "z-50 min-w-(--anchor-width) rounded-lg border bg-popover p-1 text-sm shadow-lg outline-none",
-  selectItem:
-    "flex min-h-8 cursor-default items-center rounded-md px-2.5 text-sm outline-none data-highlighted:bg-accent",
-  confirmBackdrop: "z-60 bg-foreground/10",
-  confirmViewport: "z-60 p-4",
-  confirmPopup: "w-full max-w-sm space-y-2 rounded-2xl border bg-popover p-6 shadow-lg",
-  confirmTitle: "text-lg font-semibold tracking-tight",
-  confirmDescription: "text-sm text-muted-foreground",
-  confirmActions: "flex justify-end gap-2 pt-3",
-  confirmCancel: "h-9 rounded-lg border px-3 text-sm hover:bg-accent",
-  confirmAccept: "h-9 rounded-lg bg-foreground px-3 text-sm text-background",
-};
 
 const TONES: Readonly<Record<string, string>> = {
   Navigate: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
@@ -190,7 +159,7 @@ function ActionsMenu({
               key={item.id}
               render={<li />}
             >
-              {({ active }) => (
+              {(_, { active }) => (
                 <>
                   <span className="truncate">{item.title}</span>
                   {active ? <kbd className={kbd}>↵</kbd> : null}
@@ -269,8 +238,8 @@ function ListLayout({
       <div className="min-h-0 flex-1">
         {count > 0 ? (
           <Palette.Scroll
-            className="h-full overscroll-contain px-2 pb-2"
-            rootClassName="h-full"
+            className="h-full"
+            viewportClassName="h-full overscroll-contain px-2 pb-2"
             scrollbarClassName="m-0.5 flex w-1.5 opacity-0 transition-opacity data-hovering:opacity-100 data-scrolling:opacity-100"
             thumbClassName="flex-1 rounded-full bg-foreground/20"
           >
@@ -355,6 +324,40 @@ function useReturnFocus(store: CommandStore, target: RefObject<HTMLElement | nul
   }, [open, target]);
 }
 
+const formControl = cn(
+  field,
+  "min-h-20 py-2 [&:not(textarea)]:min-h-9 [&:not(textarea)]:py-0 data-[slot=field-control]:flex data-[slot=field-control]:items-center data-[slot=field-control]:justify-between data-[slot=field-control]:text-left",
+);
+
+/** The form page, written as the elements it renders. */
+function DockedForm(): ReactNode {
+  return (
+    <Palette.FormPage>
+      <Palette.Header className="flex items-center gap-1 border-b px-2 py-2">
+        <Palette.Back className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40" />
+      </Palette.Header>
+      <Palette.Form className="min-h-0 flex-1 space-y-4 px-4 py-4">
+        <Palette.FormHeader className="space-y-1">
+          <Palette.FormTitle className="text-base font-semibold tracking-tight" />
+          <Palette.FormDescription className="text-xs leading-5 text-muted-foreground" />
+        </Palette.FormHeader>
+        <Palette.Fields>
+          <Palette.Field className="space-y-1.5">
+            <Palette.FieldLabel className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground" />
+            <Palette.FieldControl
+              className={formControl}
+              iconClassName="text-xs text-muted-foreground"
+              itemClassName="flex min-h-8 cursor-default items-center rounded-md px-2.5 text-sm outline-none data-highlighted:bg-accent"
+              popupClassName="z-50 min-w-(--anchor-width) rounded-lg border bg-popover p-1 text-sm shadow-lg outline-none"
+            />
+            <Palette.FieldError className="text-xs font-medium text-destructive-foreground" />
+          </Palette.Field>
+        </Palette.Fields>
+      </Palette.Form>
+    </Palette.FormPage>
+  );
+}
+
 export function DockedPalette(): ReactNode {
   const [workspace] = useState(createWorkspace);
   const { store, commands } = workspace;
@@ -364,11 +367,7 @@ export function DockedPalette(): ReactNode {
   const sections = useCollapsibleSections(store, commands);
   useReturnFocus(store, searchRef);
   return (
-    <Palette.Root
-      classNames={formTheme}
-      labels={{ searchPlaceholder: "Search commands…" }}
-      store={store}
-    >
+    <Palette.Root labels={{ searchPlaceholder: "Search commands…" }} store={store}>
       <Palette.Surface
         className="h-full min-h-0 bg-card text-card-foreground"
         onKeyDown={leaveSelectPopupAlone}
@@ -381,7 +380,7 @@ export function DockedPalette(): ReactNode {
           <Palette.Page
             form={
               <>
-                <Palette.FormPage />
+                <DockedForm />
                 <FooterBar />
               </>
             }
@@ -393,7 +392,18 @@ export function DockedPalette(): ReactNode {
           {(actions) => <ActionsMenu actions={actions} store={store} />}
         </Palette.Actions>
       </Palette.Surface>
-      <Palette.Confirmation />
+      <Palette.Confirmation
+        backdropClassName="z-60 bg-foreground/10"
+        className="w-full max-w-sm space-y-2 rounded-2xl border bg-popover p-6 shadow-lg"
+        viewportClassName="z-60 p-4"
+      >
+        <Palette.ConfirmationTitle className="text-lg font-semibold tracking-tight" />
+        <Palette.ConfirmationDescription className="text-sm text-muted-foreground" />
+        <Palette.ConfirmationActions className="flex justify-end gap-2 pt-3">
+          <Palette.ConfirmationCancel className="h-9 rounded-lg border px-3 text-sm hover:bg-accent" />
+          <Palette.ConfirmationAccept className="h-9 rounded-lg bg-foreground px-3 text-sm text-background" />
+        </Palette.ConfirmationActions>
+      </Palette.Confirmation>
     </Palette.Root>
   );
 }

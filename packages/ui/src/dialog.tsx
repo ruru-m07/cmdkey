@@ -22,7 +22,7 @@ export interface DialogProps {
  * element that had it when the palette opened.
  */
 export function Dialog({ className, backdropClassName, viewportClassName, children }: DialogProps) {
-  const { store, classNames, labels, handleKeyDown } = usePalette();
+  const { store, labels, handleKeyDown } = usePalette();
   const open = useCommandSelector(store, (state) => state.openState()) === "open";
   const opener = useRef<HTMLElement | null>(null);
   // Popups (a select) open into the dialog so using them is not an outside press.
@@ -60,12 +60,12 @@ export function Dialog({ className, backdropClassName, viewportClassName, childr
     >
       <BaseDialog.Portal>
         <BaseDialog.Backdrop
-          className={backdropClassName ?? classNames.backdrop}
+          className={backdropClassName}
           data-slot="backdrop"
           style={{ position: "fixed", inset: 0 }}
         />
         <BaseDialog.Viewport
-          className={viewportClassName ?? classNames.viewport}
+          className={viewportClassName}
           data-slot="viewport"
           style={{
             position: "fixed",
@@ -77,7 +77,7 @@ export function Dialog({ className, backdropClassName, viewportClassName, childr
         >
           <BaseDialog.Popup
             aria-label={labels.palette}
-            className={className ?? classNames.popup}
+            className={className}
             data-slot="popup"
             finalFocus={() => opener.current}
             ref={setPopup}

@@ -2,30 +2,30 @@
 
 import { useCommandSelector } from "@cmdkey/react";
 import type { ReactNode } from "react";
+
 import { usePalette } from "./context.js";
 import { DetailPage } from "./detail.js";
 import { FormPage } from "./form.js";
 import { Empty, ErrorState, List, Loading, LoadMore } from "./list.js";
 import { Back, Header, Search, Status } from "./search.js";
 
-/** The list page: header, search, live status, annotation, results and their empty, loading and error states. */
-export function ListPage() {
-  const { store, renderAnnotation } = usePalette();
-  const query = useCommandSelector(store, (state) => state.mainPage().query);
+/** The list page: header, search, live status, results and their empty, loading and error states. */
+export function ListPage({ children }: { readonly children?: ReactNode }) {
   return (
-    <>
-      <Header>
-        <Back />
-        <Search />
-      </Header>
-      <Status />
-      {renderAnnotation?.(query)}
-      <List />
-      <Empty />
-      <Loading />
-      <ErrorState />
-      <LoadMore />
-    </>
+    children ?? (
+      <>
+        <Header>
+          <Back />
+          <Search />
+        </Header>
+        <Status />
+        <List />
+        <Empty />
+        <Loading />
+        <ErrorState />
+        <LoadMore />
+      </>
+    )
   );
 }
 

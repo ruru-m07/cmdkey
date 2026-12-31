@@ -99,22 +99,98 @@ describe("Palette parts", () => {
     expect(ran).toEqual(["one"]);
   });
 
-  test("a className on a part replaces the theme entry for that part only", () => {
+  test("templates render their children once per entry, each with its own className", () => {
     const store = make();
     const view = render(
-      <Palette.Root
-        classNames={{ item: "theme-item", search: "theme-search" }}
-        store={store}
-        hotkey={false}
-      >
+      <Palette.Root hotkey={false} store={store}>
         <Palette.Surface>
           <Palette.Search className="mine" />
-          <Palette.List />
+          <Palette.List>
+            <Palette.Groups>
+              <Palette.Group className="g">
+                <Palette.GroupLabel className="gl" />
+                <Palette.Items>
+                  <Palette.Item className="row" />
+                </Palette.Items>
+              </Palette.Group>
+            </Palette.Groups>
+          </Palette.List>
         </Palette.Surface>
       </Palette.Root>,
     );
     expect(view.getByRole("combobox").className).toBe("mine");
-    for (const option of view.getAllByRole("option")) expect(option.className).toBe("theme-item");
+    expect(view.container.querySelectorAll(".g")).toHaveLength(2);
+    expect(view.container.querySelectorAll(".gl")).toHaveLength(2);
+    expect(view.getAllByRole("option").every((option) => option.className === "row")).toBe(true);
+    expect(view.getAllByRole("option")).toHaveLength(3);
+  });
+
+  test("a part that needs a template says which one when used outside it", () => {
+    const store = make();
+    expect(() =>
+      render(
+        <Palette.Root hotkey={false} store={store}>
+          <Palette.Item />
+        </Palette.Root>,
+      ),
+    ).toThrow("Palette.Item needs a `item` prop or to render inside <Palette.Items>");
+  });
+
+  test("FooterActions renders each action with a separator between", () => {
+    const store = new CommandStore({
+      commands: [
+        { id: "a", title: "A", shortcut: "mod+s", run: () => undefined },
+        { id: "b", title: "B", shortcut: "mod+d", run: () => undefined },
+      ],
+    });
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.Footer>
+            <Palette.FooterActions separator={<i data-testid="sep" />}>
+              <Palette.FooterAction className="act" />
+            </Palette.FooterActions>
+          </Palette.Footer>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    const buttons = view.container.querySelectorAll(".act");
+    expect(buttons).toHaveLength(2);
+    expect(view.getAllByTestId("sep")).toHaveLength(1);
+  });
+
+  test("the form is a template of fields whose label, control and error you place", async () => {
+    const store = make();
+    store.open();
+    store.push({
+      id: "form",
+      kind: "form",
+      title: "Create",
+      fields: [
+        { id: "title", label: "Title", type: "text", required: true },
+        { id: "ok", label: "Agree", type: "checkbox" },
+      ],
+      submit: { type: "run", id: "save", title: "Save", run: () => undefined },
+    });
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.Form>
+            <Palette.Fields>
+              <Palette.Field className="f" />
+            </Palette.Fields>
+          </Palette.Form>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect(view.container.querySelectorAll(".f")).toHaveLength(2);
+    expect(view.container.querySelector('[role="checkbox"]')).not.toBeNull();
+    await act(async () => {
+      await store.submit();
+    });
+    expect(view.container.querySelector('[data-slot="field-error"]')?.textContent).toBe(
+      "Title is required",
+    );
   });
 
   test("children functions hand over the state to render something else entirely", () => {
@@ -266,16 +342,22 @@ describe("review fixes", () => {
     const store = make();
     const calls: string[] = [];
     render(
-      <Palette.Root
-        hotkey={false}
-        renderItem={(item) => {
-          calls.push(item.id);
-          return item.title;
-        }}
-        store={store}
-      >
+      <Palette.Root hotkey={false} store={store}>
         <Palette.Surface>
-          <Palette.List />
+          <Palette.List>
+            <Palette.Groups>
+              <Palette.Group>
+                <Palette.Items>
+                  <Palette.Item>
+                    {(item) => {
+                      calls.push(item.id);
+                      return item.title;
+                    }}
+                  </Palette.Item>
+                </Palette.Items>
+              </Palette.Group>
+            </Palette.Groups>
+          </Palette.List>
         </Palette.Surface>
       </Palette.Root>,
     );
@@ -284,20 +366,19 @@ describe("review fixes", () => {
     expect(calls.sort()).toEqual(["alpha", "beta"]);
   });
 
-  test("a Confirmation children function replaces the popup content", async () => {
+  test("a Confirmation is composed from its own parts", async () => {
     const store = new CommandStore({
       commands: [{ id: "w", title: "Wipe", destructive: true, run: () => undefined }],
     });
     store.open();
     render(
-      <Palette.Root store={store} hotkey={false}>
+      <Palette.Root hotkey={false} store={store}>
         <Palette.Dialog>
-          <Palette.Confirmation>
-            {(confirmation, { cancel }) => (
-              <button data-testid="own" type="button" onClick={cancel}>
-                Own {confirmation.title}
-              </button>
-            )}
+          <Palette.Confirmation className="pop">
+            <Palette.ConfirmationTitle className="t" />
+            <Palette.ConfirmationActions className="a">
+              <Palette.ConfirmationCancel className="no">Nope</Palette.ConfirmationCancel>
+            </Palette.ConfirmationActions>
           </Palette.Confirmation>
         </Palette.Dialog>
       </Palette.Root>,
@@ -305,10 +386,12 @@ describe("review fixes", () => {
     await act(async () => {
       void store.run();
     });
-    const own = document.querySelector('[data-testid="own"]') as HTMLElement;
-    expect(own.textContent).toBe("Own Wipe?");
+    expect(document.querySelector(".pop .t")?.textContent).toBe("Wipe?");
+    expect(document.querySelector(".pop .a")).not.toBeNull();
+    const cancel = document.querySelector(".no") as HTMLElement;
+    expect(cancel.textContent).toBe("Nope");
     await act(async () => {
-      fireEvent.click(own);
+      fireEvent.click(cancel);
     });
     expect(store.confirmation()).toBeNull();
   });

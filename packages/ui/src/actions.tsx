@@ -1,46 +1,43 @@
 "use client";
 
-import { formatShortcut, useCommandActions, useCommandItem } from "@cmdkey/react";
+import { useCommandActions, useCommandItem } from "@cmdkey/react";
 import type { CommandItem } from "@cmdkey/react/store";
 import { memo, type ReactNode, type RefObject, useRef } from "react";
-
-import { usePalette } from "./context.js";
+import { ItemContext, type ItemState, useEntry, usePalette } from "./context.js";
+import { Kbd } from "./footer.js";
 import { type PartProps, useSlot } from "./part.js";
 
-export interface ActionItemProps extends Omit<PartProps<"div", { active: boolean }>, "children"> {
-  readonly item: CommandItem;
-  readonly children?: ReactNode | ((state: { readonly active: boolean }) => ReactNode);
+export interface ActionItemProps extends Omit<PartProps<"div", ItemState>, "children"> {
+  /** Defaults to the row of the surrounding `ActionItems` template. */
+  readonly item?: CommandItem;
+  /** Row content. Defaults to the title and its shortcut. */
+  readonly children?: ReactNode | ((item: CommandItem, state: ItemState) => ReactNode);
 }
 
 /** One row of the actions panel. */
 export const ActionItem = memo(function ActionItem({
-  item,
-  className,
+  item: explicit,
   render,
   ref,
   children,
   ...rest
 }: ActionItemProps) {
-  const { store, classNames, renderActionItem, id } = usePalette();
+  const item = useEntry(ItemContext, explicit, "ActionItem", "ActionItems");
+  const { store, id } = usePalette();
   const row = useCommandItem(store, item, { id, actions: true });
   const state = { active: row.active };
   const content =
     typeof children === "function"
-      ? children(state)
-      : (children ??
-        renderActionItem?.(item, state) ?? (
+      ? children(item, state)
+      : (children ?? (
           <>
-            <span>{item.title}</span>
-            {item.shortcut ? (
-              <kbd className={classNames.kbd}>{formatShortcut(item.shortcut)}</kbd>
-            ) : null}
+            <span data-slot="action-title">{item.title}</span>
+            {item.shortcut ? <Kbd shortcut={item.shortcut} /> : null}
           </>
         ));
   return useSlot({
     tag: "div",
     slot: "action-item",
-    className,
-    fallback: classNames.actionItem,
     render,
     ref: ref as never,
     state,
@@ -49,13 +46,79 @@ export const ActionItem = memo(function ActionItem({
   });
 });
 
+/** Renders its children once per action. With no children, a plain `ActionItem`. */
+export function ActionItems({ children }: { readonly children?: ReactNode }) {
+  const { store, id } = usePalette();
+  const actions = useCommandActions(store, { id });
+  return actions.items.map((item) => (
+    <ItemContext key={item.id} value={item}>
+      {children ?? <ActionItem />}
+    </ItemContext>
+  ));
+}
+
+/** The search field of the actions panel. It takes focus when the panel opens. */
+export function ActionsSearch({ render, ref, ...rest }: PartProps<"input">) {
+  const { store, labels, id } = usePalette();
+  const actions = useCommandActions(store, { id });
+  return useSlot({
+    tag: "input",
+    slot: "action-search",
+    render,
+    ref: ref as never,
+    props: {
+      ...actions.getSearchProps(),
+      "aria-label": labels.actionsSearch,
+      placeholder: labels.actionsSearch,
+    },
+    rest,
+  });
+}
+
+/** The listbox of the actions panel. It keeps the active row visible. */
+export function ActionsList({ render, ref, children, ...rest }: PartProps<"div">) {
+  const { store, labels, id } = usePalette();
+  const listRef = useRef<HTMLDivElement>(null);
+  const actions = useCommandActions(store, { id, scrollRef: listRef });
+  return useSlot({
+    tag: "div",
+    slot: "action-list",
+    render,
+    ref: [ref as never, listRef as never],
+    props: {
+      ...actions.getListProps(),
+      "aria-label": labels.actionsPanel,
+      style: { overflowY: "auto", overscrollBehavior: "contain" },
+      children: children ?? <ActionItems />,
+    },
+    rest,
+  });
+}
+
+/** Shown when no action matches the search. */
+export function ActionsEmpty({ render, ref, children, ...rest }: PartProps<"div">) {
+  const { store, labels, id } = usePalette();
+  const actions = useCommandActions(store, { id });
+  const element = useSlot({
+    tag: "div",
+    slot: "action-empty",
+    render,
+    ref: ref as never,
+    props: { children: children ?? labels.actionsEmpty },
+    rest,
+  });
+  return actions.items.length === 0 ? element : null;
+}
+
 export interface ActionsProps extends Omit<PartProps<"section">, "children"> {
-  /** Defaults to a search field, the rows and an empty message. */
+  /**
+   * Defaults to `ActionsSearch`, `ActionsList` and `ActionsEmpty`. A function gets the hook
+   * state plus a `listRef` to put on the element that scrolls.
+   */
   readonly children?:
     | ReactNode
     | ((
         actions: ReturnType<typeof useCommandActions> & {
-          /** Put this on the element that scrolls so the active row stays visible. */
           readonly listRef: RefObject<HTMLDivElement | null>;
         },
       ) => ReactNode);
@@ -65,51 +128,23 @@ export interface ActionsProps extends Omit<PartProps<"section">, "children"> {
  * The second stack: a search field and list over the active command's actions.
  * It floats over the list and never replaces it. Renders nothing while closed.
  */
-export function Actions({ className, render, ref, children, ...rest }: ActionsProps) {
-  const { store, classNames, labels, id } = usePalette();
+export function Actions({ render, ref, children, ...rest }: ActionsProps) {
+  const { store, labels, id } = usePalette();
   const listRef = useRef<HTMLDivElement>(null);
   const actions = useCommandActions(store, { id, scrollRef: listRef });
-
   const body =
     typeof children === "function"
       ? children({ ...actions, listRef })
       : (children ?? (
           <>
-            <input
-              aria-label={labels.actionsSearch}
-              className={classNames.actionSearch}
-              data-slot="action-search"
-              // biome-ignore lint/a11y/noAutofocus: opening the panel is a request to type in it.
-              autoFocus
-              placeholder={labels.actionsSearch}
-              {...actions.getSearchProps()}
-            />
-            <div
-              aria-label={labels.actionsPanel}
-              className={classNames.actionList}
-              data-slot="action-list"
-              ref={listRef}
-              role="listbox"
-              style={{ overflowY: "auto", overscrollBehavior: "contain" }}
-              {...actions.getListProps()}
-            >
-              {actions.items.map((item) => (
-                <ActionItem item={item} key={item.id} />
-              ))}
-            </div>
-            {actions.items.length === 0 ? (
-              <div className={classNames.actionEmpty} data-slot="action-empty">
-                {labels.actionsEmpty}
-              </div>
-            ) : null}
+            <ActionsSearch />
+            <ActionsList />
+            <ActionsEmpty />
           </>
         ));
-
   const element = useSlot({
     tag: "section",
     slot: "action-panel",
-    className,
-    fallback: classNames.actionPanel,
     render,
     ref: ref as never,
     props: { "aria-label": labels.actionsPanel, children: body },

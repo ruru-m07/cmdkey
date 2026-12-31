@@ -1,36 +1,28 @@
 "use client";
 
-import type { CommandItem, CommandPage, CommandStore } from "@cmdkey/react/store";
-import type { KeyboardEvent } from "react";
-import { createContext, type ReactNode, type RefObject, useContext } from "react";
+import type {
+  CommandItem,
+  CommandSection,
+  CommandStore,
+  FooterAction,
+  FormField,
+} from "@cmdkey/react/store";
+import { createContext, type KeyboardEvent, type RefObject, useContext } from "react";
 
-import type { CommandPaletteClassNames } from "./class-names.js";
 import type { CommandPaletteLabels } from "./labels.js";
 
 export interface ItemState {
   readonly active: boolean;
 }
 
-export interface PaletteSlots {
-  /** Content of a list row. The row element, its role and its state attributes stay the shell's. */
-  readonly renderItem?: (item: CommandItem, state: ItemState) => ReactNode;
-  /** Content of a row in the contextual actions panel. */
-  readonly renderActionItem?: (item: CommandItem, state: ItemState) => ReactNode;
-  /** Rendered between the search field and the list. */
-  readonly renderAnnotation?: (query: string) => ReactNode;
-  /** Body of a detail or custom page. The shell has no markup for those beyond a title. */
-  readonly renderPage?: (page: CommandPage, store: CommandStore) => ReactNode;
-}
-
-export interface PaletteContext extends PaletteSlots {
+export interface PaletteContext {
   readonly store: CommandStore;
-  readonly classNames: CommandPaletteClassNames;
   readonly labels: CommandPaletteLabels;
   /** Prefix for the ids that link the search field and the listbox. */
   readonly id: string;
-  /** The keydown handler for the palette's surface. */
   /** The window hotkey that opens the palette and toggles actions, or `false`. */
   readonly hotkey: string | false;
+  /** The keydown handler for the palette's surface. */
   readonly handleKeyDown: (
     event: KeyboardEvent<HTMLElement>,
     options?: { readonly escape?: boolean },
@@ -41,6 +33,7 @@ const Context = createContext<PaletteContext | null>(null);
 
 export const PaletteProvider = Context.Provider;
 
+/** The store, labels, ids and key handler from `Palette.Root`, for your own parts. */
 export function usePalette(): PaletteContext {
   const value = useContext(Context);
   if (value == null) throw new Error("Palette parts must render inside <Palette.Root>.");
@@ -52,3 +45,29 @@ export const ScrollContext = createContext<RefObject<HTMLElement | null> | null>
 
 /** A node inside the dialog for popups (the select) to render into. */
 export const PortalContext = createContext<HTMLElement | null>(null);
+
+/**
+ * Templates (`Groups`, `Items`, `FooterActions`, `Fields`) render their children
+ * once per entry inside one of these, so the child parts need no props.
+ */
+export const SectionContext = createContext<CommandSection | null>(null);
+export const ItemContext = createContext<CommandItem | null>(null);
+export const FooterActionContext = createContext<FooterAction | null>(null);
+export const FieldContext = createContext<FormField | null>(null);
+
+/** Reads a template's current entry, or says which template is missing. */
+export function useEntry<Entry>(
+  context: React.Context<Entry | null>,
+  explicit: Entry | undefined,
+  part: string,
+  template: string,
+): Entry {
+  const inherited = useContext(context);
+  const value = explicit ?? inherited;
+  if (value == null) {
+    throw new Error(
+      `Palette.${part} needs a \`${part.toLowerCase()}\` prop or to render inside <Palette.${template}>.`,
+    );
+  }
+  return value;
+}
