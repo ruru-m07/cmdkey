@@ -125,6 +125,28 @@ describe("Palette parts", () => {
     expect(view.getAllByRole("option")).toHaveLength(3);
   });
 
+  test("Groups and Items add a wrapper element only when given props", () => {
+    const store = make();
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.List>
+            <Palette.Groups className="all-groups">
+              <Palette.Group>
+                <Palette.Items className="rows" />
+              </Palette.Group>
+            </Palette.Groups>
+          </Palette.List>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect(view.container.querySelectorAll(".all-groups")).toHaveLength(1);
+    expect(view.container.querySelectorAll(".rows")).toHaveLength(2);
+    expect(view.container.querySelectorAll("[data-slot=groups] > [data-slot=group]")).toHaveLength(
+      2,
+    );
+  });
+
   test("a part that needs a template says which one when used outside it", () => {
     const store = make();
     expect(() =>

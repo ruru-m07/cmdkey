@@ -109,14 +109,22 @@ export const Item = memo(function Item({
   });
 });
 
-/** Renders its children once per row of the current section. With no children, a plain `Item`. */
-export const Items = memo(function Items({ children }: { readonly children?: ReactNode }) {
+/**
+ * Renders its children once per row of the current section. With no children, a plain `Item`.
+ * Give it `className` or `render` and it wraps the rows in an element; without, it adds none.
+ */
+export const Items = memo(function Items({ children, ...rest }: TemplateProps) {
   const section = useEntry(SectionContext, undefined, "Items", "Group");
-  return section.items.map((item) => (
+  const rows = section.items.map((item) => (
     <ItemContext key={item.id} value={item}>
       {children ?? <Item />}
     </ItemContext>
   ));
+  return (
+    <Wrapper slot="items" rest={rest}>
+      {rows}
+    </Wrapper>
+  );
 });
 
 export interface GroupProps extends PartProps<"div"> {
@@ -199,16 +207,49 @@ export function GroupLabel({
   });
 }
 
-/** Renders its children once per section. With no children, a plain `Group`. */
-export const Groups = memo(function Groups({ children }: { readonly children?: ReactNode }) {
+/**
+ * Renders its children once per section. With no children, a plain `Group`.
+ * Give it `className` or `render` and it wraps the groups in an element; without, it adds none.
+ */
+export const Groups = memo(function Groups({ children, ...rest }: TemplateProps) {
   const { store } = usePalette();
   const sections = useCommandSelector(store, (state) => state.sections());
-  return sections.map((section) => (
+  const groups = sections.map((section) => (
     <SectionContext key={section.label} value={section}>
       {children ?? <Group />}
     </SectionContext>
   ));
+  return (
+    <Wrapper slot="groups" rest={rest}>
+      {groups}
+    </Wrapper>
+  );
 });
+
+type TemplateProps = Omit<PartProps<"div">, "children"> & { readonly children?: ReactNode };
+
+/** The optional element around a template's output. Absent unless asked for. */
+function Wrapper({
+  slot,
+  rest,
+  children,
+}: {
+  readonly slot: string;
+  readonly rest: Omit<PartProps<"div">, "children">;
+  readonly children: ReactNode;
+}) {
+  const { ref, render, ...props } = rest;
+  const wanted = render != null || Object.keys(props).length > 0;
+  const element = useSlot({
+    tag: "div",
+    slot,
+    render,
+    ref: ref as never,
+    props: { children },
+    rest: props,
+  });
+  return wanted ? element : children;
+}
 
 /** Keeps the active row visible. A component of its own so a move re-renders only this. */
 function RevealActive() {

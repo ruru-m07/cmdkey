@@ -45,13 +45,13 @@ export function CommandPalette({
               <Palette.Status />
               <Annotation store={store} render={renderAnnotation} />
               <Palette.List
-                className="max-h-[min(45dvh,24rem)] **:data-[slot='scrollbar']:data-[orientation=vertical]:w-0.5 **:data-[slot='scrollbar']:hover:data-[orientation=vertical]:w-1.5 **:data-[slot='scrollbar']:hover:data-[orientation=vertical]:transition-all"
+                className="max-h-[min(45dvh,24rem)] **:data-[slot='scrollbar']:data-[orientation=vertical]:w-0.5 **:data-[slot='scrollbar']:hover:data-[orientation=vertical]:w-1.5 **:data-[slot='scrollbar']:hover:data-[orientation=vertical]:transition-all gap-50 flex flex-col w-full"
                 viewportClassName="max-h-[min(45dvh,24rem)] overscroll-contain px-(--panel-x-min-gutter) pb-1.5"
                 scrollbarClassName="m-1 flex opacity-0 transition-opacity delay-300 data-hovering:opacity-100 data-scrolling:opacity-100 data-hovering:delay-0 data-scrolling:delay-0 data-hovering:duration-100 data-scrolling:duration-100 data-[orientation=vertical]:w-1.5"
                 thumbClassName="relative flex-1 translate-x-0.5 rounded-full bg-foreground/20"
               >
-                <Palette.Groups>
-                  <Palette.Group>
+                <Palette.Groups className="flex w-full flex-col gap-1">
+                  <Palette.Group className="gap-0.5 flex flex-col w-full">
                     <Palette.GroupLabel className="flex h-8 items-center px-(--panel-x-inner-gutter) text-xs text-muted-foreground" />
                     <Palette.Items>
                       <Palette.Item className="group flex min-h-10 touch-manipulation select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-foreground data-active:bg-input/70 data-disabled:cursor-not-allowed data-disabled:opacity-50 not-data-active:not-data-disabled:hover:bg-input/45 forced-colors:data-active:outline forced-colors:data-active:outline-1 [@media(pointer:coarse)]:min-h-11">
