@@ -24,6 +24,15 @@ export function revealItem(node: HTMLElement, container: HTMLElement | null): vo
   if (top < box.top) container.scrollTop += top - box.top;
   else if (bottom > box.bottom) container.scrollTop += bottom - box.bottom;
 
+  // A windowed list renders only some rows, so the ends are known from aria-posinset.
+  const position = Number(node.getAttribute("aria-posinset"));
+  const size = Number(node.getAttribute("aria-setsize"));
+  if (position > 0 && size > 0) {
+    if (position === 1) container.scrollTop = 0;
+    else if (position === size) container.scrollTop = container.scrollHeight;
+    return;
+  }
+
   const options = container.querySelectorAll('[role="option"]');
   if (options[0] === node) container.scrollTop = 0;
   else if (options[options.length - 1] === node) container.scrollTop = container.scrollHeight;

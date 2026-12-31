@@ -43,6 +43,11 @@ export function usePalette(): PaletteContext {
 /** The nearest scroll viewport, so the listbox can keep the active row visible. */
 export const ScrollContext = createContext<RefObject<HTMLElement | null> | null>(null);
 
+/** The scrolling viewport of the nearest `Scroll` or `List`, for windowing the rows yourself. */
+export function useScrollViewport(): RefObject<HTMLElement | null> | null {
+  return useContext(ScrollContext);
+}
+
 /** A node inside the dialog for popups (the select) to render into. */
 export const PortalContext = createContext<HTMLElement | null>(null);
 
