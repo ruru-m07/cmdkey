@@ -50,7 +50,7 @@ function createStore(count: number, grouped: boolean) {
     return {
       id: `cmd-${index}`,
       title: `${word[0]?.toUpperCase()}${word.slice(1)} ${noun} ${String(index + 1).padStart(5, "0")}`,
-      ...(grouped ? { section: noun[0]?.toUpperCase() + noun.slice(1) + "s" } : {}),
+      ...(grouped ? { section: `${noun[0]?.toUpperCase()}${noun.slice(1)}s` } : {}),
       run: () => undefined,
     };
   });

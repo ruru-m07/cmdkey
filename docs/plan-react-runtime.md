@@ -198,11 +198,11 @@ made only from the one below, so a design that looks nothing like ours needs no 
 @cmdkey/ui     Palette.* parts and CommandPalette on Base UI. No styles.
 ```
 
-| Level | You change | With |
-| --- | --- | --- |
-| 1 | the look | `<CommandPalette />` with `@cmdkey/ui/styles.css`, or `className` on parts you compose |
-| 2 | the layout | `Palette.*` parts as JSX: `className` sits on each element, templates (`Groups`, `Items`, `Fields`) repeat their children per entry |
-| 3 | the markup | the hooks in `@cmdkey/react`: `useCommandSearch`, `useCommandList`, `useCommandItem`, `useCommandActions`, `useCommandFooter`, `useCommandForm`, `useCommandKeys` |
+| Level | You change | With                                                                                                                                                              |
+| ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | the look   | `<CommandPalette />` with `@cmdkey/ui/styles.css`, or `className` on parts you compose                                                                            |
+| 2     | the layout | `Palette.*` parts as JSX: `className` sits on each element, templates (`Groups`, `Items`, `Fields`) repeat their children per entry                               |
+| 3     | the markup | the hooks in `@cmdkey/react`: `useCommandSearch`, `useCommandList`, `useCommandItem`, `useCommandActions`, `useCommandFooter`, `useCommandForm`, `useCommandKeys` |
 
 `CommandPalette` is the parts in one arrangement. Base UI owns Dialog, Alert Dialog, Field,
 Checkbox, Select and the scroll area. It does not own the list: Combobox and Autocomplete keep their

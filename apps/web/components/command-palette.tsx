@@ -49,7 +49,6 @@ const colors = [
  */
 export function CommandPalette({
   store,
-  renderIcon,
   renderActionIcon,
   renderAnnotation,
   flat = false,
@@ -107,7 +106,6 @@ export function CommandPalette({
                   <Palette.VirtualItems
                     label={flat ? undefined : <Palette.GroupLabel className={labelClass} />}
                     labelHeight={32}
-                    gap={2}
                     rowHeight={40}
                   >
                     <Palette.Item className={itemClass}>

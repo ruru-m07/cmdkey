@@ -10,7 +10,7 @@ export function nextActive(
   if (direction === "first") return enabled[0]?.id ?? null;
   if (direction === "last") return enabled.at(-1)?.id ?? null;
   if (direction !== "next" && direction !== "previous") {
-    return jump(visible, enabled, activeId, direction);
+    return jump(enabled, activeId, direction);
   }
   const delta = direction === "next" ? 1 : -1;
   const start = visible.findIndex((command) => command.id === activeId);
@@ -24,7 +24,6 @@ export function nextActive(
 
 /** The clamped moves: by a fixed step, or to the start of a neighboring section. */
 function jump(
-  visible: readonly Command[],
   enabled: readonly Command[],
   activeId: string | null,
   direction: "forward" | "backward" | "nextSection" | "previousSection",
