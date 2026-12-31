@@ -37,6 +37,24 @@ describe("Palette parts", () => {
     expect(document.querySelector("[data-active]")?.textContent).toBe("Beta");
   });
 
+  test("arrows move the active row when the list itself has focus, not the browser's scroll", () => {
+    const store = make();
+    render(
+      <Palette.Root store={store} hotkey={false}>
+        <Palette.Surface>
+          <Palette.Header>
+            <Palette.Search />
+          </Palette.Header>
+          <Palette.List />
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    const viewport = document.querySelector("[data-slot=list]") as HTMLElement;
+    const down = fireEvent.keyDown(viewport, { key: "ArrowDown" });
+    expect(store.activeId()).toBe("beta");
+    expect(down).toBe(false); // default prevented, so the list does not scroll natively
+  });
+
   test("parts can be arranged in any order and wrapped in anything", () => {
     const store = make();
     const view = render(

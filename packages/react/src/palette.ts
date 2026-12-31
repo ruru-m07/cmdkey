@@ -494,7 +494,8 @@ export function useCommandKeys(store: CommandStore, options: CommandKeysOptions 
       if (
         (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Backspace") &&
         !isSearchInput(event.target) &&
-        event.target !== event.currentTarget
+        event.target !== event.currentTarget &&
+        usesArrowKeys(event.target)
       ) {
         return;
       }
@@ -513,6 +514,19 @@ export function useCommandKeys(store: CommandStore, options: CommandKeysOptions 
   );
 
   return { handleKeyDown };
+}
+
+/**
+ * Controls that use arrows and Backspace themselves: text fields, selects, editable regions.
+ * Anything else, such as the list's scroll viewport after a click on its padding, should
+ * move the active row instead of letting the browser scroll under a frozen highlight.
+ */
+function usesArrowKeys(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])") !=
+      null
+  );
 }
 
 function isSearchInput(target: EventTarget | null): boolean {
