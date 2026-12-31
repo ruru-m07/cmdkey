@@ -50,3 +50,4 @@ export { Notice } from "./notice.js";
 export { ListPage, Page } from "./page.js";
 export { Root, Surface } from "./root.js";
 export { Back, Header, Search, Status } from "./search.js";
+export { VirtualItems } from "./virtual.js";

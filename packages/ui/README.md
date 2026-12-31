@@ -69,6 +69,28 @@ per entry, and the part inside reads its entry from context, so the JSX mirrors 
 props. A part also takes its entry as a prop (`<Palette.Item item={item} />`) when you map the data
 yourself, as the docked example does.
 
+## Long lists
+
+`Palette.VirtualItems` mounts only the rows in view, so ten thousand commands cost the same to
+scroll and update as ten:
+
+```tsx
+<Palette.List>
+  <Palette.VirtualItems rowHeight={40} label={<Palette.GroupLabel />} labelHeight={32}>
+    <Palette.Item className="…" />
+  </Palette.VirtualItems>
+</Palette.List>;
+```
+
+Leave out `label` for a flat list. Rows must be exactly `rowHeight` tall. Use `gap` for space between
+rows, as with `gap` on a flex column; a CSS `gap` cannot work because the layout is computed. Scrolling stays native, so
+the scrollbar and momentum are the browser's. Fast scrolls do not blank: the mounted window is
+`position: sticky` with a negative inset on both edges, so when React is late the browser keeps
+showing the old window and React swaps in the right rows a frame or two later (Pierre's "inverse
+sticky"). Each option carries `aria-posinset` and `aria-setsize`, and arrow keys scroll by
+arithmetic, so the active row is in view whether or not it was mounted. See
+`apps/web/app/examples/performance`.
+
 ## Layers
 
 1. **`<CommandPalette />`** with `styles.css`, or your own `className` on `className`.

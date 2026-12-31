@@ -57,6 +57,20 @@ export const PortalContext = createContext<HTMLElement | null>(null);
  */
 export const SectionContext = createContext<CommandSection | null>(null);
 export const ItemContext = createContext<CommandItem | null>(null);
+/** What a windowed row needs from its surroundings: its place in the list and its fixed size. */
+export interface RowPlacement {
+  /** For an option: its 1-based place among all options, for `aria-posinset`. */
+  readonly posinset?: number;
+  readonly setsize?: number;
+  readonly style: {
+    readonly height: number;
+    readonly minHeight: number;
+    readonly flexShrink: 0;
+    readonly marginBottom?: number;
+  };
+}
+export const RowContext = createContext<RowPlacement | null>(null);
+
 export const FooterActionContext = createContext<FooterAction | null>(null);
 export const FieldContext = createContext<FormField | null>(null);
 

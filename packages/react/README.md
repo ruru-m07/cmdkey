@@ -85,3 +85,11 @@ Things to know:
   counter-based prefix that differs between server and client.
 - **Virtualizing.** Skip `scrollRef`, render only the window, and call your virtualizer with
   `list.activeIndex`.
+
+## Windowing
+
+`useVirtualWindow({ scrollRef, listRef, layout })` is the headless half of `Palette.VirtualItems`.
+`createRowLayout(count, heightAt)` builds row offsets, `computeWindow(layout, scrollTop, viewport)`
+is a pure function, and the hook returns the rows to mount, the window's `offsetTop` and `height`,
+the sticky `inset` for both edges, and `scrollToIndex`. Render `layout.total` px of height, a spacer
+of `offsetTop`, then a `position: sticky` element with `top` and `bottom` set to `inset`.

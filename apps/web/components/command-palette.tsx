@@ -3,13 +3,16 @@
 import { useCommandSelector } from "@cmdkey/react";
 import type { CommandItem, CommandStore } from "@cmdkey/react/store";
 import { Palette } from "@cmdkey/ui";
-import type { ComponentProps, ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const itemClass =
   "group flex min-h-10 touch-manipulation select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-foreground data-active:bg-input/70 data-disabled:cursor-not-allowed data-disabled:opacity-50 not-data-active:not-data-disabled:hover:bg-input/45 forced-colors:data-active:outline forced-colors:data-active:outline-1 [@media(pointer:coarse)]:min-h-11";
+
+const labelClass =
+  "flex h-8 items-center px-(--panel-x-inner-gutter) text-xs text-muted-foreground";
 
 const input =
   "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none ring-ring/24 focus-visible:border-ring focus-visible:ring-[3px] data-invalid:border-destructive/40 disabled:opacity-60 dark:bg-input/32";
@@ -21,18 +24,24 @@ export interface CommandPaletteProps {
   readonly renderAnnotation?: (query: string) => ReactNode;
   /** One list with no section headings, for long lists. */
   readonly flat?: boolean;
-  /**
-   * Renders the flat list yourself, such as windowed. Gets every row and a function that
-   * renders one in the palette's own style.
-   */
-  readonly renderRows?: (
-    items: readonly CommandItem[],
-    row: (item: CommandItem, props?: ItemRowProps) => ReactNode,
-    activeId: string | null,
-  ) => ReactNode;
+  /** Mount only the rows in view. For lists of thousands. Rows are a fixed 40px. */
+  readonly virtual?: boolean;
 }
 
-type ItemRowProps = Omit<ComponentProps<typeof Palette.Item>, "item" | "children" | "className">;
+const colors = [
+  "#f87171",
+  "#fbbf24",
+  "#34d399",
+  "#60a5fa",
+  "#a78bfa",
+  "#f472b6",
+  "#f87171",
+  "#fbbf24",
+  "#34d399",
+  "#60a5fa",
+  "#a78bfa",
+  "#f472b6",
+];
 
 /**
  * The app's palette, written as the markup it renders. `@cmdkey/ui` supplies the
@@ -44,16 +53,31 @@ export function CommandPalette({
   renderActionIcon,
   renderAnnotation,
   flat = false,
-  renderRows,
+  virtual = false,
 }: CommandPaletteProps) {
-  const row = (item: CommandItem) => (
+  const sections = useCommandSelector(store, (state) => state.sections());
+  // Each row's position in the list, for its swatch color. One pass per list change. Looking
+  // it up per row with `flatMap` + `findIndex` copied the whole list once for every mounted row.
+  const indexById = useMemo(() => {
+    const indexes = new Map<string, number>();
+    let index = 0;
+    for (const section of sections) {
+      for (const item of section.items) indexes.set(item.id, index++);
+    }
+    return indexes;
+  }, [sections]);
+  const itemIndex = (item: CommandItem) => indexById.get(item.id) ?? 0;
+
+  const row = (item: CommandItem, index: number) => (
     <>
       <span
         aria-hidden="true"
-        className="grid shrink-0 text-sm text-muted-foreground group-data-active:text-foreground"
-      >
-        {renderIcon?.(item) ?? "⌘"}
-      </span>
+        className="grid shrink-0 rounded-sm text-sm text-muted-foreground size-6 group-data-active:text-foreground"
+        style={{
+          // get next color from the list.
+          backgroundColor: colors[index % colors.length],
+        }}
+      ></span>
       <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>
     </>
   );
@@ -79,24 +103,34 @@ export function CommandPalette({
                 scrollbarClassName="m-1 flex opacity-0 transition-opacity delay-300 data-hovering:opacity-100 data-scrolling:opacity-100 data-hovering:delay-0 data-scrolling:delay-0 data-hovering:duration-100 data-scrolling:duration-100 data-[orientation=vertical]:w-1.5"
                 thumbClassName="relative flex-1 translate-x-0.5 rounded-full bg-foreground/20"
               >
-                {flat || renderRows ? (
-                  (list) => {
-                    const items = list.sections.flatMap((section) => section.items);
-                    const one = (item: CommandItem, props?: ItemRowProps) => (
-                      <Palette.Item className={itemClass} item={item} key={item.id} {...props}>
-                        {row}
-                      </Palette.Item>
-                    );
-                    return renderRows
-                      ? renderRows(items, one, list.activeId)
-                      : items.map((item) => one(item));
-                  }
+                {virtual ? (
+                  <Palette.VirtualItems
+                    label={flat ? undefined : <Palette.GroupLabel className={labelClass} />}
+                    labelHeight={32}
+                    gap={2}
+                    rowHeight={40}
+                  >
+                    <Palette.Item className={itemClass}>
+                      {(renderedItem) => row(renderedItem, itemIndex(renderedItem))}
+                    </Palette.Item>
+                  </Palette.VirtualItems>
+                ) : flat ? (
+                  (list) =>
+                    list.sections
+                      .flatMap((section) => section.items)
+                      .map((item, index) => (
+                        <Palette.Item className={itemClass} item={item} key={item.id}>
+                          {(renderedItem) => row(renderedItem, index)}
+                        </Palette.Item>
+                      ))
                 ) : (
                   <Palette.Groups className="flex w-full flex-col gap-0.5">
                     <Palette.Group className="gap-0.5 flex flex-col w-full">
-                      <Palette.GroupLabel className="flex h-8 items-center px-(--panel-x-inner-gutter) text-xs text-muted-foreground" />
+                      <Palette.GroupLabel className={labelClass} />
                       <Palette.Items>
-                        <Palette.Item className={itemClass}>{row}</Palette.Item>
+                        <Palette.Item className={itemClass}>
+                          {(renderedItem) => row(renderedItem, itemIndex(renderedItem))}
+                        </Palette.Item>
                       </Palette.Items>
                     </Palette.Group>
                   </Palette.Groups>

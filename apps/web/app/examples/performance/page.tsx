@@ -4,7 +4,6 @@ import { CommandStore } from "@cmdkey/react/store";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CommandPalette } from "@/components/command-palette";
-import { VirtualRows } from "./virtual-rows";
 
 const COUNTS = [1_000, 5_000, 10_000, 25_000, 50_000] as const;
 const WORDS = [
@@ -44,13 +43,14 @@ const NOUNS = [
   "webhook",
 ];
 
-function createStore(count: number) {
+function createStore(count: number, grouped: boolean) {
   const commands = Array.from({ length: count }, (_, index) => {
     const word = WORDS[index % WORDS.length] as string;
     const noun = NOUNS[Math.floor(index / WORDS.length) % NOUNS.length] as string;
     return {
       id: `cmd-${index}`,
       title: `${word[0]?.toUpperCase()}${word.slice(1)} ${noun} ${String(index + 1).padStart(5, "0")}`,
+      ...(grouped ? { section: noun[0]?.toUpperCase() + noun.slice(1) + "s" } : {}),
       run: () => undefined,
     };
   });
@@ -101,16 +101,18 @@ function Stats({ store, count }: { store: CommandStore; count: number }) {
 export default function PerformancePage() {
   const [count, setCount] = useState<number>(10_000);
   const [virtual, setVirtual] = useState(true);
-  const store = useMemo(() => createStore(count), [count]);
+  const [grouped, setGrouped] = useState(false);
+  const store = useMemo(() => createStore(count, grouped), [count, grouped]);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col justify-center gap-6 px-4 py-10 sm:px-6">
       <header className="space-y-1">
         <h1 className="font-semibold text-xl tracking-tight">Performance</h1>
         <p className="text-muted-foreground text-sm">
-          The home page palette, flat, over thousands of commands. Open it, type, hold the arrow
-          keys. The store ranks every command on each keystroke. Windowed rows render only what is
-          in view; switch it off to see the cost of rendering them all.
+          The home page palette over thousands of commands. Open it, type, hold the arrow keys. The
+          store ranks every command on each keystroke. Windowed rows mount only what is in view and
+          pin it with an inverse sticky window, so a fast scroll never shows a blank. Switch it off
+          to see the cost of mounting every row.
         </p>
       </header>
       <div className="flex flex-wrap items-center gap-2">
@@ -126,8 +128,16 @@ export default function PerformancePage() {
           </button>
         ))}
         <button
-          aria-pressed={virtual}
+          aria-pressed={grouped}
           className="ml-auto rounded-md border px-3 py-1.5 text-sm aria-pressed:bg-foreground aria-pressed:text-background"
+          type="button"
+          onClick={() => setGrouped((current) => !current)}
+        >
+          Grouped
+        </button>
+        <button
+          aria-pressed={virtual}
+          className="rounded-md border px-3 py-1.5 text-sm aria-pressed:bg-foreground aria-pressed:text-background"
           type="button"
           onClick={() => setVirtual((current) => !current)}
         >
@@ -143,20 +153,10 @@ export default function PerformancePage() {
       </div>
       <Stats count={count} store={store} />
       <CommandPalette
-        flat
-        key={`${count}-${virtual}`}
-        renderRows={
-          virtual
-            ? (items, row, activeId) => (
-                <VirtualRows
-                  activeId={activeId}
-                  items={items}
-                  row={(item, props) => row(item, props)}
-                />
-              )
-            : undefined
-        }
+        flat={!grouped}
+        key={`${count}-${virtual}-${grouped}`}
         store={store}
+        virtual={virtual}
       />
     </main>
   );

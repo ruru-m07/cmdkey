@@ -29,3 +29,12 @@ export {
 } from "./palette.js";
 export { revealItem } from "./reveal.js";
 export { formatShortcut, matchesHotkey } from "./shortcut.js";
+export type { RowLayout, RowWindow, VirtualWindow, VirtualWindowOptions } from "./window.js";
+export {
+  computeWindow,
+  createRowLayout,
+  MAX_LIST_HEIGHT,
+  rowAtOffset,
+  stickyInset,
+  useVirtualWindow,
+} from "./window.js";

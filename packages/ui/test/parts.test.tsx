@@ -418,3 +418,121 @@ describe("review fixes", () => {
     expect(store.confirmation()).toBeNull();
   });
 });
+
+describe("Palette.VirtualItems", () => {
+  const many = (count: number, sections = 1) =>
+    new CommandStore({
+      commands: Array.from({ length: count }, (_, index) => ({
+        id: `c${index}`,
+        title: `Command ${index}`,
+        section: sections > 1 ? `Section ${index % sections}` : undefined,
+        run: () => undefined,
+      })),
+    });
+
+  test("mounts a window of rows, each saying where it sits in the whole list", () => {
+    const store = many(5000);
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.List>
+            <Palette.VirtualItems rowHeight={40}>
+              <Palette.Item className="row" />
+            </Palette.VirtualItems>
+          </Palette.List>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    const options = view.getAllByRole("option");
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.length).toBeLessThan(60);
+    expect(options[0]?.getAttribute("aria-posinset")).toBe("1");
+    expect(options[0]?.getAttribute("aria-setsize")).toBe("5000");
+    expect(options[2]?.getAttribute("aria-posinset")).toBe("3");
+    expect((options[0] as HTMLElement).style.height).toBe("40px");
+    expect(view.container.querySelector("[data-slot=virtual]")?.getAttribute("style")).toContain(
+      "height: 200000px",
+    );
+  });
+
+  test("pins the window with a negative sticky inset on both edges", () => {
+    const store = many(5000);
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.List>
+            <Palette.VirtualItems rowHeight={40} />
+          </Palette.List>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    const win = view.container.querySelector("[data-slot=virtual-window]") as HTMLElement;
+    expect(win.style.position).toBe("sticky");
+    expect(Number.parseFloat(win.style.top)).toBeLessThan(0);
+    expect(win.style.top).toBe(win.style.bottom);
+  });
+
+  test("labels are rows of their own and options count only options", () => {
+    const store = many(12, 3);
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.List>
+            <Palette.VirtualItems
+              label={<Palette.GroupLabel className="lab" />}
+              labelHeight={32}
+              rowHeight={40}
+            />
+          </Palette.List>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect(view.container.querySelectorAll(".lab")).toHaveLength(3);
+    const options = view.getAllByRole("option");
+    expect(options).toHaveLength(12);
+    expect(options[11]?.getAttribute("aria-posinset")).toBe("12");
+    expect(options[11]?.getAttribute("aria-setsize")).toBe("12");
+    expect((view.container.querySelector(".lab") as HTMLElement).style.height).toBe("32px");
+    // 3 labels and 12 rows.
+    expect((view.container.querySelector("[data-slot=virtual]") as HTMLElement).style.height).toBe(
+      `${3 * 32 + 12 * 40}px`,
+    );
+  });
+
+  test("gap is added to every slot and to each row's margin, like gap on a flex column", () => {
+    const store = many(12, 3);
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.List>
+            <Palette.VirtualItems
+              gap={2}
+              label={<Palette.GroupLabel className="lab" />}
+              labelHeight={32}
+              rowHeight={40}
+            />
+          </Palette.List>
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    expect((view.container.querySelector("[data-slot=virtual]") as HTMLElement).style.height).toBe(
+      `${3 * (32 + 2) + 12 * (40 + 2)}px`,
+    );
+    expect((view.getAllByRole("option")[0] as HTMLElement).style.marginBottom).toBe("2px");
+    expect((view.container.querySelector(".lab") as HTMLElement).style.marginBottom).toBe("2px");
+  });
+
+  test("an Item outside a window carries no placement", () => {
+    const store = many(3);
+    const view = render(
+      <Palette.Root hotkey={false} store={store}>
+        <Palette.Surface>
+          <Palette.List />
+        </Palette.Surface>
+      </Palette.Root>,
+    );
+    const option = view.getAllByRole("option")[0] as HTMLElement;
+    expect(option.hasAttribute("aria-posinset")).toBe(false);
+    expect(option.style.height).toBe("");
+  });
+});

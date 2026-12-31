@@ -14,6 +14,8 @@ import { memo, type ReactNode, useContext, useRef } from "react";
 import {
   ItemContext,
   type ItemState,
+  RowContext,
+  type RowPlacement,
   ScrollContext,
   SectionContext,
   useEntry,
@@ -88,6 +90,7 @@ export const Item = memo(function Item({
   const item = useEntry(ItemContext, explicit, "Item", "Items");
   const { store, id } = usePalette();
   const row = useCommandItem(store, item, { id });
+  const placement = useContext(RowContext);
   const state = { active: row.active };
   const content =
     typeof children === "function"
@@ -104,10 +107,20 @@ export const Item = memo(function Item({
     render,
     ref: ref as never,
     state,
-    props: { ...row.getItemProps(), children: content },
+    props: { ...row.getItemProps(), ...placementProps(placement), children: content },
     rest,
   });
 });
+
+/** What a windowed row adds: its fixed size, and its place among all options. */
+function placementProps(placement: RowPlacement | null): Record<string, unknown> {
+  if (placement == null) return {};
+  return {
+    style: placement.style,
+    "aria-posinset": placement.posinset,
+    "aria-setsize": placement.setsize,
+  };
+}
 
 /**
  * Renders its children once per row of the current section. With no children, a plain `Item`.
@@ -194,6 +207,7 @@ export function GroupLabel({
   const section = useEntry(SectionContext, explicit, "GroupLabel", "Group");
   const { store } = usePalette();
   const title = useCommandSelector(store, (state) => state.mainPage().title);
+  const placement = useContext(RowContext);
   return useSlot({
     tag: "div",
     slot: "group-label",
@@ -201,6 +215,7 @@ export function GroupLabel({
     ref: ref as never,
     props: {
       "aria-hidden": true,
+      style: placement?.style,
       children: children ?? (section.label.length > 0 ? section.label : title),
     },
     rest,
