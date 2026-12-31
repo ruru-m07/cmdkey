@@ -172,8 +172,8 @@ export function VirtualItems({
     const at = items.findIndex((item) => item.id === revealed);
     if (at < 0) return;
     const row = model.rowOfItem[at] as number;
-    // The first option of a section scrolls to its label, so the heading shows with it.
-    scrollToIndex(row > 0 && model.isItem[row - 1] === 0 ? row - 1 : row);
+    // The row must be fully visible. The first option of a section brings its label along when it fits.
+    scrollToIndex(row, row > 0 && model.isItem[row - 1] === 0 ? row - 1 : row);
   }, [revealed, actionsOpen, layout, items, model, scrollToIndex]);
 
   // One placement per option, kept while the list is, so a row that is still mounted after

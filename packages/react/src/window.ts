@@ -94,8 +94,12 @@ export interface VirtualWindow {
   readonly viewportHeight: number;
   /** The top and bottom `sticky` inset for the window element. */
   readonly inset: number;
-  /** Scrolls row `index` just into view, flush at either end of the list. */
-  scrollToIndex(index: number): void;
+  /**
+   * Scrolls row `index` just into view, flush at either end of the list. Pass `from` to
+   * bring a run of rows `from` to `index` into view, such as a row and its group label. The
+   * row at `index` always wins when the run is taller than the viewport.
+   */
+  scrollToIndex(index: number, from?: number): void;
 }
 
 interface WindowState {
@@ -185,21 +189,22 @@ export function useVirtualWindow({
   }, [scrollRef, listRef, update]);
 
   const scrollToIndex = useCallback(
-    (index: number) => {
+    (index: number, from: number = index) => {
       const scroller = scrollRef?.current;
       const current = layoutRef.current;
       const measured = read();
       if (scroller == null || measured == null || index < 0 || index >= current.count) return;
-      const top = current.offsets[index] as number;
+      const lead = from >= 0 && from < index ? from : index;
+      const top = current.offsets[lead] as number;
       const bottom = current.offsets[index + 1] as number;
       const { scrollTop, viewportHeight } = measured;
       let target = scrollTop;
       if (index === 0) target = 0;
       else if (index === current.count - 1) target = current.total - viewportHeight;
-      else if (top - MARGIN < scrollTop) target = top - MARGIN;
       else if (bottom + MARGIN > scrollTop + viewportHeight) {
+        // Moving down: the row's bottom edge decides, and the lead rides along if it fits.
         target = bottom + MARGIN - viewportHeight;
-      }
+      } else if (top - MARGIN < scrollTop) target = top - MARGIN;
       if (target === scrollTop) return;
       scroller.scrollTop += target - scrollTop;
       update();
