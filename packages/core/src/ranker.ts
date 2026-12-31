@@ -1,6 +1,13 @@
-import { deriveRankingQueryKey, normalizeQueryV1, rankItems } from "./ranking.js";
+import {
+  deriveRankingQueryKey,
+  normalizeQueryV1,
+  type PreparedRankingItem,
+  prepareMatchable,
+  rankItems,
+} from "./ranking.js";
 import type {
   RankExplanation,
+  RankedItems,
   RankingProfile,
   RankingQueryKey,
   RankingQueryPolicy,
@@ -9,14 +16,32 @@ import type {
 } from "./ranking-types.js";
 import type { Command, CommandStoreOptions } from "./types.js";
 
+/** A command and the match data that does not change between keystrokes. */
+interface Candidate extends PreparedRankingItem {
+  readonly command: Command;
+}
+
 interface OrderCache {
   readonly commands: readonly Command[];
   readonly query: string;
   readonly queryKey: RankingQueryKey | undefined;
   readonly profile: RankingProfile | undefined;
   readonly ordered: readonly Command[];
-  readonly explanations: readonly RankExplanation[];
+  readonly ranked: RankedItems<Candidate>;
+  /** Everything that matched, in rank order. A longer query can only match a subset of these. */
+  readonly matched: readonly Candidate[];
+  /**
+   * Whether a longer query can only match a subset of `matched`. It holds for every tier but
+   * token prefixes, which ignore symbols: "/" matches nothing while "/foo" matches "foo".
+   * So a query with no letter or digit is not a safe place to narrow from.
+   */
+  readonly narrowable: boolean;
 }
+
+const HAS_WORD_CHARACTER = /[\p{L}\p{N}]/u;
+
+/** Earlier queries kept so a longer query, or backspace, rescans only what could still match. */
+const HISTORY_LIMIT = 8;
 
 export interface RankerOptions {
   readonly ranking: RankingStore;
@@ -49,6 +74,8 @@ export class Ranker {
   /** Normalized query `#applied` belongs to. `null` until the first order. */
   #appliedQuery: string | null = null;
   #cache: OrderCache | null = null;
+  #history: OrderCache[] = [];
+  #prepared: { commands: readonly Command[]; candidates: readonly Candidate[] } | null = null;
   #generation = 0;
   #uses = 0;
   /** Operation ids are unique per subject, so a counter alone would collide with an earlier page load. */
@@ -80,7 +107,7 @@ export class Ranker {
   }
 
   explainRanking(commands: readonly Command[], query: string): readonly RankExplanation[] {
-    return this.#rank("explainRanking", commands, query).explanations;
+    return this.#rank("explainRanking", commands, query).ranked.explanations;
   }
 
   /** Records a successful use. The current list keeps its order until the query changes. */
@@ -119,6 +146,8 @@ export class Ranker {
     this.#unsubscribe?.();
     this.#unsubscribe = undefined;
     this.#cache = null;
+    this.#history = [];
+    this.#prepared = null;
   }
 
   #refresh(): void {
@@ -156,36 +185,70 @@ export class Ranker {
       return cache;
     }
 
-    const ranked = rankItems(
-      commands.map((command, index) => ({
+    const candidates = this.#candidates(commands);
+    const narrowed = this.#narrowest(commands, normalized);
+    const ranked = rankItems(narrowed?.matched ?? candidates, {
+      query,
+      scope: this.#scope,
+      profile,
+      queryKey,
+      now: this.#now(),
+    });
+    const next: OrderCache = {
+      commands,
+      query: normalized,
+      queryKey,
+      profile,
+      ordered: groupBySection(ranked.items.map((candidate) => candidate.command)),
+      ranked,
+      matched: ranked.items,
+      narrowable: normalized.length === 0 || HAS_WORD_CHARACTER.test(normalized),
+    };
+    this.#cache = next;
+    this.#retain(next);
+    return next;
+  }
+
+  /** One prepared candidate per command, rebuilt only when the command list changes. */
+  #candidates(commands: readonly Command[]): readonly Candidate[] {
+    if (this.#prepared?.commands === commands) return this.#prepared.candidates;
+    const candidates = commands.map(
+      (command, index): Candidate => ({
+        command,
         candidateId: command.id,
         title: command.title,
         subtitle: command.subtitle,
         keywords: command.keywords,
         aliases: command.aliases,
         stableOrder: index,
-      })),
-      { query, scope: this.#scope, profile, queryKey, now: this.#now() },
+        prepared: prepareMatchable(command),
+      }),
     );
-    const byId = new Map(commands.map((command) => [command.id, command]));
-    const ordered: Command[] = [];
-    for (const item of ranked.items) {
-      const command = byId.get(item.candidateId);
-      if (command == null) {
-        throw new Error(`Ranker.${method}: missing command "${item.candidateId}"`);
-      }
-      ordered.push(command);
+    this.#prepared = { commands, candidates };
+    this.#history = [];
+    return candidates;
+  }
+
+  /**
+   * The ranked result of the longest earlier query that the new one extends. Anything
+   * matching "deploy s" also matches "deploy", so only those matches need checking.
+   */
+  #narrowest(commands: readonly Command[], normalized: string): OrderCache | undefined {
+    let best: OrderCache | undefined;
+    for (const entry of this.#history) {
+      if (!entry.narrowable || entry.commands !== commands) continue;
+      if (!normalized.startsWith(entry.query)) continue;
+      if (best == null || entry.query.length > best.query.length) best = entry;
     }
-    const next: OrderCache = {
-      commands,
-      query: normalized,
-      queryKey,
-      profile,
-      ordered: groupBySection(ordered),
-      explanations: ranked.explanations,
-    };
-    this.#cache = next;
-    return next;
+    return best;
+  }
+
+  #retain(entry: OrderCache): void {
+    this.#history = this.#history.filter(
+      (previous) => previous.query !== entry.query || previous.commands !== entry.commands,
+    );
+    this.#history.push(entry);
+    if (this.#history.length > HISTORY_LIMIT) this.#history.shift();
   }
 
   #policyOnce(): Promise<RankingQueryPolicy> {
@@ -262,6 +325,16 @@ export class Ranker {
  * not follow the order the screen shows.
  */
 function groupBySection(ordered: readonly Command[]): readonly Command[] {
+  // One section, or none, is the common case. A single pass finds it without building a map.
+  const first = ordered[0]?.section ?? "";
+  let single = true;
+  for (const command of ordered) {
+    if ((command.section ?? "") !== first) {
+      single = false;
+      break;
+    }
+  }
+  if (single) return ordered;
   const groups = new Map<string, Command[]>();
   for (const command of ordered) {
     const key = command.section ?? "";
@@ -269,7 +342,6 @@ function groupBySection(ordered: readonly Command[]): readonly Command[] {
     if (group == null) groups.set(key, [command]);
     else group.push(command);
   }
-  if (groups.size <= 1) return ordered;
   return [...groups.values()].flat();
 }
 

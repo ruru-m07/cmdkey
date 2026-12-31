@@ -79,23 +79,39 @@ export function footerAction(
   return shortcut == null ? { id, title, role } : { id, title, shortcut, role };
 }
 
+/**
+ * The items for a list of commands, reusing the one already built for an unchanged
+ * command so rows can skip re-rendering. This walks only `commands`. Stale entries are
+ * removed by `prune`, when the whole command set changes, not on every keystroke.
+ */
 export function project(
   commands: readonly Command[],
   cache: Map<string, CommandItem>,
 ): readonly CommandItem[] {
-  const items: CommandItem[] = [];
-  const seen = new Set<string>();
-  for (const command of commands) {
-    seen.add(command.id);
+  const items: CommandItem[] = new Array(commands.length);
+  for (let index = 0; index < commands.length; index += 1) {
+    const command = commands[index] as Command;
     const current = cache.get(command.id);
-    const item = current != null && sameItem(current, command) ? current : toItem(command);
-    cache.set(command.id, item);
-    items.push(item);
-  }
-  for (const id of cache.keys()) {
-    if (!seen.has(id)) cache.delete(id);
+    let item: CommandItem;
+    if (current != null && sameItem(current, command)) {
+      item = current;
+    } else {
+      item = toItem(command);
+      cache.set(command.id, item);
+    }
+    items[index] = item;
   }
   return items;
+}
+
+/** Drops cached items whose command is gone. */
+export function prune(cache: Map<string, CommandItem>, live: readonly Command[]): void {
+  if (cache.size <= live.length) return;
+  const ids = new Set<string>();
+  for (const command of live) ids.add(command.id);
+  for (const id of cache.keys()) {
+    if (!ids.has(id)) cache.delete(id);
+  }
 }
 
 function toItem(command: Command): CommandItem {

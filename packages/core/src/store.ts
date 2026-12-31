@@ -3,7 +3,14 @@ import { assertCommand, assertSource } from "./copy.js";
 import { Emitter } from "./emitter.js";
 import { validateForm } from "./form.js";
 import { matchShortcut, nextActive } from "./navigation.js";
-import { footerAction, type PageCache, project, readPage, sameFooter } from "./projection.js";
+import {
+  footerAction,
+  type PageCache,
+  project,
+  prune,
+  readPage,
+  sameFooter,
+} from "./projection.js";
 import { defaultQueryPolicy, Ranker } from "./ranker.js";
 import { createMemoryRankingStore, matchItem } from "./ranking.js";
 import { Registry } from "./registry.js";
@@ -75,6 +82,13 @@ export class CommandStore {
   readonly #ranker: Ranker;
   readonly #emitter = new Emitter();
   readonly #items = new Map<string, CommandItem>();
+  #itemsFor: readonly Command[] | null = null;
+  #footerMemo: {
+    visible: readonly Command[];
+    activeId: string | null;
+    footer: Footer;
+  } | null = null;
+  #shortcuts: { visible: readonly Command[]; commands: readonly Command[] } | null = null;
   readonly #actionItems = new Map<string, CommandItem>();
   #destroyed = false;
   #list: ListCache | null = null;
@@ -229,6 +243,12 @@ export class CommandStore {
     const cached = this.#list;
     if (cached != null && cached.ordered === ordered) return cached.items;
     const items = project(ordered, this.#items);
+    // The cache spans the whole command set. Trim it when that set changes, not per query.
+    const all = this.#mainCommands();
+    if (this.#itemsFor !== all) {
+      this.#itemsFor = all;
+      prune(this.#items, all);
+    }
     this.#list = { ordered, items };
     return items;
   }
@@ -240,6 +260,7 @@ export class CommandStore {
     const cached = this.#actionList;
     if (cached != null && cached.matched === matched) return cached.items;
     const items = project(matched, this.#actionItems);
+    prune(this.#actionItems, this.#session.focusCommands() ?? matched);
     this.#actionList = { matched, items };
     return items;
   }
@@ -314,17 +335,34 @@ export class CommandStore {
       });
     }
     const visible = this.#focusCommands();
-    const active = visible.find((command) => command.id === this.#session.activeId);
+    const activeId = this.#session.activeId;
+    // Several hooks read the footer on every change. With tens of thousands of matches the
+    // scans below are the cost, so repeat reads of the same inputs share one answer.
+    const memo = this.#footerMemo;
+    if (memo != null && memo.visible === visible && memo.activeId === activeId) return memo.footer;
+    const active = visible.find((command) => command.id === activeId);
     const actions: FooterAction[] = [];
     if (active != null && active.disabled !== true) {
       actions.push(footerAction(active.id, active.title, active.shortcut, "primary"));
     }
-    for (const command of visible) {
-      if (command.id === active?.id || command.disabled === true || command.shortcut == null)
-        continue;
+    for (const command of this.#shortcutCommands(visible)) {
+      if (command.id === active?.id) continue;
       actions.push(footerAction(command.id, command.title, command.shortcut, "shortcut"));
     }
-    return this.#cacheFooter({ actions, more: (active?.actions?.length ?? 0) > 0 });
+    const footer = this.#cacheFooter({ actions, more: (active?.actions?.length ?? 0) > 0 });
+    this.#footerMemo = { visible, activeId, footer };
+    return footer;
+  }
+
+  /** The enabled commands with a shortcut, in list order. Kept per list, found in one pass. */
+  #shortcutCommands(visible: readonly Command[]): readonly Command[] {
+    const cached = this.#shortcuts;
+    if (cached != null && cached.visible === visible) return cached.commands;
+    const commands = visible.filter(
+      (command) => command.disabled !== true && command.shortcut != null,
+    );
+    this.#shortcuts = { visible, commands };
+    return commands;
   }
 
   /** Every read must return the same reference until its content changes, or React loops. */
