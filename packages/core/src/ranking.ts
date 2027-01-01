@@ -18,10 +18,10 @@ import type {
   RankOptions,
 } from "./ranking-types.js";
 
-export const RANKING_VERSION = 1;
-export const QUERY_NORMALIZATION_VERSION = "nfkc-v1";
-export const VALUE_SCALE = 1_000;
-export const VALUE_MAX = 10_000;
+const RANKING_VERSION = 1;
+const QUERY_NORMALIZATION_VERSION = "nfkc-v1";
+const VALUE_SCALE = 1_000;
+const VALUE_MAX = 10_000;
 export const DAY_MS = 86_400_000;
 export const RETENTION_DAYS = 180;
 export const FUTURE_SKEW_MS = 300_000;
@@ -145,7 +145,7 @@ function prefixQuality(query: string, text: string): number {
  * A query, normalized and split once. Matching tens of thousands of items against
  * it then costs a few string operations each.
  */
-export interface PreparedQuery {
+interface PreparedQuery {
   readonly text: string;
   readonly ascii: boolean;
   readonly chars: readonly string[];
@@ -153,7 +153,7 @@ export interface PreparedQuery {
   readonly length: number;
 }
 
-export function prepareQuery(raw: string): PreparedQuery {
+function prepareQuery(raw: string): PreparedQuery {
   const text = normalizeQueryV1(raw);
   const chars = Array.from(text);
   return { text, ascii: ASCII.test(text), chars, words: words(text), length: chars.length };
@@ -252,7 +252,7 @@ function tokenPrefixPrepared(query: PreparedQuery, titleWords: readonly string[]
 }
 
 /** The fixed v1 tiers and 100-point quality bands, on a prepared query and item. */
-export function matchPrepared(query: PreparedQuery, item: PreparedMatchable): MatchResult | null {
+function matchPrepared(query: PreparedQuery, item: PreparedMatchable): MatchResult | null {
   const text = query.text;
   if (!text) return { tier: 0, quality: 0 };
   const { aliases, title } = item;

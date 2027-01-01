@@ -23,7 +23,7 @@ export type RankingQueryPolicy =
       readonly fingerprint: (input: string) => string | Promise<string>;
     };
 
-export type RankingRecordKind = "query-context" | "query-surface" | "item-context" | "item-surface";
+type RankingRecordKind = "query-context" | "query-surface" | "item-context" | "item-surface";
 
 export interface RankingRecord {
   readonly version: 1;

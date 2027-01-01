@@ -118,7 +118,7 @@ function assertField(field: FormField, method: string, seen: Set<string>): void 
   }
 }
 
-export function valueMatches(field: FormField, value: unknown): value is FormField["defaultValue"] {
+function valueMatches(field: FormField, value: unknown): value is FormField["defaultValue"] {
   if (field.type === "number") return typeof value === "number" && Number.isFinite(value);
   if (field.type === "checkbox") return typeof value === "boolean";
   if (field.type === "multi-select")

@@ -16,7 +16,7 @@ import {
   Trash,
 } from "lucide-react";
 
-import { registerActionIcon, registerCommandAccessory, registerCommandIcon } from "./icons";
+import { registerActionIcon, registerCommandIcon } from "./icons";
 import { createPullRequestView, pullRequestListView } from "./views";
 
 interface ExampleCommand {
@@ -79,7 +79,6 @@ function exampleCommand({
   destructive,
 }: ExampleCommand): Command {
   if (icon) registerCommandIcon(id, icon);
-  registerCommandAccessory(id, kind === "quicklink" ? "Quicklink" : kind);
   return {
     id,
     title,

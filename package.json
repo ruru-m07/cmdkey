@@ -4,6 +4,7 @@
   "scripts": {
     "build": "turbo run build",
     "check": "biome check .",
+    "test": "turbo run test",
     "check:fix": "biome check --write .",
     "dev": "turbo run dev",
     "format": "biome format --write .",
