@@ -1,12 +1,8 @@
----
-subject: Rebuild CmdKey as a React command runtime
-packages:
-  "@cmdkey/core": minor
-  "@cmdkey/react": minor
-  "@cmdkey/ui": minor
----
+## @cmdkey/ui@0.2.0
 
-## Rebuild CmdKey as a React command runtime
+### Rebuild CmdKey as a React command runtime
+
+#### Rebuild CmdKey as a React command runtime
 
 `CommandStore` now owns registration, the session, sources, execution, and learned ranking. React
 subscribes with `useCommandStore` and `useCommandSelector`. The DOM and Solid packages, the
